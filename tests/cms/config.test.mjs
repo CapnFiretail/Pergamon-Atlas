@@ -50,11 +50,12 @@ test('as a build step: refusals exit non-zero (fails the Vercel build) and write
   const { mkdtempSync, existsSync, readFileSync } = await import('node:fs');
   const os = await import('node:os');
   const p = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
   const dir = mkdtempSync(p.join(os.tmpdir(), 'pa-config-'));
-  const script = new URL('../../tools/write-supabase-config.mjs', import.meta.url);
+  const script = fileURLToPath(new URL('../../tools/write-supabase-config.mjs', import.meta.url));
   const run = (env, name) => {
     const out = p.join(dir, name);
-    const r = spawnSync(process.execPath, [script.pathname.replace(/^\/([A-Za-z]:)/, '$1'), '--out', out], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [script, '--out', out], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
     return { code: r.status, wrote: existsSync(out), out, stderr: r.stderr };
   };
   const bad = [

@@ -1,12 +1,18 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-11-25.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-15.
 
 ## Now
 
 - **Branches:** `development/v1-admin-infrastructure` is ahead of `main` by one Studio
-  idea (starting collection, test counts, this line), not released.
+  idea (starting collection, test counts, this line) and a test portability fix, not
+  released.
+- **Development environment:** verified 2026-12-15 on a machine whose paths contain a
+  space: the CMS suite passes 211/211 (`tests/cms/config.test.mjs` now resolves its script
+  with `fileURLToPath`; no other script had the fault); the local server listens on
+  loopback only and draws staging's published homepage (497), never production; Vercel
+  read access confirmed.
 - **Production:** `e3d3762` (P1 phases 4 and 5), released 2026-11-25 (Vercel
   `9uhUEaV4SKaTbegvKT5kE1T7mBFa`); later commits on `main` so far are documents only.
   **Content, published by the user 2026-11-25:** Games page version 58, Game Library 63
