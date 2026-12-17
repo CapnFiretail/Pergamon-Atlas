@@ -1,0 +1,119 @@
+/* Connect Four (games/connect-four/, scripts/games/connect-four/game.js): the
+ * board in the gameplay panel and the discs in its side panel. The page's layout
+ * is the split game workspace (styles/game-workspace.css); the side panel is the
+ * shared game elements (styles/game-elements.css).
+ *
+ * The board follows the theme: a slab a step off the panel's surface, with
+ * recessed slots in the page's background colour. The discs are a documented
+ * colour exception (scripts/design/colors.js): gold and silver are the game's
+ * pieces, the same in every palette and mode, each with a darker rim so it holds
+ * its edge on light and dark slots. They also differ in shape, not only colour:
+ * gold carries an engraved ring, silver a centre dot. */
+
+/* ── Board ─────────────────────────────────────────────────────────────── */
+/* Seven columns of six slots, as wide as it can be up to 560px. A size
+ * container, so its gaps and padding scale with it. */
+.c4-board {
+  --c4-gap: 2.4cqi;
+  --c4-slab: color-mix(in srgb, var(--color-surface), var(--color-text-primary) 6%);
+  --c4-hole: var(--color-background);
+  --c4-hole-shade: inset 0 3px 7px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  container-type: inline-size;
+  width: min(100%, 560px);
+  padding: 3.2cqi;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--c4-slab);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), var(--shadow-raised);
+}
+:root[data-mode="light"] .c4-board {
+  --c4-slab: color-mix(in srgb, var(--color-surface), var(--color-text-primary) 8%);
+  --c4-hole: color-mix(in srgb, var(--color-background), var(--color-text-primary) 4%);
+  --c4-hole-shade: inset 0 3px 6px rgb(0 0 0 / 0.3), inset 0 -1px 1px rgb(255 255 255 / 0.85);
+}
+.c4-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, auto);
+  gap: var(--c4-gap);
+  overflow: hidden;                     /* a falling disc enters from the board's top edge */
+  border-radius: calc(var(--radius-card) - 4px);
+}
+.c4-slot {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--c4-hole);
+  box-shadow: var(--c4-hole-shade);
+}
+
+/* Columns: a transparent button over each whole column, its hit area widened
+ * to cover the gaps. Hovering one tints it; focusing one rings it. */
+.c4-column {
+  position: relative;
+  z-index: 2;
+  grid-row: 1 / -1;
+  margin: calc(var(--c4-gap) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-item);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+.c4-column:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.c4-column:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+.c4-column[aria-disabled="true"] { cursor: default; }
+.c4-board[aria-busy="true"] .c4-column { cursor: progress; }
+.c4-column.is-refused { animation: c4-refuse 0.32s ease-in-out; }
+@keyframes c4-refuse { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+
+/* ── Discs ─────────────────────────────────────────────────────────────── */
+.c4-disc {
+  position: absolute;
+  inset: 4%;
+  z-index: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 3px rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.35);
+  transition: opacity 0.3s ease;
+}
+.c4-disc::after { content: ""; position: absolute; border-radius: 50%; }
+.c4-disc--gold {
+  background: radial-gradient(circle at 34% 30%, #F6DB8C 0%, #DDB04A 42%, #B98B2B 78%, #94701F 100%);
+  border: 1px solid #7A5A14;
+}
+.c4-disc--gold::after { inset: 24%; border: 2px solid rgb(110 76 10 / 0.5); box-shadow: 0 1px 0 rgb(255 240 200 / 0.45); }
+.c4-disc--silver {
+  background: radial-gradient(circle at 34% 30%, #FBFCFD 0%, #D5DAE0 42%, #AEB4BC 78%, #8D949D 100%);
+  border: 1px solid #5F666F;
+}
+.c4-disc--silver::after { inset: 38%; background: rgb(76 83 92 / 0.55); box-shadow: 0 1px 0 rgb(255 255 255 / 0.55); }
+
+/* Where the next disc would land, under the pointer or keyboard focus. */
+.c4-disc--ghost { opacity: 0.32; box-shadow: none; transition: none; }
+
+/* End of a round: the winning line ringed in the text colour with a gentle
+ * pulse, every other disc dimmed; on a draw, all dimmed a little. */
+.c4-slot.is-win .c4-disc { outline: 3px solid var(--color-text-primary); outline-offset: 2px; animation: c4-pulse 0.7s ease-in-out 0.1s 2; }
+@keyframes c4-pulse { 50% { transform: scale(1.07); } }
+.c4-board[data-result="win"] .c4-slot:not(.is-win) .c4-disc { opacity: 0.35; }
+.c4-board[data-result="draw"] .c4-disc { opacity: 0.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .c4-slot.is-win .c4-disc, .c4-column.is-refused { animation: none; }
+  .c4-disc, .c4-column { transition: none; }
+}
+
+/* ── Side panel ────────────────────────────────────────────────────────── */
+/* Small discs: in the compact colour selector beside the Round label and in
+ * the score tiles. */
+.c4-chip { position: relative; display: block; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 -1px 2px rgb(0 0 0 / 0.25); }
+.game-segmented--compact .c4-chip { width: 18px; height: 18px; }
+.c4-chip::after { content: ""; position: absolute; border-radius: 50%; }
+.c4-chip--gold { background: radial-gradient(circle at 34% 30%, #F6DB8C, #DDB04A 45%, #A57B22); border: 1px solid #7A5A14; }
+.c4-chip--gold::after { inset: 22%; border: 1.5px solid rgb(110 76 10 / 0.55); }
+.c4-chip--silver { background: radial-gradient(circle at 34% 30%, #FBFCFD, #D5DAE0 45%, #9AA0A8); border: 1px solid #5F666F; }
+.c4-chip--silver::after { inset: 36%; background: rgb(76 83 92 / 0.6); }

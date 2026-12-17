@@ -73,7 +73,7 @@ Paths under `scripts/`, `styles/` and `data/` are in `PergamonAtlas.V1/`.
 | Page drawing (every editable page) | Headers of `scripts/page.js`, `page-widgets.js`; `docs/cms/ARCHITECTURE.md` §11 |
 | Make a page editable; page and widget registries | `docs/design/HANDBOOK.md` › Making a page editable; headers of `scripts/cms/pages.js`, `widgets.js` |
 | Game records | Header of `data/entries.js`; `docs/cms/ARCHITECTURE.md` §13 |
-| A game page (layout, heading, a game's code) | Headers of `styles/game-workspace.css` and `scripts/games/<game>/*.js`; Tic-Tac-Toe is the example. The other seven games are legacy pages |
+| A game page (layout, heading, a game's code) | Headers of `styles/game-workspace.css` (or `arcade-workspace.css`), `game-elements.css` and `scripts/games/<game>/*.js`; Tic-Tac-Toe is the example. Battleship, Blackjack, Breakout, Chess Forge and Pong are legacy pages |
 | Content document and fields | `docs/cms/ARCHITECTURE.md` §3 (schema 1), §11 (schema 2); `scripts/cms/content.js` |
 | Admin Mode | `docs/cms/ARCHITECTURE.md`: §5a mode, §5b cards, §5c images, §5d publishing, §5e collections and history, §5f navigation, §12 Layout Mode |
 | Database, access, media | `docs/cms/ARCHITECTURE.md` §2–4; the one migration in `supabase/proposed/` |

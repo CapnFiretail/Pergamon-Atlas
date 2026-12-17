@@ -1,6 +1,7 @@
 /* Tic-Tac-Toe (games/tic-tac-toe/, scripts/games/tic-tac-toe/game.js): the board
- * in the gameplay panel and the side panel's contents. The page's layout is the
- * split game workspace (styles/game-workspace.css). Colours, spacing, radii and
+ * in the gameplay panel and the marks in its side panel. The page's layout is the
+ * split game workspace (styles/game-workspace.css); the side panel is the shared
+ * game elements (styles/game-elements.css). Colours, spacing, radii and
  * surfaces are theme tokens and recipes (scripts/design/surfaces.js); text styles
  * are the Handbook's type roles. The X and O marks are drawn strokes, a
  * documented glyph exception: the text colour for X, the accent for O. */
@@ -66,152 +67,10 @@
 }
 
 /* ── Side panel ────────────────────────────────────────────────────────── */
-.ttt-section { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
-.ttt-label {
-  margin: 0;
-  padding: 0;
-  color: var(--color-text-secondary);
-  font-family: var(--type-label-family);
-  font-size: var(--type-label-size);
-  font-weight: var(--type-label-weight);
-  line-height: var(--type-label-leading);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: var(--type-label-transform);
-}
-/* The Round label with, against Atlas AI, the mark selector at its right. */
-.ttt-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 42px; }
-.ttt-modes[hidden] { display: none; }
-.ttt-modes.ttt-modes--marks { grid-template-columns: repeat(2, 40px); flex: none; }
-.ttt-modes--marks .ttt-mode { min-height: 32px; padding: 0; }
-.ttt-modes--marks .ttt-mark { width: 16px; height: 16px; stroke-width: 13; }
-.ttt-modes--marks .ttt-mark path, .ttt-modes--marks .ttt-mark circle { animation: none; }
-.ttt-modes--marks .ttt-mode:not(:has(input:checked)) .ttt-mark { opacity: 0.6; }
-
-/* Round status: whose turn it is, or how the round ended. */
-.ttt-status {
-  margin: 0;
-  min-height: 2.4em;
-  color: var(--color-text-primary);
-  font-family: var(--type-section-title-family);
-  font-size: var(--type-section-title-size);
-  font-weight: var(--type-section-title-weight);
-  line-height: var(--type-section-title-leading);
-  letter-spacing: var(--type-section-title-tracking);
-  text-transform: var(--type-section-title-transform);
-}
-
-/* Scores: X, draws, O. The player whose turn it is is the selected Item. */
-.ttt-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
-.ttt-score {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-3) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-background);
-  font-size: 28px;                      /* the number; its role takes its size from here */
-  line-height: 1.1;
-  text-align: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.ttt-score[data-turn] { background: var(--color-accent-soft); border-color: var(--color-accent); }
-.ttt-score .ttt-mark { width: 20px; height: 20px; stroke-width: 12; }
-.ttt-score .ttt-mark path, .ttt-score .ttt-mark circle { animation: none; }
-.ttt-score-draw { display: block; width: 20px; height: 20px; color: var(--color-text-secondary); }
-.ttt-score-name {
-  max-width: 100%;
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-text-secondary);
-  font-family: var(--type-caption-family);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  line-height: var(--type-caption-leading);
-  letter-spacing: var(--type-caption-tracking);
-  text-overflow: ellipsis;
-  text-transform: var(--type-caption-transform);
-  white-space: nowrap;
-}
-.ttt-score-value {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-family: var(--type-numeric-family);
-  font-size: var(--type-numeric-size);
-  font-weight: var(--type-numeric-weight);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--type-numeric-leading);
-  letter-spacing: var(--type-numeric-tracking);
-  text-transform: var(--type-numeric-transform);
-}
-
-/* Mode: a segmented control on native radios (the Settings page's recipe),
- * two equal options. The same control, compact, chooses your mark. */
-.ttt-modes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-background);
-}
-.ttt-mode {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 44px;
-  padding: var(--space-1);
-  border-radius: var(--radius-item);
-  color: var(--color-text-secondary);
-  font-family: var(--type-tab-family);
-  font-size: var(--type-tab-size);
-  font-weight: var(--type-tab-weight);
-  line-height: var(--type-tab-leading);
-  letter-spacing: var(--type-tab-tracking);
-  text-align: center;
-  text-transform: var(--type-tab-transform);
-  cursor: pointer;
-}
-.ttt-mode input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.ttt-mode:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
-.ttt-mode:has(input:checked) { background: var(--color-accent-soft); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-accent); }
-.ttt-mode:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ttt-mode-note {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-family: var(--type-caption-family);
-  font-size: var(--type-caption-size);
-  font-weight: var(--type-caption-weight);
-  line-height: var(--type-caption-leading);
-  letter-spacing: var(--type-caption-tracking);
-  text-transform: var(--type-caption-transform);
-}
-
-/* Controls: the Control surface, primary (accent fill) and secondary. */
-.ttt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: auto; }
-.ttt-button {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-primary);
-  font-family: var(--type-button-family);
-  font-size: var(--type-button-size);
-  font-weight: var(--type-button-weight);
-  line-height: var(--type-button-leading);
-  letter-spacing: var(--type-button-tracking);
-  text-transform: var(--type-button-transform);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.ttt-button:hover { border-color: var(--color-accent); }
-.ttt-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ttt-button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-.ttt-button.is-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+/* The side panel is the shared game elements (styles/game-elements.css); only
+ * the marks they hold are sized here: in the compact X/O selector beside the
+ * Round label (against Atlas AI) and in the score tiles. */
+.game-segmented--compact .ttt-mark { width: 16px; height: 16px; stroke-width: 13; }
+.game-score .ttt-mark { width: 20px; height: 20px; stroke-width: 12; }
+.game-segmented--compact .ttt-mark path, .game-segmented--compact .ttt-mark circle,
+.game-score .ttt-mark path, .game-score .ttt-mark circle { animation: none; }

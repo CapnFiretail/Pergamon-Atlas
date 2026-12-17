@@ -1,0 +1,26 @@
+/* Snake (games/snake/, scripts/games/snake/game.js): the playing field's look.
+ * The page's layout is the arcade workspace (styles/arcade-workspace.css); its
+ * score, tools, cards and settings use the shared game elements
+ * (styles/game-elements.css) and theme tokens, so they follow the theme.
+ *
+ * The field keeps Snake's gold-on-obsidian look in every palette and mode, a
+ * documented colour exception (scripts/design/colors.js): an obsidian screen
+ * with a faint grid, a gold snake of square segments with a pale-gold head, and
+ * coral food. The renderer reads these properties from the field, so the colours
+ * live here and nowhere in the script. */
+[data-game="snake"] .arcade-field {
+  --snake-field: #0E1013;
+  --snake-grid: rgb(255 255 255 / 0.045);
+  --snake-head: #F2D79E;
+  --snake-body: #D3A23D;
+  --snake-tail: #9C7322;
+  --snake-eye: #0E1013;
+  --snake-food: #EC6A52;
+  --snake-food-shine: #FFC2B5;
+  --snake-pulse: #F2D79E;
+  background: var(--snake-field);
+}
+/* On a light page the screen gets a darker edge so it reads as set in. */
+:root[data-mode="light"] [data-game="snake"] .arcade-field { border-color: #2A2E33; }
+
+.snake-canvas { display: block; width: 100%; height: 100%; }

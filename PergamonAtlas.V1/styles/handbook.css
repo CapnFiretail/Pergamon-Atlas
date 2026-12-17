@@ -385,6 +385,12 @@
 .hb-layout-sample .game-stage { min-height: 220px; }
 .hb-layout-standin { display: grid; place-items: center; min-height: 44px; padding: var(--space-2); border: 1px dashed var(--color-border); border-radius: var(--radius-item); color: var(--color-text-secondary); text-align: center; }
 .hb-layout-standin--game { width: min(100%, 220px); aspect-ratio: 1; border-radius: var(--radius-card); }
+/* The arcade workspace sample: a fixed field size (the real one follows the window's height). */
+.hb-arcade-sample .arcade-column { width: min(100%, 560px); }
+.hb-arcade-standin { position: absolute; inset: var(--space-3); align-items: start; border-color: rgb(255 255 255 / .3); color: rgb(255 255 255 / .75); }
+.hb-arcade-sample .arcade-field { background: #0E1013; }
+/* Library › Elements: a game side panel holding one example. */
+.hb-element-sample { max-width: 380px; }
 .hb-place--banner { grid-template-rows: 140px; }
 .hb-stage-body[data-width="compact"] .hb-place { width: 390px; max-width: 100%; }
 .hb-stage-body[data-width="compact"] .hb-place--hero, .hb-stage-body[data-width="compact"] .hb-place--banner { grid-template-rows: auto; }

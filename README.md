@@ -49,10 +49,12 @@ tools/                     build helpers: Supabase config, typography, vision;
 vercel.json                output directory, redirects, headers
 ```
 
-Game pages, except Tic-Tac-Toe, still draw their content area with the legacy
-`operation/styles/main.css`; only their header, sidebar and footer follow the theme.
-Tic-Tac-Toe is the first on the design system: the split game workspace
-(`docs/design/HANDBOOK.md` › Files; the Handbook's Library › Layouts).
+Tic-Tac-Toe, Connect Four and Snake are on the design system: the split game
+workspace (Tic-Tac-Toe, Connect Four) and the arcade workspace (Snake), with the
+shared game elements (`docs/design/HANDBOOK.md` › Files; the Handbook's Library ›
+Layouts and Elements). The five other game pages still draw their content area
+with the legacy `operation/styles/main.css`; only their header, sidebar and footer
+follow the theme.
 
 ## Adding a page
 

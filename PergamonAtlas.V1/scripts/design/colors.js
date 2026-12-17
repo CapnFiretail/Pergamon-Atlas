@@ -56,6 +56,10 @@
       why: 'Administrative status signals tuned for legibility; not part of the public site.' },
     { where: 'Service logos (scripts/studio/connections/registry.js)', colors: 'Each service’s own brand colour',
       why: 'A logo is recognised by its colour; one-colour marks follow the text colour.' },
+    { where: 'Connect Four discs (styles/games/connect-four.css)', colors: 'Gold #DDB04A and silver #D5DAE0 gradients, darker rims #7A5A14 and #5F666F',
+      why: 'They are the game’s pieces: the same in every palette and mode, with rims that hold their edges on light and dark slots, and a ring (gold) or a dot (silver) so they differ in shape as well as colour. The board around them follows the theme.' },
+    { where: 'Snake’s playing field (styles/games/snake.css)', colors: 'Obsidian field #0E1013, gold snake #D3A23D to #9C7322 with a pale-gold head #F2D79E, coral food #EC6A52',
+      why: 'Snake’s gold-on-obsidian look, kept as an arcade screen in every palette and mode for contrast between snake, food and field. The shell around it, its score, controls and cards follow the theme.' },
     { where: 'Handbook samples (styles/handbook.css)', colors: 'Fixed dark stages for the feature and game typography samples',
       why: 'They show those roles on the surfaces they are designed for.' }
   ];

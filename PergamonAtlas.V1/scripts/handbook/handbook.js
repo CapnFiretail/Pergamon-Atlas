@@ -11,7 +11,8 @@
 //                #/vision/north-star), and a renderer with navigate(rest)
 //                handles changes to it without a re-render
 //   renderers    PergamonHandbook.app.register(path, { render(el, ctx), specimen?, navigate? })
-//                (typography-page.js, vision-page.js, widgets-page.js)
+//                (typography-page.js, vision-page.js, widgets-page.js,
+//                elements-page.js, layouts-page.js)
 //   frame mode   /handbook/?view=specimen#/<path> draws only that section's
 //                specimen (renderer.specimen) without the site chrome, for the
 //                phone-width preview <iframe>
@@ -54,9 +55,9 @@
       { path: 'foundations/motion', label: 'Motion', icon: 'motion', text: 'Durations, easing and reduced-motion rules, including the carousel’s glide.' }
     ] },
     { id: 'library', label: 'Library', text: 'The reusable parts Atlas pages are made of, from small elements to whole layouts.', items: [
-      { path: 'library/elements', label: 'Elements', icon: 'elements', text: 'Buttons, labels, fields, tags and icons: the small parts every page shares.' },
+      { path: 'library/elements', label: 'Elements', icon: 'elements', text: 'The small parts pages share, starting with the game elements: sections, scores, segmented controls and buttons.' },
       { path: 'library/widgets', label: 'Widgets', icon: 'widgets', text: 'Navigation, Featured Game, Spotlight, the games carousel and other reusable components.' },
-      { path: 'library/layouts', label: 'Layouts', icon: 'layouts', text: 'Page structures and arrangements, starting with the split game workspace.' }
+      { path: 'library/layouts', label: 'Layouts', icon: 'layouts', text: 'Page structures and arrangements: the split and arcade game workspaces.' }
     ] }
   ];
   // Addresses from earlier versions of the Handbook.
@@ -212,7 +213,7 @@
     const library = GROUPS[2];
     cats.append(
       card('foundations', 'Foundations', 'Typography, colors, spacing and motion: the decisions every element is built from.', 'foundations', 'Typography, Colors, Spacing & Surfaces, Atlas Grid, Layout Lab, Node Canvas ready'),
-      card('library/elements', 'Elements', library.items[0].text, 'elements', 'planned'),
+      card('library/elements', 'Elements', library.items[0].text, 'elements', ready('library/elements') ? 'ready' : 'planned'),
       card('library/widgets', 'Widgets', 'Larger reusable components: navigation, Featured Game, Spotlight and the games carousel.', 'widgets', 'ready'),
       card('library/layouts', 'Layouts', library.items[2].text, 'layouts', 'ready')
     );

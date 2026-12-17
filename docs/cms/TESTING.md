@@ -53,9 +53,11 @@ a time.
 | `ads.mjs` | Advertising on its nine pages: guests and members get it, administrators and unanswered checks don't. |
 | `widgets.mjs` | Page Heading and Card Grid, and widgets that grow: drawing at every width, palette and mode, and editing them in both modes on a made-up page. |
 | `second-page.mjs` | A made-up second page on the shared code: its own content, cache, draft and ids; Site Navigation from the homepage. |
+| `connect-four.mjs` | Connect Four: the compact heading and the split workspace at six widths in both modes and other palettes; column targets; Two Players (starters alternate, restarts keep an unfinished round's), gravity, full columns, wins, scores, keyboard and 1–7; Atlas AI as gold or silver, difficulty, Hard's time per move, no stale Atlas AI move after restart, reset, mode, colour or difficulty changes; falling discs. |
+| `snake.mjs` | Snake: the compact heading and the arcade workspace at six widths in both modes; the start, playing, paused and game-over cards; measured steps per second for each speed and one loop through restarts and pauses; steering, reversal, pausing, settings and pending speed; keys scoped to the game and the page scrolling when not playing; swipes; hidden-tab pause with no catch-up; the best score (`sn-hi`), including invalid storage. |
 | `tic-tac-toe.mjs` | Tic-Tac-Toe: the compact heading and the split workspace at five widths in both modes; the board's cells and size steady through moves, hover and the winning pulse; Two Players (starters alternate), Atlas AI as X or O (never beaten; X starts every round, after restarts and resets too), the mark selector at every width, scores, restarting, resetting, keyboard. |
 
-Not covered by a committed suite: the seven other games themselves, account pages and redirects.
+Not covered by a committed suite: the five legacy games themselves, account pages and redirects.
 
 ## What the emulation can't prove (run on staging)
 

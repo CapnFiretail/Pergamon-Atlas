@@ -27,8 +27,8 @@ async function page(width, height, mode) {
   await p.waitForTimeout(300);
   return { p, ctx, errors };
 }
-const status = p => p.textContent('.ttt-status');
-const score = (p, m) => p.textContent(`.ttt-score[data-mark="${m}"] .ttt-score-value`).then(Number);
+const status = p => p.textContent('.game-status');
+const score = (p, m) => p.textContent(`.game-score[data-mark="${m}"] .game-score-value`).then(Number);
 const marks = p => p.$$eval('.ttt-cell', cs => cs.map(c => (c.querySelector('.ttt-mark--x') ? 'X' : c.querySelector('.ttt-mark--o') ? 'O' : '')));
 const click = (p, i) => p.click(`.ttt-cell >> nth=${i}`, { force: true });         // unplayable cells too: the game must refuse them
 const mode = (p, m) => p.check(`input[name="ttt-mode"][value="${m}"]`, { force: true });
@@ -107,13 +107,13 @@ for (const [w, h] of [[1440, 1000], [390, 844]]) {
 // ── Play ──────────────────────────────────────────────────────────────────
 {
   const { p, ctx, errors } = await page(1440, 1000, 'dark');
-  const picker = () => p.isVisible('.ttt-modes--marks');
-  const name = m => p.textContent(`.ttt-score[data-mark="${m}"] .ttt-score-name`);
+  const picker = () => p.isVisible('.game-segmented--compact');
+  const name = m => p.textContent(`.game-score[data-mark="${m}"] .game-score-name`);
   ok(await p.isChecked('input[value="local"]') && /Player X/.test(await status(p)) && await name('X') === 'Player X', 'starts with Two Players: X starts, players named');
   ok(await p.$$eval('input[name="ttt-mode"]', l => l.map(i => i.value).join()) === 'local,ai', 'two modes: Two Players and Atlas AI');
-  ok(await p.$$eval('.ttt-modes:not(.ttt-modes--marks) .ttt-mode', l => l.map(e => e.textContent.trim()).join() + ' ' + Math.abs(l[0].offsetWidth - l[1].offsetWidth)) === 'Two Players,Atlas AI 0', 'the two options are equally wide');
+  ok(await p.$$eval('.game-segmented:not(.game-segmented--compact) .game-segment', l => l.map(e => e.textContent.trim()).join() + ' ' + Math.abs(l[0].offsetWidth - l[1].offsetWidth)) === 'Two Players,Atlas AI 0', 'the two options are equally wide');
   ok(!(await picker()), 'no mark selector in Two Players');
-  ok(await p.$eval('.ttt-score[data-mark="X"]', e => e.hasAttribute('data-turn')), 'turn shown on X’s score');
+  ok(await p.$eval('.game-score[data-mark="X"]', e => e.hasAttribute('data-turn')), 'turn shown on X’s score');
   for (const i of [0, 3, 1, 4]) await click(p, i);
   await click(p, 4);
   ok((await marks(p)).join('') === 'XXOO', 'an occupied cell is refused');
@@ -159,7 +159,7 @@ for (const [w, h] of [[1440, 1000], [390, 844]]) {
   await click(p, 8);
   await p.check('input[name="ttt-mark"][value="O"]', { force: true });
   ok(await name('O') === 'You' && await name('X') === 'Atlas AI', 'choosing O: you are O, Atlas AI is X');
-  ok(/Atlas AI starts this round/.test(await status(p)) && await p.$eval('.ttt-score[data-mark="X"]', e => e.hasAttribute('data-turn')), 'X starts the first round: Atlas AI, shown on its score');
+  ok(/Atlas AI starts this round/.test(await status(p)) && await p.$eval('.game-score[data-mark="X"]', e => e.hasAttribute('data-turn')), 'X starts the first round: Atlas AI, shown on its score');
   await p.waitForFunction(() => document.querySelectorAll('.ttt-board .ttt-mark--x').length === 1);
   ok(/Your turn\. You are O/.test(await status(p)) && (await marks(p)).filter(Boolean).join('') === 'X', 'then your turn as O');
 
@@ -211,12 +211,12 @@ for (const [w, h] of [[1440, 1000], [390, 844]]) {
 // ── The mark selector beside the Round label, every width ────────────────
 for (const [w, h] of [[1440, 1000], [1100, 900], [390, 844], [360, 740]]) for (const m of ['dark', 'light']) {
   const { p, ctx } = await page(w, h, m);
-  const top = () => p.$eval('.ttt-status', e => e.getBoundingClientRect().top + scrollY);   // in the page, wherever it is scrolled
+  const top = () => p.$eval('.game-status', e => e.getBoundingClientRect().top + scrollY);   // in the page, wherever it is scrolled
   const before = await top();
   await mode(p, 'ai');
   const g = await p.evaluate(() => {
     const r = s => document.querySelector(s).getBoundingClientRect();
-    return { side: r('.game-side'), label: r('#ttt-round-label'), pick: r('.ttt-modes--marks'), status: r('.ttt-status'), opts: [...document.querySelectorAll('.ttt-modes--marks .ttt-mode')].map(e => e.getBoundingClientRect()) };
+    return { side: r('.game-side'), label: r('#ttt-round-label'), pick: r('.game-segmented--compact'), status: r('.game-status'), opts: [...document.querySelectorAll('.game-segmented--compact .game-segment')].map(e => e.getBoundingClientRect()) };
   });
   const at = `${w}px ${m}`;
   ok(Math.abs(g.pick.right - (g.side.right - (g.side.right - g.status.right))) < 1.5 && g.pick.left > g.label.right, `${at}: selector at the right of the Round row`);

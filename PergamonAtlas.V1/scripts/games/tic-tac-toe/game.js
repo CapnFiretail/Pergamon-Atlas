@@ -49,10 +49,10 @@
   // ── Elements ───────────────────────────────────────────────────────────
   const $ = sel => root.querySelector(sel);
   const boardEl = $('.ttt-board');
-  const statusEl = $('.ttt-status');
-  const noteEl = $('.ttt-mode-note');
-  const markPicker = $('.ttt-modes--marks');
-  const tiles = { X: $('.ttt-score[data-mark="X"]'), O: $('.ttt-score[data-mark="O"]'), draw: $('.ttt-score[data-mark="draw"]') };
+  const statusEl = $('.game-status');
+  const noteEl = $('.game-note');
+  const markPicker = $('.game-segmented--compact');
+  const tiles = { X: $('.game-score[data-mark="X"]'), O: $('.game-score[data-mark="O"]'), draw: $('.game-score[data-mark="draw"]') };
 
   function mark(m) {
     const s = document.createElementNS(SVG, 'svg');
@@ -160,9 +160,9 @@
     });
     ['X', 'O'].forEach(m => {
       tiles[m].toggleAttribute('data-turn', !result && turn === m);
-      tiles[m].querySelector('.ttt-score-name').textContent = nameOf(m);
+      tiles[m].querySelector('.game-score-name').textContent = nameOf(m);
     });
-    Object.keys(tiles).forEach(k => { tiles[k].querySelector('.ttt-score-value').textContent = String(scores[k]); });
+    Object.keys(tiles).forEach(k => { tiles[k].querySelector('.game-score-value').textContent = String(scores[k]); });
     markPicker.hidden = !vsAI();
     noteEl.textContent = NOTES[mode];
   }

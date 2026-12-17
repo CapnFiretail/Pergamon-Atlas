@@ -77,7 +77,7 @@
       weights: [400, 700],
       loading: 'Not loaded: the device’s Georgia (often missing on Android and Linux).',
       status: 'legacy',
-      note: 'Used by the seven legacy game pages. Documented so their titles can be described; no new styling may use it (Tic-Tac-Toe no longer does).'
+      note: 'Used by the five legacy game pages. Documented so their titles can be described; no new styling may use it (Tic-Tac-Toe, Connect Four and Snake no longer do).'
     }
   };
 
@@ -106,6 +106,8 @@
       responsive: [],
       preview: { text: 'Atlas Navigation' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-status', status: 'adopted', note: 'Game round status (Tic-Tac-Toe, Connect Four).' },
+        { file: 'styles/arcade-workspace.css', selector: '.arcade-card-title', status: 'adopted', note: 'Arcade workspace cards (Snake): start, paused, game over.' },
         { file: 'styles/components/atlas-navigation.css', selector: '.home-context-title', status: 'adopted', note: 'Atlas Navigation panel heading.' },
         { file: 'operation/styles/footer.css', selector: '.footer-brand h3', status: 'adopted', note: 'Footer brand name. It probably shouldn’t be a heading (a separate accessibility item).' },
         { file: 'styles/settings.css', selector: '.settings-heading', status: 'pending', current: { leading: '1.3' } },
@@ -184,6 +186,7 @@
       responsive: [],
       preview: { text: 'Guests use Obsidian & Gold. Sign in to choose another palette.' },
       adoption: [
+        { file: 'styles/arcade-workspace.css', selector: '.arcade-card-text', status: 'adopted', note: 'Arcade workspace cards (Snake).' },
         { file: 'styles/components/card-grid.css', selector: '.card-grid-empty', status: 'adopted', note: 'Card grid message when it is empty.' },
         { file: 'styles/components/carousel.css', selector: '.home-track-empty p', status: 'adopted', note: 'Games carousel message for an empty category.' },
         { file: 'styles/settings.css', selector: '.settings-note', status: 'adopted', note: 'Settings notes.' },
@@ -201,6 +204,8 @@
       responsive: [],
       preview: { text: 'Sign in or create an account' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-score-name', status: 'adopted', note: 'Game score tiles.' },
+        { file: 'styles/game-elements.css', selector: '.game-note', status: 'adopted', note: 'Notes under game controls; Snake’s instructions.' },
         { file: 'styles/components/atlas-navigation.css', selector: '.home-context-desc', status: 'adopted', note: 'Atlas Navigation row descriptions.' },
         { file: 'styles/settings.css', selector: '.settings-storage', status: 'adopted', note: 'Settings: where choices are stored.' },
         { file: 'styles/account.css', selector: '.account-member dt', status: 'adopted', note: 'Account: member detail labels.' },
@@ -215,6 +220,7 @@
       responsive: [],
       preview: { text: 'Coming soon' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-label', status: 'adopted', note: 'Game side-panel sections; Snake’s score and settings labels.' },
         { file: 'styles/placeholder.css', selector: '.pa-placeholder .pa-placeholder-tag', status: 'pending', current: { leading: '1.6' }, note: 'Inherits line height 1.6 from the placeholder paragraph style.' },
         { file: 'styles/components/page-heading.css', selector: '.page-heading-count-label', status: 'adopted', note: 'Page Heading count label.' },
         { file: 'styles/components/carousel.css', selector: '.home-track-tag', status: 'adopted', note: 'Games carousel “Coming soon” tags.' },
@@ -254,6 +260,7 @@
       responsive: [],
       preview: { text: 'All Games' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-segment', status: 'adopted', note: 'Game segmented controls: mode, difficulty, speed.' },
         { file: 'styles/components/carousel.css', selector: '.home-tab', status: 'adopted', note: 'Games carousel category tabs.' },
         { file: 'styles/account.css', selector: '.account-tab', status: 'equivalent', note: 'Matches, except it drops to 12px at 360px and below; left separate so that step stays its own.' },
         { file: 'styles/settings.css', selector: '.mode-option', status: 'pending', current: { size: '15px' } }
@@ -267,6 +274,7 @@
       responsive: [],
       preview: { text: 'Publish changes' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-button', status: 'adopted', note: 'Game controls: Restart round, Reset scores, Snake’s cards.' },
         { file: 'styles/cms-admin.css', selector: '.cms-admin-publish', status: 'equivalent' },
         { file: 'styles/account.css', selector: '.account-submit', status: 'pending', current: { size: '17px', leading: 'normal' } }
       ]
@@ -290,10 +298,11 @@
       responsive: [],
       preview: { text: '1,284 · 03:59' },
       adoption: [
+        { file: 'styles/game-elements.css', selector: '.game-score-value', status: 'adopted', note: 'Game score tiles: 28px.' },
+        { file: 'styles/arcade-workspace.css', selector: '.arcade-stat-value', status: 'adopted', note: 'Arcade workspace score and best: 24px, 20px when narrow.' },
         { file: 'styles/components/page-heading.css', selector: '.page-heading-count-num', status: 'adopted', note: 'Page Heading count: 40px, 32px and 24px as it narrows.' },
         { file: 'styles/theme.css', selector: '.pa-numeric', status: 'equivalent', note: 'Defined but not used by any page yet.' },
-        { file: 'games/battleship/index.html', selector: '.score-item .val', status: 'legacy', current: { size: '26px', weight: 800 }, note: 'Game scores: Georgia, 22–28px across games.' },
-        { file: 'games/connect-four/index.html', selector: '.score-item .val', status: 'legacy', current: { size: '28px', weight: 800 } }
+        { file: 'games/battleship/index.html', selector: '.score-item .val', status: 'legacy', current: { size: '26px', weight: 800 }, note: 'Legacy game scores: Georgia, 22–28px across games.' }
       ]
     },
     {
@@ -306,22 +315,21 @@
         { type: 'note', text: 'Long titles are set smaller than the role, as in the standard Page Heading: 1.6 × the title area’s width ÷ the title’s length (1.2 × with the fallback fonts), never below 20px (18px).' }
       ],
       preview: { text: 'Tic-Tac-Toe' },
-      adoption: [{ file: 'styles/components/page-heading.css', selector: '.page-heading[data-variant="compact"] .page-heading-title', status: 'adopted', note: 'Compact Page Heading (Tic-Tac-Toe).' }]
+      adoption: [{ file: 'styles/components/page-heading.css', selector: '.page-heading[data-variant="compact"] .page-heading-title', status: 'adopted', note: 'Compact Page Heading (Tic-Tac-Toe, Connect Four, Snake).' }]
     },
     {
       id: 'game-title-legacy', name: 'Game title, legacy', kind: 'role', status: 'legacy',
-      use: 'The title in the legacy game header, on the seven games not yet moved to the compact Page Heading.',
+      use: 'The title in the legacy game header, on the five games not yet moved to the compact Page Heading.',
       restrictions: ['Describes the legacy game header until each game migrates to Game title.', 'Do not use on new pages.'],
       family: 'legacy-serif', size: 'clamp(32px, 9cqi, 68px)', weight: 700, leading: '1', tracking: '0.01em', transform: 'none',
       responsive: [
         { type: 'media', query: '(max-width: 1200px)', size: 'clamp(22px, 9cqi, 46px)' },
         { type: 'media', query: '(max-width: 560px)', size: 'clamp(16px, 9cqi, 30px)' },
-        { type: 'note', text: 'Sizes follow the title area’s width (cqi). Snake adds a 1300px step and drops to 21px at 390px; the other games don’t, so phones show 24.5px or 21px.' }
+        { type: 'note', text: 'Sizes follow the title area’s width (cqi), so phones show 24.5px or 21px.' }
       ],
       preview: { text: 'Connect Four', container: 'inline', width: 520, surface: 'game' },
       adoption: [
-        { file: 'games/battleship/index.html', selector: '.gh-hero .game-hero-title h2', status: 'legacy', note: 'One of five identical copies (Battleship, Blackjack, Breakout, Connect Four, Pong).' },
-        { file: 'games/connect-four/index.html', selector: '.gh-hero .game-hero-title h2', status: 'legacy' },
+        { file: 'games/battleship/index.html', selector: '.gh-hero .game-hero-title h2', status: 'legacy', note: 'One of four identical copies (Battleship, Blackjack, Breakout, Pong).' },
         { file: 'operation/styles/main.css', selector: '.game-hero-title h2', status: 'legacy', current: { size: 'clamp(36px, 4.5vw, 58px)' }, note: 'Base rule; every game header overrides its size.' }
       ]
     },
@@ -388,7 +396,8 @@
   const glyphExceptions = [
     { where: 'Card faces, chess pieces and coordinates', note: 'Part of each game’s look; set by the game.' },
     { where: 'Tic-Tac-Toe marks', note: 'Not text: X and O are drawn strokes (SVG) in theme colours, sized by the board (styles/games/tic-tac-toe.css).' },
-    { where: 'Canvas text in Pong and Snake', note: 'Drawn by the game in Georgia (pong:230, snake:473-498).' }
+    { where: 'Connect Four discs', note: 'Not text: gold and silver discs, told apart by an engraved ring and a centre dot as well as by colour (styles/games/connect-four.css).' },
+    { where: 'Canvas text in Pong', note: 'Drawn by the game in Georgia (pong:230). Snake’s canvas draws no text: its cards are HTML in the type roles.' }
   ];
 
   // ── Tokens ────────────────────────────────────────────────────────────

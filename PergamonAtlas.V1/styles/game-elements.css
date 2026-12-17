@@ -1,0 +1,183 @@
+/* Game elements: the small parts game pages share (Handbook › Library ›
+ * Elements). Extracted from Tic-Tac-Toe's side panel when Connect Four became
+ * the second game to need them; Snake's arcade shell uses the segmented control,
+ * buttons and labels. Colours, spacing and radii are theme tokens; text styles
+ * are the Handbook's type roles (each rule takes all six of its role's tokens).
+ *
+ *   .game-section          a side-panel section (a <section> or <fieldset>),
+ *                          its parts a small gap apart
+ *   .game-section-head     a section's label with a compact control at its right
+ *   .game-label            a section's label (Label role)
+ *   .game-status           round status: whose turn, how it ended (Section title;
+ *                          give it role="status")
+ *   .game-scores           score tiles in a row of equal columns; each
+ *     .game-score            a Card-surface tile: an icon, a name, a number;
+ *                            [data-turn] marks the side to move (selected Item)
+ *     .game-score-name       Caption, one line
+ *     .game-score-value      Numeric, at 28px
+ *   .game-segmented        a segmented control on native radios (the Settings
+ *                          page's recipe): equal options, one chosen
+ *     .game-segment          one option: a <label> around a radio and its text
+ *     --compact              small icon-only options, 40px each, for beside a label
+ *   .game-note             a short explanation under a control (Caption)
+ *   .game-actions          the side panel's buttons, two to a row, at its foot
+ *   .game-button           a Control button; .is-primary is the accent fill
+ *
+ * Game-specific pieces (boards, marks, discs, icons in a tile) stay in the
+ * game's own stylesheet. */
+
+/* ── Sections and labels ───────────────────────────────────────────────── */
+.game-section { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.game-section[hidden] { display: none; }
+.game-label {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+.game-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 42px; }
+
+/* ── Round status ──────────────────────────────────────────────────────── */
+.game-status {
+  margin: 0;
+  min-height: 2.4em;
+  color: var(--color-text-primary);
+  font-family: var(--type-section-title-family);
+  font-size: var(--type-section-title-size);
+  font-weight: var(--type-section-title-weight);
+  line-height: var(--type-section-title-leading);
+  letter-spacing: var(--type-section-title-tracking);
+  text-transform: var(--type-section-title-transform);
+}
+
+/* ── Score tiles ───────────────────────────────────────────────────────── */
+.game-scores { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0; }
+.game-score {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+  font-size: 28px;                      /* the number; its role takes its size from here */
+  line-height: 1.1;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.game-score[data-turn] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.game-score-icon { display: block; width: 20px; height: 20px; color: var(--color-text-secondary); }
+.game-score-name {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-leading);
+  letter-spacing: var(--type-caption-tracking);
+  text-overflow: ellipsis;
+  text-transform: var(--type-caption-transform);
+  white-space: nowrap;
+}
+.game-score-value {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--type-numeric-family);
+  font-size: var(--type-numeric-size);
+  font-weight: var(--type-numeric-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--type-numeric-leading);
+  letter-spacing: var(--type-numeric-tracking);
+  text-transform: var(--type-numeric-transform);
+}
+
+/* ── Segmented control ─────────────────────────────────────────────────── */
+.game-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+}
+.game-segmented[hidden] { display: none; }
+.game-segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1);
+  border-radius: var(--radius-item);
+  color: var(--color-text-secondary);
+  font-family: var(--type-tab-family);
+  font-size: var(--type-tab-size);
+  font-weight: var(--type-tab-weight);
+  line-height: var(--type-tab-leading);
+  letter-spacing: var(--type-tab-tracking);
+  text-align: center;
+  text-transform: var(--type-tab-transform);
+  cursor: pointer;
+}
+.game-segment input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.game-segment:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
+.game-segment:has(input:checked) { background: var(--color-accent-soft); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.game-segment:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Compact: icon-only options beside a section label. The icon is the game's;
+ * an unchosen one is faded. */
+.game-segmented--compact { grid-auto-columns: 40px; flex: none; }
+.game-segmented--compact .game-segment { min-height: 32px; padding: 0; }
+.game-segmented--compact .game-segment:not(:has(input:checked)) > :not(input) { opacity: 0.6; }
+
+/* ── Notes ─────────────────────────────────────────────────────────────── */
+.game-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-leading);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.game-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: auto; }
+.game-button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--type-button-family);
+  font-size: var(--type-button-size);
+  font-weight: var(--type-button-weight);
+  line-height: var(--type-button-leading);
+  letter-spacing: var(--type-button-tracking);
+  text-transform: var(--type-button-transform);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.game-button:hover { border-color: var(--color-accent); }
+.game-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.game-button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.game-button.is-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  .game-score { transition: none; }
+}

@@ -5,7 +5,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
 
 ## Now
 
-- **Branches:** `main` and `development/v1-admin-infrastructure` are both at `8fcf1db`.
+- **Branches:** `main`, `origin/main` and `development/v1-admin-infrastructure` are all at
+  `3c2e9e7`.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.
@@ -14,11 +15,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
   Atlas AI (local minimax, never beaten; you choose X or O, and X starts every round); easy
   and Devil modes left out. With it the Page Heading's compact variant, the split game
   workspace (`styles/game-workspace.css`, Handbook › Library › Layouts) and the Game title
-  role on the display font (the seven other games keep Game title, legacy).
+  role on the display font.
   **Availability:** production's published Game Library still says `coming-soon` (the
   Games page lists it and links to the playable page; the homepage carousel leaves it
-  out; accepted by the user). The built-in record (`data/entries.js`) says available,
-  uncommitted on the development branch. Making it available to visitors is the user's
+  out; accepted by the user). The built-in record (`data/entries.js`) says available
+  (`3c2e9e7`). Making it available to visitors is the user's
   Game Library publish (staging, then production); no migration. Released together: Studio › Infrastructure ›
   Monitoring (`design/STUDIO.md` › Monitoring; **not live monitoring**, every signal is
   Unknown until a verified telemetry source is integrated), the Studio Ideas update and the
@@ -30,12 +31,10 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
   with `fileURLToPath`; no other script had the fault); the local server listens on
   loopback only and draws staging's published homepage (497), never production; Vercel
   read access confirmed.
-- **Production:** `8fcf1db`, released 2026-12-17 (Vercel `dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`).
-  Read by the agent as a guest afterwards: every page and game answers 200, the changed
-  files match the commit, the configuration names the production project, Tic-Tac-Toe
-  draws and plays at 1440 and 390px without console errors, the Games page lists all eight
-  games. **Rollback:** promote `dpl_8r4BQnHqzsf1KeFBG6VLniproF11` (`fea3810`, the previous
-  production); no schema or content changed, so nothing else is needed. Content is as the
+- **Production baseline:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
+  2026-12-17: Tic-Tac-Toe (`8fcf1db`) and its built-in record and release notes (`3c2e9e7`).
+  **Previous production, the rollback:** `8fcf1db` (`dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`);
+  no schema or content changed, so promoting it is all a rollback needs. Content is as the
   user published it 2026-11-25 (Games page 58, Game Library 63, homepage 65; P1's rollback
   chain: `cms/RELEASE-P1.md`). **Leave 0015 and 0016 in place**: 0015's rollback deletes the
   saved documents (`design/STUDIO.md` › Saved documents); 0016's recovery has ended.
@@ -48,8 +47,19 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
 - **Migrations, production and staging:** 0001–0006, 0008–0016. 0007 (optional) not
   confirmed. Run by the user: 0015 (all 8 rows of `verify_0015.sql` true in both) and 0016
   (`cms/STAGING-0016.md`, `cms/RELEASE-P1.md`).
-- **Active milestone:** none. Tic-Tac-Toe modernization is released (above); its
-  availability is the user's decision. P1, Games catalog on the shared page architecture,
+- **Active milestone: Development Objective 002, Connect Four and Snake modernization.
+  Local review candidate, uncommitted, not released.** On the development branch's
+  working tree only (nothing committed, pushed or deployed; no database writes):
+  Connect Four on the split game workspace (Two Players; Atlas AI as gold or silver at
+  Easy, Medium or Hard, local search) and Snake on the new arcade workspace
+  (`styles/arcade-workspace.css`; classic rules, Slow/Medium/Fast, one clock, best in
+  `sn-hi`); Tic-Tac-Toe's side-panel elements extracted to `styles/game-elements.css`
+  (Tic-Tac-Toe looks the same); Handbook › Library › Elements built (the game elements)
+  and Layouts › Arcade Workspace. Verified locally: `tests/games` 30/30,
+  `tests/site/connect-four.mjs`, `snake.mjs`, `tic-tac-toe.mjs` all passed, design tests.
+  Next: the founder's review on the local server, then commit, staging and production,
+  each with approval. Tic-Tac-Toe's availability to visitors is still the user's Game
+  Library decision. P1, Games catalog on the shared page architecture,
   is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`); its retrospective is still
   to be discussed. Atlas Worker V0.4 is deferred.
 - **Standing:** Starting the local server at sign-in is not installed

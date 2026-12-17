@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/styles/layout.css">
   <link rel="stylesheet" href="/styles/components/page-heading.css">
   <link rel="stylesheet" href="/styles/game-workspace.css">
+  <link rel="stylesheet" href="/styles/game-elements.css">
   <link rel="stylesheet" href="/styles/games/tic-tac-toe.css">
   <link rel="stylesheet" href="/operation/styles/footer.css">
 </head>
@@ -32,38 +33,38 @@
           </section>
 
           <aside class="game-side" aria-label="Game controls">
-            <section class="ttt-section" aria-labelledby="ttt-round-label">
-              <div class="ttt-section-head">
-                <h2 class="ttt-label" id="ttt-round-label">Round</h2>
-                <div class="ttt-modes ttt-modes--marks" role="radiogroup" aria-label="Your mark" hidden>
-                  <label class="ttt-mode"><input type="radio" name="ttt-mark" value="X" autocomplete="off" checked><span data-icon="X"></span><span class="pa-visually-hidden">Play as X</span></label>
-                  <label class="ttt-mode"><input type="radio" name="ttt-mark" value="O" autocomplete="off"><span data-icon="O"></span><span class="pa-visually-hidden">Play as O</span></label>
+            <section class="game-section" aria-labelledby="ttt-round-label">
+              <div class="game-section-head">
+                <h2 class="game-label" id="ttt-round-label">Round</h2>
+                <div class="game-segmented game-segmented--compact" role="radiogroup" aria-label="Your mark" hidden>
+                  <label class="game-segment"><input type="radio" name="ttt-mark" value="X" autocomplete="off" checked><span data-icon="X"></span><span class="pa-visually-hidden">Play as X</span></label>
+                  <label class="game-segment"><input type="radio" name="ttt-mark" value="O" autocomplete="off"><span data-icon="O"></span><span class="pa-visually-hidden">Play as O</span></label>
                 </div>
               </div>
-              <p class="ttt-status" role="status" aria-live="polite"></p>
+              <p class="game-status" role="status" aria-live="polite"></p>
             </section>
 
-            <section class="ttt-section" aria-labelledby="ttt-score-label">
-              <h2 class="ttt-label" id="ttt-score-label">Score</h2>
-              <div class="ttt-scores">
-                <div class="ttt-score" data-mark="X"><span data-icon="X"></span><p class="ttt-score-name">Player X</p><p class="ttt-score-value">0</p></div>
-                <div class="ttt-score" data-mark="draw"><svg class="ttt-score-draw" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8h10M5 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p class="ttt-score-name">Draws</p><p class="ttt-score-value">0</p></div>
-                <div class="ttt-score" data-mark="O"><span data-icon="O"></span><p class="ttt-score-name">Player O</p><p class="ttt-score-value">0</p></div>
+            <section class="game-section" aria-labelledby="ttt-score-label">
+              <h2 class="game-label" id="ttt-score-label">Score</h2>
+              <div class="game-scores">
+                <div class="game-score" data-mark="X"><span data-icon="X"></span><p class="game-score-name">Player X</p><p class="game-score-value">0</p></div>
+                <div class="game-score" data-mark="draw"><svg class="game-score-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8h10M5 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p class="game-score-name">Draws</p><p class="game-score-value">0</p></div>
+                <div class="game-score" data-mark="O"><span data-icon="O"></span><p class="game-score-name">Player O</p><p class="game-score-value">0</p></div>
               </div>
             </section>
 
-            <fieldset class="ttt-section">
-              <legend class="ttt-label">Mode</legend>
-              <div class="ttt-modes">
-                <label class="ttt-mode"><input type="radio" name="ttt-mode" value="local" autocomplete="off" checked>Two Players</label>
-                <label class="ttt-mode"><input type="radio" name="ttt-mode" value="ai" autocomplete="off">Atlas AI</label>
+            <fieldset class="game-section">
+              <legend class="game-label">Mode</legend>
+              <div class="game-segmented">
+                <label class="game-segment"><input type="radio" name="ttt-mode" value="local" autocomplete="off" checked>Two Players</label>
+                <label class="game-segment"><input type="radio" name="ttt-mode" value="ai" autocomplete="off">Atlas AI</label>
               </div>
-              <p class="ttt-mode-note"></p>
+              <p class="game-note"></p>
             </fieldset>
 
-            <div class="ttt-actions">
-              <button type="button" class="ttt-button is-primary" data-action="restart">Restart round</button>
-              <button type="button" class="ttt-button" data-action="reset">Reset scores</button>
+            <div class="game-actions">
+              <button type="button" class="game-button is-primary" data-action="restart">Restart round</button>
+              <button type="button" class="game-button" data-action="reset">Reset scores</button>
             </div>
           </aside>
         </div>
