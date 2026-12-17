@@ -56,7 +56,7 @@
     { id: 'library', label: 'Library', text: 'The reusable parts Atlas pages are made of, from small elements to whole layouts.', items: [
       { path: 'library/elements', label: 'Elements', icon: 'elements', text: 'Buttons, labels, fields, tags and icons: the small parts every page shares.' },
       { path: 'library/widgets', label: 'Widgets', icon: 'widgets', text: 'Navigation, Featured Game, Spotlight, the games carousel and other reusable components.' },
-      { path: 'library/layouts', label: 'Layouts', icon: 'layouts', text: 'Page structures and arrangements: home, catalogue, game and account pages.' }
+      { path: 'library/layouts', label: 'Layouts', icon: 'layouts', text: 'Page structures and arrangements, starting with the split game workspace.' }
     ] }
   ];
   // Addresses from earlier versions of the Handbook.
@@ -214,7 +214,7 @@
       card('foundations', 'Foundations', 'Typography, colors, spacing and motion: the decisions every element is built from.', 'foundations', 'Typography, Colors, Spacing & Surfaces, Atlas Grid, Layout Lab, Node Canvas ready'),
       card('library/elements', 'Elements', library.items[0].text, 'elements', 'planned'),
       card('library/widgets', 'Widgets', 'Larger reusable components: navigation, Featured Game, Spotlight and the games carousel.', 'widgets', 'ready'),
-      card('library/layouts', 'Layouts', library.items[2].text, 'layouts', 'planned')
+      card('library/layouts', 'Layouts', library.items[2].text, 'layouts', 'ready')
     );
 
     const vision = el('a', 'hb-banner');

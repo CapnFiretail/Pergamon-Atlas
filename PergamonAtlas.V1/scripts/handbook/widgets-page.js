@@ -26,7 +26,7 @@
     banner: ['spotlight-title', 'spotlight-cta'],
     carousel: ['section-title-large', 'tab', 'body-small', 'label'],
     card: ['card-title'],
-    heading: ['page-heading-title', 'page-heading-label', 'numeric', 'label'],
+    heading: ['page-heading-title', 'page-heading-label', 'numeric', 'label', 'game-title'],
     grid: ['body-small'],
     atlas: ['section-title', 'item-title', 'caption']
   };
@@ -286,12 +286,13 @@
 
     {
       const art = entry(contents, 'page-heading', 'Page Heading', [chip('Content', 'active'), chip('Live preview', 'muted')],
-        'The decorative heading of a page: an emblem, a divider, a centred title with a ruled subtitle, and a count panel, in a double frame. It follows the theme and the accent colour. Not the site header, which is part of the frame around every page.');
+        'The decorative heading of a page: an emblem, a divider, a centred title with a ruled subtitle, and a count panel, in a double frame. It follows the theme and the accent colour. Not the site header, which is part of the frame around every page. Its compact variant is a game page’s heading.');
       if (C.pageHeading) {
-        const s = stage('Live: every part is optional but the title. Compact shows its narrow layout (its own width).', true);
+        const s = stage('Live: every part is optional but the title; the last example is the compact variant. The Compact width control shows each one’s narrow layout (its own width).', true);
         (X.headings || []).forEach(x => {
           const place = el('div', 'hb-place hb-place--heading');
-          const h = C.pageHeading({ level: 4 });
+          if (x.variant) place.dataset.variant = x.variant;
+          const h = C.pageHeading({ level: 4, variant: x.variant });
           h.apply(x.content);
           h.setCount(x.count);
           place.append(h.element);
@@ -302,9 +303,10 @@
       art.append(facts([
         ['Inputs', [{ code: '{ title, subtitle, emblem, countLabel }' }, 'and', { code: 'setCount(n)' }, ', ', { code: 'setLevel(n)' }, '. Emblems:', { code: Object.keys((C.pageHeading && C.pageHeading.EMBLEMS) || {}).join(', ') }, 'or none. Any other is one entry in the component: a single-colour mask or an SVG, drawn in the accent.']],
         ['Layout', ['Follows its own width: the count moves under the title at 760px; at 480px and narrower the subtitle and the count are left out, and at 330px the divider. Long titles are set smaller, then wrap. It fills its rectangle’s height.']],
+        ['Compact variant', [{ code: "pageHeading({ level, variant: 'compact' })" }, 'A game page’s heading, the same frame, corner radius and theme: about 100px tall, the emblem (56px; the same artwork) on the left, then the divider, then the title right after it in the Game title role (36px), all left-aligned and vertically centred. No subtitle, rules or count: they are ignored. At 480px and narrower: 44px emblem, 28px title, and the divider stays. The title is not centred across the width.']],
         ['Count', ['Derived, never stored: the widget asks for what to count (the cards this page’s lists show) and the page counts as it draws.']],
         ['Heading level', ['The page decides. The first one on a page without a heading of its own is its <h1>; others are <h2>.']],
-        ['Used on', ['The Games page.']],
+        ['Used on', ['The Games page (standard). Tic-Tac-Toe (compact, its <h1>, titled from its game record).']],
         ['Widget type', [{ code: 'page-heading' }, 'One set of fields.']],
         ['Admin Mode', ['Title, subtitle, emblem, what to count and the count’s label.']],
         ['Type roles', roles('heading')],

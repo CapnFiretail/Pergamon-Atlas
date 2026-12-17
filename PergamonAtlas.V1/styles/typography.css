@@ -124,13 +124,21 @@
   --type-numeric-tracking: normal;
   --type-numeric-transform: none;
   --type-numeric-numeric: tabular-nums;
-  /* Game title (role, legacy) */
-  --type-game-title-family: var(--font-legacy-serif);
-  --type-game-title-size: clamp(32px, 9cqi, 68px);
-  --type-game-title-weight: 700;
-  --type-game-title-leading: 1;
-  --type-game-title-tracking: 0.01em;
-  --type-game-title-transform: none;
+  /* Game title (variant of page-title) */
+  --type-game-title-family: var(--type-page-title-family);
+  --type-game-title-size: 36px;
+  --type-game-title-weight: var(--type-page-title-weight);
+  --type-game-title-leading: 1.05;
+  --type-game-title-tracking: var(--type-page-title-tracking);
+  --type-game-title-transform: var(--type-page-title-transform);
+  --type-game-title-size-narrow: 28px;
+  /* Game title, legacy (role, legacy) */
+  --type-game-title-legacy-family: var(--font-legacy-serif);
+  --type-game-title-legacy-size: clamp(32px, 9cqi, 68px);
+  --type-game-title-legacy-weight: 700;
+  --type-game-title-legacy-leading: 1;
+  --type-game-title-legacy-tracking: 0.01em;
+  --type-game-title-legacy-transform: none;
   /* Brand (exception) */
   --type-brand-family: var(--font-display);
   --type-brand-size: 28px;
@@ -170,8 +178,8 @@
   --type-spotlight-cta-transform: var(--type-feature-cta-transform);
 }
 
-@media (max-width: 1200px) { :root { --type-game-title-size: clamp(22px, 9cqi, 46px); } }
-@media (max-width: 560px) { :root { --type-game-title-size: clamp(16px, 9cqi, 30px); } }
+@media (max-width: 1200px) { :root { --type-game-title-legacy-size: clamp(22px, 9cqi, 46px); } }
+@media (max-width: 560px) { :root { --type-game-title-legacy-size: clamp(16px, 9cqi, 30px); } }
 @media (max-width: 1100px) { :root { --type-brand-size: 23px; } }
 @media (max-width: 900px) { :root { --type-brand-size: 20px; } }
 @media (max-width: 420px) { :root { --type-brand-size: 17px; } }
@@ -193,6 +201,7 @@
 .pa-type-button-small { font-family: var(--type-button-small-family); font-size: var(--type-button-small-size); font-weight: var(--type-button-small-weight); line-height: var(--type-button-small-leading); letter-spacing: var(--type-button-small-tracking); text-transform: var(--type-button-small-transform); }
 .pa-type-numeric { font-family: var(--type-numeric-family); font-size: inherit; font-weight: var(--type-numeric-weight); line-height: inherit; letter-spacing: var(--type-numeric-tracking); text-transform: var(--type-numeric-transform); font-variant-numeric: var(--type-numeric-numeric); }
 .pa-type-game-title { font-family: var(--type-game-title-family); font-size: var(--type-game-title-size); font-weight: var(--type-game-title-weight); line-height: var(--type-game-title-leading); letter-spacing: var(--type-game-title-tracking); text-transform: var(--type-game-title-transform); }
+.pa-type-game-title-legacy { font-family: var(--type-game-title-legacy-family); font-size: var(--type-game-title-legacy-size); font-weight: var(--type-game-title-legacy-weight); line-height: var(--type-game-title-legacy-leading); letter-spacing: var(--type-game-title-legacy-tracking); text-transform: var(--type-game-title-legacy-transform); }
 .pa-type-brand { font-family: var(--type-brand-family); font-size: var(--type-brand-size); font-weight: var(--type-brand-weight); line-height: var(--type-brand-leading); letter-spacing: var(--type-brand-tracking); text-transform: var(--type-brand-transform); }
 .pa-type-feature-title { font-family: var(--type-feature-title-family); font-size: var(--type-feature-title-size); font-weight: var(--type-feature-title-weight); line-height: var(--type-feature-title-leading); letter-spacing: var(--type-feature-title-tracking); text-transform: var(--type-feature-title-transform); }
 .pa-type-spotlight-title { font-family: var(--type-spotlight-title-family); font-size: var(--type-spotlight-title-size); font-weight: var(--type-spotlight-title-weight); line-height: var(--type-spotlight-title-leading); letter-spacing: var(--type-spotlight-title-tracking); text-transform: var(--type-spotlight-title-transform); }
@@ -201,5 +210,6 @@
 
 @container carousel (max-width: 640px) { .pa-type-section-title-large { --type-section-title-large-size: var(--type-section-title-large-size-narrow); } }
 @container page-heading (max-width: 1000px) { .pa-type-page-heading-label { --type-page-heading-label-size: var(--type-page-heading-label-size-narrow); } }
+@container page-heading (max-width: 480px) { .pa-type-game-title { --type-game-title-size: var(--type-game-title-size-narrow); } }
 @container upper (max-width: 560px) { .pa-type-feature-title { --type-feature-title-size: var(--type-feature-title-size-narrow); } }
 @container upper (max-width: 560px) { .pa-type-spotlight-title { --type-spotlight-title-size: var(--type-spotlight-title-size-narrow); } }

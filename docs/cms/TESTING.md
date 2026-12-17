@@ -8,6 +8,7 @@
 | Any migration 0013 onward, or schema 2 | Also the same with `CMS_EXTRA_MIGRATIONS=0013_site_sidebar,0014_page_layout,0015_studio_documents` (and with `,0016_game_library`) |
 | Design registries, styles, grid, the Widgets catalogue, the Studio, the local development server, a page's `<head>`, the vision | `node --test "tests/design/*.test.mjs"` |
 | `scripts/design/typography.js` | `node tools/build-typography.mjs` (`--check` to verify) |
+| A game's rules (`scripts/games/`) | `node --test "tests/games/*.test.mjs"` |
 | `docs/design/ATLAS_VISION.md` | `node tools/build-vision.mjs` (`--check` to verify) |
 | The page renderer, the loader, Admin Mode, the registries | Also `tests/site/` (below) |
 | Documentation only | The check for its generated copy, if any; links and paths exist |
@@ -52,8 +53,9 @@ a time.
 | `ads.mjs` | Advertising on its nine pages: guests and members get it, administrators and unanswered checks don't. |
 | `widgets.mjs` | Page Heading and Card Grid, and widgets that grow: drawing at every width, palette and mode, and editing them in both modes on a made-up page. |
 | `second-page.mjs` | A made-up second page on the shared code: its own content, cache, draft and ids; Site Navigation from the homepage. |
+| `tic-tac-toe.mjs` | Tic-Tac-Toe: the compact heading and the split workspace at five widths in both modes; the board's cells and size steady through moves, hover and the winning pulse; Two Players (starters alternate), Atlas AI as X or O (never beaten; X starts every round, after restarts and resets too), the mark selector at every width, scores, restarting, resetting, keyboard. |
 
-Not covered by a committed suite: the games themselves, account pages and redirects.
+Not covered by a committed suite: the seven other games themselves, account pages and redirects.
 
 ## What the emulation can't prove (run on staging)
 

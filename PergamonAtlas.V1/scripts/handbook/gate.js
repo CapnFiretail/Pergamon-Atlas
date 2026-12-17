@@ -47,6 +47,9 @@
     { js: '/scripts/cms/library.js', ready: () => !!(window.PergamonCMS && window.PergamonCMS.library) },
     { js: '/scripts/handbook/component-examples.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.componentExamples) },
     { js: '/scripts/handbook/widgets-page.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.widgetsPage) },
+    // Library › Layouts: the split game workspace, drawn by its own styles.
+    { css: '/styles/game-workspace.css' },
+    { js: '/scripts/handbook/layouts-page.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.layoutsPage) },
     { js: '/scripts/handbook/grid-page.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.gridPage) },
     // Canvas design: shared by the Layout Lab and the Node Canvas.
     { css: '/styles/canvas-kit.css' },

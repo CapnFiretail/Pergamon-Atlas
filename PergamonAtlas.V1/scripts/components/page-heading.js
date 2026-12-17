@@ -2,7 +2,7 @@
 // emblem, a divider, a centred title with a ruled subtitle, and a count panel,
 // in a double frame. Every part but the title is optional.
 //
-//   const h = PergamonComponents.pageHeading({ level });
+//   const h = PergamonComponents.pageHeading({ level, variant });
 //   h.element            the <header> to place
 //   h.apply({ title, subtitle?, emblem?, countLabel? })
 //   h.setCount(n | null) the number in the count panel; null: no panel
@@ -11,6 +11,10 @@
 //
 //   emblem   a name from pageHeading.EMBLEMS, or 'none' (default). Emblems are
 //            single-colour shapes drawn in the theme's accent.
+//   variant  'standard' (default) or 'compact': about 100px tall, the emblem,
+//            divider and title in one left-aligned row, vertically centred;
+//            no subtitle, rules or count (they are ignored), and the title in
+//            the Game title role. A game page's heading. Same frame and theme.
 //
 // Knows nothing about the page it is on or what is counted. It fills the width
 // and height it is given, and its layout follows its own width (the size
@@ -35,8 +39,10 @@
 
   function pageHeading(opts) {
     let level = (opts && opts.level) || 2;
+    const compact = !!(opts && opts.variant === 'compact');
     const root = el('header', 'page-heading-frame');
     const box = el('div', 'page-heading');
+    if (compact) box.dataset.variant = 'compact';
     const emblem = hidden(el('div', 'page-heading-emblem'));
     const divider = hidden(el('div', 'page-heading-divider'));
     divider.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M12 0 14.6 9.4 24 12 14.6 14.6 12 24 9.4 14.6 0 12 9.4 9.4z"/></svg>';
@@ -45,17 +51,19 @@
     const sub = el('p', 'page-heading-sub');
     const subText = el('span', 'page-heading-sub-text');
     sub.append(hidden(el('span', 'page-heading-rule')), subText, hidden(el('span', 'page-heading-rule')));
-    text.append(title, sub);
+    text.append(title);
+    if (!compact) text.append(sub);
     const count = el('p', 'page-heading-count');
     const num = el('span', 'page-heading-count-num');
     const label = el('span', 'page-heading-count-label');
     count.append(num, ' ', label);
-    box.append(emblem, divider, text, count);
+    box.append(emblem, divider, text);
+    if (!compact) box.append(count);
     root.append(box);
 
     let n = null;
     function drawCount() {
-      count.hidden = n === null || n === undefined;
+      count.hidden = compact || n === null || n === undefined;
       num.textContent = count.hidden ? '' : String(n);
       box.toggleAttribute('data-count', !count.hidden);
     }
@@ -64,7 +72,7 @@
       title.textContent = c.title || '';
       title.style.setProperty('--page-heading-chars', String(Math.max(1, String(c.title || '').length)));
       subText.textContent = c.subtitle || '';
-      sub.hidden = !c.subtitle;
+      sub.hidden = compact || !c.subtitle;
       label.textContent = c.countLabel || '';
       label.hidden = !c.countLabel;
       const e = Object.prototype.hasOwnProperty.call(EMBLEMS, c.emblem) ? EMBLEMS[c.emblem] : null;

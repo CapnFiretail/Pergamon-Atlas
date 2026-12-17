@@ -379,6 +379,12 @@
 .hb-place--header { overflow-x: auto; }
 .hb-place--heading { display: grid; min-height: 190px; }
 .hb-stage-body[data-width="compact"] .hb-place--heading { min-height: 0; }
+.hb-place--heading[data-variant="compact"] { min-height: 0; }
+/* Library › Layouts: a layout drawn with stand-ins (styles/game-workspace.css). */
+.hb-layout-sample[data-narrow] { max-width: 400px; }
+.hb-layout-sample .game-stage { min-height: 220px; }
+.hb-layout-standin { display: grid; place-items: center; min-height: 44px; padding: var(--space-2); border: 1px dashed var(--color-border); border-radius: var(--radius-item); color: var(--color-text-secondary); text-align: center; }
+.hb-layout-standin--game { width: min(100%, 220px); aspect-ratio: 1; border-radius: var(--radius-card); }
 .hb-place--banner { grid-template-rows: 140px; }
 .hb-stage-body[data-width="compact"] .hb-place { width: 390px; max-width: 100%; }
 .hb-stage-body[data-width="compact"] .hb-place--hero, .hb-stage-body[data-width="compact"] .hb-place--banner { grid-template-rows: auto; }

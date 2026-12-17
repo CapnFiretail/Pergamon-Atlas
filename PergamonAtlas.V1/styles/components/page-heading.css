@@ -157,3 +157,37 @@ html[data-display-font="fallback"] .page-heading-title { --page-heading-title-mi
   .page-heading[data-emblem][data-count] .page-heading-text { grid-column: 2; }
   .page-heading-divider { display: none; }
 }
+
+/* ── Compact variant ───────────────────────────────────────────────────── */
+/* A game page's heading: the same frame, emblem and divider in one
+ * left-aligned row, vertically centred, about 100px tall: a 56px emblem, the
+ * divider, then the title (Game title role, 36px) right after it. No subtitle,
+ * rules or count. The rules below outrank the narrower steps above, so the
+ * row keeps its shape; only the emblem and the title get smaller. */
+.page-heading[data-variant="compact"],
+.page-heading[data-variant="compact"][data-emblem] {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  justify-content: start;
+  column-gap: var(--space-4);
+  min-height: 100px;
+  padding: var(--space-3) var(--space-6);
+}
+.page-heading[data-variant="compact"] .page-heading-emblem { width: 56px; height: 56px; min-height: 0; max-width: none; max-height: none; }
+.page-heading[data-variant="compact"] .page-heading-divider:not([hidden]) { display: grid; align-self: stretch; gap: 6px; padding: var(--space-1) 0; }
+.page-heading[data-variant="compact"] .page-heading-divider svg { width: 12px; height: 12px; }
+.page-heading[data-variant="compact"] .page-heading-text { justify-items: start; padding: 0; text-align: left; }
+.page-heading[data-variant="compact"] .page-heading-title {
+  font-family: var(--type-game-title-family);
+  font-size: clamp(var(--page-heading-title-min), calc(var(--page-heading-title-fit) * 100cqi / var(--page-heading-chars, 1)), var(--type-game-title-size));
+  font-weight: var(--type-game-title-weight);
+  line-height: var(--type-game-title-leading);
+  letter-spacing: var(--type-game-title-tracking);
+  text-transform: var(--type-game-title-transform);
+  text-wrap: pretty;
+}
+@container page-heading (max-width: 480px) {
+  .page-heading[data-variant="compact"],
+  .page-heading[data-variant="compact"][data-emblem] { column-gap: var(--space-3); min-height: 76px; padding: var(--space-3) var(--space-4); }
+  .page-heading[data-variant="compact"] .page-heading-emblem { width: 44px; height: 44px; }
+  .page-heading[data-variant="compact"] .page-heading-title { font-size: clamp(var(--page-heading-title-min), calc(var(--page-heading-title-fit) * 100cqi / var(--page-heading-chars, 1)), var(--type-game-title-size-narrow)); }
+}

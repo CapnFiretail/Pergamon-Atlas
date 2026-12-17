@@ -1,0 +1,30 @@
+/* Split game workspace: a game page's layout (Handbook › Library › Layouts).
+ *
+ *   .game-page        the page's content: a compact Page Heading, then the
+ *                     workspace, a gutter apart. A size container, so the
+ *                     workspace follows the space it has, not the window.
+ *   .game-workspace   two panels in the homepage's 70/30 proportion (14 and 6
+ *                     of the Atlas Grid's 20 columns) with the widget gutter
+ *                     between them; stacked, the gameplay panel first, when the
+ *                     page is 860px wide or less (the side panel would be
+ *                     narrower than 260px).
+ *   .game-stage       the gameplay panel: the game, centred both ways.
+ *   .game-side        the side panel: mode, scores, round status, controls.
+ *
+ * Both panels are the Panel surface (scripts/design/surfaces.js). Colours,
+ * spacing and radii are theme tokens; the game draws inside .game-stage. */
+.game-page { container: game-page / inline-size; display: grid; gap: var(--layout-gutter); }
+.game-page *, .game-page *::before, .game-page *::after { box-sizing: border-box; }
+.game-workspace { display: grid; grid-template-columns: minmax(0, 14fr) minmax(0, 6fr); gap: var(--layout-gutter); align-items: stretch; }
+.game-stage, .game-side { min-width: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-panel); }
+.game-stage { display: grid; place-items: center; min-height: 480px; padding: var(--space-8) var(--space-6); }
+.game-side { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6); }
+
+@container game-page (max-width: 860px) {
+  .game-workspace { grid-template-columns: minmax(0, 1fr); }
+  .game-stage { min-height: 0; padding: var(--space-6) var(--space-4); }
+}
+@container game-page (max-width: 480px) {
+  .game-stage { padding: var(--space-4) var(--space-3); }
+  .game-side { gap: var(--space-5); padding: var(--space-4); }
+}

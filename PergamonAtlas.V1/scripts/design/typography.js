@@ -77,7 +77,7 @@
       weights: [400, 700],
       loading: 'Not loaded: the device’s Georgia (often missing on Android and Linux).',
       status: 'legacy',
-      note: 'Used by the game pages today. Documented so game titles can be described; no new styling may use it.'
+      note: 'Used by the seven legacy game pages. Documented so their titles can be described; no new styling may use it (Tic-Tac-Toe no longer does).'
     }
   };
 
@@ -87,7 +87,7 @@
     {
       id: 'page-title', name: 'Page title', kind: 'role', status: 'active',
       use: 'The one <h1> of a page.',
-      restrictions: ['Once per page.', 'Not for game pages until the game header migrates (see Game title).'],
+      restrictions: ['Once per page.', 'Game pages use its Game title variant, in the compact Page Heading.'],
       family: 'display', size: 'clamp(28px, 4vw, 40px)', weight: 800, leading: '1.15', tracking: 'normal', transform: 'none',
       responsive: [{ type: 'note', text: 'Fluid with the viewport: 28px at 700px wide and below, 40px at 1000px and above.' }],
       preview: { text: 'Settings' },
@@ -297,14 +297,26 @@
       ]
     },
     {
-      id: 'game-title', name: 'Game title', kind: 'role', status: 'legacy',
-      use: 'The title in a game page’s header.',
-      restrictions: ['Describes the current game header; migration to the Atlas fonts awaits approval.', 'Do not use on new pages.'],
+      id: 'game-title', name: 'Game title', kind: 'variant', of: 'page-title', status: 'active',
+      use: 'The title of a game page: its compact Page Heading, which is the page’s <h1>.',
+      restrictions: ['Game pages only, in the compact Page Heading.', 'One line at today’s lengths; long titles are set smaller, then wrap.'],
+      size: '36px', leading: '1.05',
+      responsive: [
+        { type: 'container', container: 'page-heading', query: '(max-width: 480px)', size: '28px', name: 'narrow' },
+        { type: 'note', text: 'Long titles are set smaller than the role, as in the standard Page Heading: 1.6 × the title area’s width ÷ the title’s length (1.2 × with the fallback fonts), never below 20px (18px).' }
+      ],
+      preview: { text: 'Tic-Tac-Toe' },
+      adoption: [{ file: 'styles/components/page-heading.css', selector: '.page-heading[data-variant="compact"] .page-heading-title', status: 'adopted', note: 'Compact Page Heading (Tic-Tac-Toe).' }]
+    },
+    {
+      id: 'game-title-legacy', name: 'Game title, legacy', kind: 'role', status: 'legacy',
+      use: 'The title in the legacy game header, on the seven games not yet moved to the compact Page Heading.',
+      restrictions: ['Describes the legacy game header until each game migrates to Game title.', 'Do not use on new pages.'],
       family: 'legacy-serif', size: 'clamp(32px, 9cqi, 68px)', weight: 700, leading: '1', tracking: '0.01em', transform: 'none',
       responsive: [
         { type: 'media', query: '(max-width: 1200px)', size: 'clamp(22px, 9cqi, 46px)' },
         { type: 'media', query: '(max-width: 560px)', size: 'clamp(16px, 9cqi, 30px)' },
-        { type: 'note', text: 'Sizes follow the title area’s width (cqi). Snake and Tic-Tac-Toe add a 1300px step and drop to 21px at 390px; the other games don’t, so phones show 24.5px or 21px.' }
+        { type: 'note', text: 'Sizes follow the title area’s width (cqi). Snake adds a 1300px step and drops to 21px at 390px; the other games don’t, so phones show 24.5px or 21px.' }
       ],
       preview: { text: 'Connect Four', container: 'inline', width: 520, surface: 'game' },
       adoption: [
@@ -374,7 +386,8 @@
   // Game-specific glyphs (board pieces, card faces, canvas text) belong to
   // each game. They are documented exceptions without tokens.
   const glyphExceptions = [
-    { where: 'Tic-Tac-Toe cells, card faces, chess pieces and coordinates', note: 'Part of each game’s look; set by the game.' },
+    { where: 'Card faces, chess pieces and coordinates', note: 'Part of each game’s look; set by the game.' },
+    { where: 'Tic-Tac-Toe marks', note: 'Not text: X and O are drawn strokes (SVG) in theme colours, sized by the board (styles/games/tic-tac-toe.css).' },
     { where: 'Canvas text in Pong and Snake', note: 'Drawn by the game in Georgia (pong:230, snake:473-498).' }
   ];
 

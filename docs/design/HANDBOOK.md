@@ -32,9 +32,11 @@ the roadmap in `ATLAS_VISION.md` §11.
 | Unified canvas design: the Connections canvas appearance in Layout Mode and the Layout Lab (S3) | Built: functionally approved, visual design provisional |
 | Atlas Studio's Environments cards: the Panel surface (S4) | Built |
 | Atlas Studio's status cards (Monitoring): the Panel surface, static, never hover-styled | Built: every signal unknown until a verified telemetry source is integrated (`STUDIO.md` › Monitoring) |
+| Tic-Tac-Toe on the design system: the Page Heading's compact variant, the split game workspace (Library › Layouts), the Game title role | Built |
 | Canvas design refinement: revisit the visual design of Layout Mode and the Layout Lab (the S3 result is acceptable for now, not finished polish) | Deferred |
-| Remaining typography differences, Admin Mode and game typography | Deferred on purpose |
-| Motion, Responsive, Accessibility; Elements and Layouts pages | Planned |
+| Remaining typography differences, Admin Mode, and the seven legacy games' typography | Deferred on purpose |
+| Moving the other seven games to the split game workspace, one at a time | Planned |
+| Motion, Responsive, Accessibility; Elements page | Planned |
 | Widget registry with where-used; page templates; page builder | Long-term |
 
 ## Files
@@ -48,6 +50,9 @@ the roadmap in `ATLAS_VISION.md` §11.
 | `PergamonAtlas.V1/scripts/handbook/gate.js` | Shows the Handbook (and only then loads its code) or a generic access-denied notice. |
 | `PergamonAtlas.V1/scripts/handbook/handbook.js` | App shell: the sections (`GROUPS`, shown in the site sidebar), hash routes, breadcrumbs, the Dashboard, group and planned pages, the phone-preview frame mode. |
 | `PergamonAtlas.V1/scripts/handbook/widgets-page.js` | Library › Widgets: the component catalogue, with live previews. |
+| `PergamonAtlas.V1/scripts/handbook/layouts-page.js` | Library › Layouts: page structures, drawn by their own styles (the split game workspace). |
+| `PergamonAtlas.V1/styles/game-workspace.css` | **The split game workspace:** a game page's layout (compact Page Heading, 70/30 gameplay and side panels, stacking). |
+| `PergamonAtlas.V1/scripts/games/tic-tac-toe/rules.js`, `game.js`, `styles/games/tic-tac-toe.css` | Tic-Tac-Toe: rules and Atlas AI, its minimax opponent (no DOM, tested in `tests/games/`), the page's play, its board and side panel. |
 | `PergamonAtlas.V1/scripts/handbook/component-examples.js` | Sample inputs for those previews (content only; the components draw them). |
 | `PergamonAtlas.V1/scripts/components/*.js`, `styles/components/*.css` | The component library: `feature-banner`, `content-card`, `carousel`, `card-grid`, `page-heading`, `atlas-navigation`. |
 | `PergamonAtlas.V1/scripts/layout.js` | The site's header and sidebar. One sidebar renderer for Site Navigation (published, cached or built-in) and a section's own navigation (the Handbook). |
@@ -200,7 +205,7 @@ is on:
 |---|---|---|---|
 | Feature banner (`feature-banner.js`) | Content | Artwork, title lockup, one action; variants `hero` (Featured Content) and `banner` (Spotlight) | `{ title, actionLabel, href, art }`, `actionIcon` |
 | Content Card (`content-card.js`) | Content | Artwork (with its phone crop when 180px or narrower), title, metadata, link, optional action icon | `{ title, meta, href, art, action }` |
-| Page heading (`page-heading.js`) | Content | Emblem, divider, title, ruled subtitle, count panel, double frame | `{ title, subtitle, emblem, countLabel }`, `setCount`, `setLevel` |
+| Page heading (`page-heading.js`) | Content | Emblem, divider, title, ruled subtitle, count panel, double frame; a compact variant for game pages | `{ title, subtitle, emblem, countLabel }`, `setCount`, `setLevel`; `{ level, variant: 'compact' }` when created |
 | Card grid (`card-grid.js`) | Container | Columns, empty state, announcements; grows with its items | `{ key, element, label }` items |
 | Carousel (`carousel.js`) | Container | Layout, gliding and arrows (`glide.js`), optional filters and sections, empty state, announcements, responsive widths | sections of `{ key, element, label, facet }` items |
 
@@ -404,7 +409,9 @@ them) can make a style that looks equivalent in the CSS render differently.
 - Admin Mode's interface and the games still use their own values (`legacy`
   for the games).
 - The `.pa-type-*` classes are used by the Handbook's previews only.
-- Game typography is documented (legacy serif, Game title) but not migrated.
+- Game typography: Tic-Tac-Toe uses Game title (display font, in the compact Page Heading)
+  and the ordinary roles; the seven other games are described by Game title, legacy and
+  the legacy serif until each moves to the split game workspace.
 - Nothing can be placed under a growing widget (Widgets that grow).
 - The homepage and the Games page are the registered pages; widgets stay in their region,
   extra carousels share the homepage's "Explore More Games" heading, and Atlas Navigation's

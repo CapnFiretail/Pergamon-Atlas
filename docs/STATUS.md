@@ -8,6 +8,17 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-16.
 - **Branches:** `development/v1-admin-infrastructure` is ahead of `main` by one Studio
   idea (starting collection, test counts, this line), a test portability fix and Studio
   Monitoring, not released.
+- **Uncommitted, on the development branch, approved by the founder for release:**
+  Tic-Tac-Toe rebuilt on the design system and playable again: Two Players (default;
+  starters alternate) and Atlas AI (local minimax, never beaten; you choose X or O, and X
+  starts every round); easy and Devil modes left out. The Page Heading's compact variant,
+  the split game workspace (`styles/game-workspace.css`, Handbook › Library › Layouts), the
+  Game title role on the display font (the seven other games keep Game title, legacy). Its
+  availability stays `coming-soon` (built-in record and Game Library) until the user
+  decides otherwise; no migration is involved. Verified locally: design suite 169/169,
+  `tests/games` 4/4, `tests/site/tic-tac-toe.mjs` 224/224, `header`, `ads`, `games` and
+  `widgets` browser suites all OK, Handbook pages drawn as an administrator with the
+  stand-in sign-in. Not yet checked on staging or with a real administrator sign-in.
 - **Committed on the development branch, not released:** Studio › Infrastructure › Monitoring
   (`design/STUDIO.md` › Monitoring), from Atlas Operations assignment ATLAS-ASSIGN-008,
   plus a `studio.css` correction so static cards don't react to hover. **Not live
@@ -40,9 +51,9 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-16.
 - **Migrations, production and staging:** 0001–0006, 0008–0016. 0007 (optional) not
   confirmed. Run by the user: 0015 (all 8 rows of `verify_0015.sql` true in both) and 0016
   (`cms/STAGING-0016.md`, `cms/RELEASE-P1.md`).
-- **Active milestone:** none. P1, Games catalog on the shared page architecture, is
-  complete: phases 1–5 released, content converted (`cms/ARCHITECTURE.md` §13,
-  `cms/RELEASE-P1.md`). Next: discussing its retrospective.
+- **Active milestone:** Tic-Tac-Toe modernization, the first game page on the design
+  system (above). P1, Games catalog on the shared page architecture, is complete (`cms/ARCHITECTURE.md` §13,
+  `cms/RELEASE-P1.md`); its retrospective is still to be discussed. Atlas Worker V0.4 is deferred.
 - **Standing:** Starting the local server at sign-in is not installed
   (`tools\dev-server install`). Studio sections other than Connections, Ideas,
   Environments and Monitoring are placeholders; S3's visual design is provisional (Next).
