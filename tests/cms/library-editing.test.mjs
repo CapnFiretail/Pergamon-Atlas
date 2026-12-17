@@ -48,7 +48,9 @@ test('the first library: the built-in records, with what the stored overrides sa
   ok(await server('library', doc));
   assert.deepEqual(library.order(doc), BUILT_IN.order);
   const r = library.records(doc);
-  assert.deepEqual([r.pong.availability, r['tic-tac-toe'].availability, r.snake.availability], ['hidden', 'coming-soon', 'available']);
+  assert.deepEqual([r.pong.availability, r['tic-tac-toe'].availability, r.snake.availability], ['hidden', 'available', 'available']);
+  const soon = editing.firstLibrary({ order: ['snake'], games: { snake: Object.assign({}, BUILT_IN.games.snake, { availability: 'coming-soon' }) } }, [{ path: '/games/snake/', visibility: 'public' }]);
+  assert.equal(library.records(soon).snake.availability, 'coming-soon', 'a public override doesn’t make a coming-soon game available');
   assert.equal(r['chess-forge'].description, BUILT_IN.games['chess-forge'].description);
   assert.deepEqual(r.snake, BUILT_IN.games.snake, 'the same record, id and all');
   const back = editing.firstLibrary({ order: ['snake', 'gone'], games: { snake: Object.assign({}, BUILT_IN.games.snake, { availability: 'hidden' }) } }, [{ path: '/games/snake', visibility: 'public' }]);

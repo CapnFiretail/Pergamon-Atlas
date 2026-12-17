@@ -150,8 +150,10 @@ test('game records: complete, each destination a page, each image a file; the ol
     assert.ok(art && existsSync(path.join(V1, art.src)), id + ' artwork');
     assert.deepEqual([atlasEntries.games[i].path + '/', atlasEntries.games[i].name], [g.destination, g.name]);
   });
-  assert.deepEqual(atlasEntries.games.filter(e => e.status === 'coming-soon').map(e => e.path), ['/games/tic-tac-toe']);
-  const hidden = records(s => s.replace("availability: 'coming-soon'", "availability: 'archived'")).atlasEntries.games.find(e => e.path === '/games/tic-tac-toe');
+  assert.deepEqual(atlasEntries.games.filter(e => e.status === 'coming-soon').map(e => e.path), [], 'every built-in game is available');
+  const as = availability => records(s => s.replace("game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic')", `game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic', { availability: '${availability}' })`)).atlasEntries.games.find(e => e.path === '/games/tic-tac-toe');
+  const soon = as('coming-soon'), hidden = as('archived');
+  assert.deepEqual([soon.visibility, soon.status], ['public', 'coming-soon']);
   assert.deepEqual([hidden.visibility, hidden.archived], ['admin', true]);
 });
 

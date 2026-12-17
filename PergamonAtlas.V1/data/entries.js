@@ -30,7 +30,7 @@
     game('connect-four', 'Connect Four', 'Strategy'),
     game('pong', 'Pong', 'Arcade'),
     game('snake', 'Snake', 'Arcade'),
-    game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic', { availability: 'coming-soon' })
+    game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic')
   ];
   var games = {};
   list.forEach(function (g) { games[g.id] = g; });

@@ -1,59 +1,57 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-16.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
 
 ## Now
 
-- **Branches:** `development/v1-admin-infrastructure` is ahead of `main` by one Studio
-  idea (starting collection, test counts, this line), a test portability fix and Studio
-  Monitoring, not released.
-- **Uncommitted, on the development branch, approved by the founder for release:**
-  Tic-Tac-Toe rebuilt on the design system and playable again: Two Players (default;
-  starters alternate) and Atlas AI (local minimax, never beaten; you choose X or O, and X
-  starts every round); easy and Devil modes left out. The Page Heading's compact variant,
-  the split game workspace (`styles/game-workspace.css`, Handbook › Library › Layouts), the
-  Game title role on the display font (the seven other games keep Game title, legacy). Its
-  availability stays `coming-soon` (built-in record and Game Library) until the user
-  decides otherwise; no migration is involved. Verified locally: design suite 169/169,
-  `tests/games` 4/4, `tests/site/tic-tac-toe.mjs` 224/224, `header`, `ads`, `games` and
-  `widgets` browser suites all OK, Handbook pages drawn as an administrator with the
-  stand-in sign-in. Not yet checked on staging or with a real administrator sign-in.
-- **Committed on the development branch, not released:** Studio › Infrastructure › Monitoring
-  (`design/STUDIO.md` › Monitoring), from Atlas Operations assignment ATLAS-ASSIGN-008,
-  plus a `studio.css` correction so static cards don't react to hover. **Not live
-  monitoring:** every signal is Unknown until a verified telemetry source is integrated.
-  Verified locally only: design suite 169/169, and Monitoring in a browser on the local
-  server with the stand-in sign-in (desktop and 360px, navigation, script loading,
-  members and guests refused, sign-out). Not yet checked with a real administrator
-  sign-in, on staging or in production.
+- **Branches:** `main` and `development/v1-admin-infrastructure` are both at `8fcf1db`.
+  GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
+  Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
+  update this protected ref" and succeeds.
+- **Released 2026-12-17, not yet checked as an administrator in production:** Tic-Tac-Toe
+  on the design system, playable again: Two Players (default; starters alternate) and
+  Atlas AI (local minimax, never beaten; you choose X or O, and X starts every round); easy
+  and Devil modes left out. With it the Page Heading's compact variant, the split game
+  workspace (`styles/game-workspace.css`, Handbook › Library › Layouts) and the Game title
+  role on the display font (the seven other games keep Game title, legacy).
+  **Availability:** production's published Game Library still says `coming-soon` (the
+  Games page lists it and links to the playable page; the homepage carousel leaves it
+  out; accepted by the user). The built-in record (`data/entries.js`) says available,
+  uncommitted on the development branch. Making it available to visitors is the user's
+  Game Library publish (staging, then production); no migration. Released together: Studio › Infrastructure ›
+  Monitoring (`design/STUDIO.md` › Monitoring; **not live monitoring**, every signal is
+  Unknown until a verified telemetry source is integrated), the Studio Ideas update and the
+  test portability fix. Verified locally (design 169/169, `tests/games` 4/4,
+  `tests/site/tic-tac-toe.mjs` 224/224, `header`, `ads`, `games`, `widgets` OK); on staging
+  by the user (reported).
 - **Development environment:** verified 2026-12-15 on a machine whose paths contain a
   space: the CMS suite passes 211/211 (`tests/cms/config.test.mjs` now resolves its script
   with `fileURLToPath`; no other script had the fault); the local server listens on
   loopback only and draws staging's published homepage (497), never production; Vercel
   read access confirmed.
-- **Production:** `e3d3762` (P1 phases 4 and 5), released 2026-11-25 (Vercel
-  `9uhUEaV4SKaTbegvKT5kE1T7mBFa`); later commits on `main` so far are documents only.
-  **Content, published by the user 2026-11-25:** Games page version 58, Game Library 63
-  (schema 1), homepage 65, the two pages schema 2; all eight homepage cards and all eight
-  Games page cards refer to the library. Read by the agent as a guest afterwards:
-  `cms/RELEASE-P1.md`.
-  **Rollback:** the homepage's version 52 (schema 1) first, in Version History; then the
-  code before `e3d3762`, `B6qMwKMhyN3UwU4gUrmnFj8QfvZP` (`116e030`), which refuses cards
-  that refer to games. **Leave 0015 and 0016 in place**: 0015's rollback deletes the saved
-  documents (`design/STUDIO.md` › Saved documents); 0016's recovery has ended.
+- **Production:** `8fcf1db`, released 2026-12-17 (Vercel `dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`).
+  Read by the agent as a guest afterwards: every page and game answers 200, the changed
+  files match the commit, the configuration names the production project, Tic-Tac-Toe
+  draws and plays at 1440 and 390px without console errors, the Games page lists all eight
+  games. **Rollback:** promote `dpl_8r4BQnHqzsf1KeFBG6VLniproF11` (`fea3810`, the previous
+  production); no schema or content changed, so nothing else is needed. Content is as the
+  user published it 2026-11-25 (Games page 58, Game Library 63, homepage 65; P1's rollback
+  chain: `cms/RELEASE-P1.md`). **Leave 0015 and 0016 in place**: 0015's rollback deletes the
+  saved documents (`design/STUDIO.md` › Saved documents); 0016's recovery has ended.
 - **Staging:** homepage 497 (schema 1, own details); no published Games page.
 - **Outstanding verification:** production as an administrator, the user's to do: the
-  header's controls, Studio › Connections and Ideas (including the first save or move of
-  a browser copy); and, without saving, Environments, Layout Mode, Layout Lab, Handbook.
-  P1's local, staging and production functional reviews were done by the user (reported).
-  Not reported separately: ads for a member (requested) and an administrator (none).
+  Handbook (Widgets › Page Heading, Library › Layouts), Studio › Monitoring and Ideas, the
+  header's controls, Studio › Connections (including the first save or move of a browser
+  copy); and, without saving, Environments, Layout Mode, Layout Lab. Not reported
+  separately: ads for a member (requested) and an administrator (none).
 - **Migrations, production and staging:** 0001–0006, 0008–0016. 0007 (optional) not
   confirmed. Run by the user: 0015 (all 8 rows of `verify_0015.sql` true in both) and 0016
   (`cms/STAGING-0016.md`, `cms/RELEASE-P1.md`).
-- **Active milestone:** Tic-Tac-Toe modernization, the first game page on the design
-  system (above). P1, Games catalog on the shared page architecture, is complete (`cms/ARCHITECTURE.md` §13,
-  `cms/RELEASE-P1.md`); its retrospective is still to be discussed. Atlas Worker V0.4 is deferred.
+- **Active milestone:** none. Tic-Tac-Toe modernization is released (above); its
+  availability is the user's decision. P1, Games catalog on the shared page architecture,
+  is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`); its retrospective is still
+  to be discussed. Atlas Worker V0.4 is deferred.
 - **Standing:** Starting the local server at sign-in is not installed
   (`tools\dev-server install`). Studio sections other than Connections, Ideas,
   Environments and Monitoring are placeholders; S3's visual design is provisional (Next).
