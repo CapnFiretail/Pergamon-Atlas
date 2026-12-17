@@ -1,13 +1,21 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-15.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-16.
 
 ## Now
 
 - **Branches:** `development/v1-admin-infrastructure` is ahead of `main` by one Studio
-  idea (starting collection, test counts, this line) and a test portability fix, not
-  released.
+  idea (starting collection, test counts, this line), a test portability fix and Studio
+  Monitoring, not released.
+- **Committed on the development branch, not released:** Studio › Infrastructure › Monitoring
+  (`design/STUDIO.md` › Monitoring), from Atlas Operations assignment ATLAS-ASSIGN-008,
+  plus a `studio.css` correction so static cards don't react to hover. **Not live
+  monitoring:** every signal is Unknown until a verified telemetry source is integrated.
+  Verified locally only: design suite 169/169, and Monitoring in a browser on the local
+  server with the stand-in sign-in (desktop and 360px, navigation, script loading,
+  members and guests refused, sign-out). Not yet checked with a real administrator
+  sign-in, on staging or in production.
 - **Development environment:** verified 2026-12-15 on a machine whose paths contain a
   space: the CMS suite passes 211/211 (`tests/cms/config.test.mjs` now resolves its script
   with `fileURLToPath`; no other script had the fault); the local server listens on
@@ -36,8 +44,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-15.
   complete: phases 1–5 released, content converted (`cms/ARCHITECTURE.md` §13,
   `cms/RELEASE-P1.md`). Next: discussing its retrospective.
 - **Standing:** Starting the local server at sign-in is not installed
-  (`tools\dev-server install`). Other Studio sections are placeholders; S3's
-  visual design is provisional (Next).
+  (`tools\dev-server install`). Studio sections other than Connections, Ideas,
+  Environments and Monitoring are placeholders; S3's visual design is provisional (Next).
 
 ## Risks
 

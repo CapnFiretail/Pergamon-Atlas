@@ -44,7 +44,10 @@
     { css: '/styles/studio-ideas.css' },
     { js: '/scripts/studio/ideas/document.js', ready: idea('document') },
     { js: '/scripts/studio/ideas/seed.js', ready: idea('seed') },
-    { js: '/scripts/studio/ideas/page.js', ready: idea('page') }
+    { js: '/scripts/studio/ideas/page.js', ready: idea('page') },
+    // Monitoring: unknown states until a verified data source exists.
+    { js: '/scripts/studio/status.js', ready: () => !!ns.status },
+    { js: '/scripts/studio/monitoring.js', ready: () => !!ns.monitoring }
   ];
   let loading = null;
   let shown = null;                    // 'studio' | 'denied'

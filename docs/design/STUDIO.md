@@ -2,8 +2,9 @@
 
 An internal workspace for administrators, at `/studio/`, inside the normal
 site (header, footer, themes). Built so far: the page, its access check and its
-navigation (S1.1), the Connections editor (S2), Environments (S4) and Ideas (S5).
-Every other section is a placeholder.
+navigation (S1.1), the Connections editor (S2), Environments (S4), Ideas (S5) and
+Monitoring, which is built but shows every signal as unknown until a verified
+telemetry source is integrated. Every other section is a placeholder.
 
 ## Files
 
@@ -14,6 +15,8 @@ Every other section is a placeholder.
 | `PergamonAtlas.V1/scripts/studio/sections.js` | **The sections: the source of truth** (groups, icons, the default section). |
 | `PergamonAtlas.V1/scripts/studio/studio.js` | The shell: routes, the site sidebar's destinations, breadcrumbs, placeholders, section renderers. |
 | `PergamonAtlas.V1/scripts/studio/environments.js` | Development › Environments, below. |
+| `PergamonAtlas.V1/scripts/studio/monitoring.js` | Infrastructure › Monitoring, below. |
+| `PergamonAtlas.V1/scripts/studio/status.js` | Status cards shared by sections: the only place a status becomes words (`STATES`), so no section invents one. |
 | `PergamonAtlas.V1/scripts/studio/storage.js`, `store.js`, `document-flow.js` | **Saved documents**, below: where one is kept, its state and undo history, and its actions (save and conflicts, discard, leaving, import, export). |
 | `supabase/proposed/0015_studio_documents.sql`, `verify_0015.sql` | Their database part. |
 | `PergamonAtlas.V1/scripts/studio/ideas/`, `styles/studio-ideas.css` | The Ideas section, below. |
@@ -160,6 +163,24 @@ or controlled. The addresses are in `environments.js`; what each environment is,
 and how the local one runs: [`../DEVELOPMENT.md`](../DEVELOPMENT.md). Staging's
 address belongs to the development branch by name: working on a differently
 named branch means changing it.
+
+## Monitoring
+
+Three static status cards at `/studio/#/infrastructure/monitoring`: Worker
+availability, Claude activity and Telemetry freshness. **Not live monitoring.**
+No data source is integrated: nothing is fetched, counted or timed, and every
+card says Unknown, with no figures and no last-updated time. Awaiting a verified
+telemetry integration.
+
+- The signals and their wording are `SIGNALS` in `monitoring.js`; the states a
+  card can show are `STATES` in `status.js` (`unknown`, `unavailable`). A state
+  that claims something (available, active, fresh) is added only once a
+  verified source can really produce it, and is fed into `SIGNALS` rather than
+  written as text.
+- The cards use the Panel surface of the Environments cards but are not links:
+  only link cards (`a.st-card`) react to hover and focus (`styles/studio.css`).
+- Whatever feeds it later must be readable only by administrators, enforced by
+  the server (Access, above); these files are public.
 
 ## Planned sections
 
