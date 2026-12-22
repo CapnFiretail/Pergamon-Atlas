@@ -1,0 +1,17 @@
+/* The shared workspace owns the frame and controls. */
+[data-game="ember-and-tide"] .arcade-workspace {
+  --arcade-ratio: 1.666667;
+  --arcade-reserve: 408px;
+}
+[data-game="ember-and-tide"] canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@container arcade (max-width: 540px) {
+  [data-game="ember-and-tide"] .arcade-card { padding: var(--space-2); gap: var(--space-1); }
+}
+@container arcade (max-width: 310px) {
+  [data-game="ember-and-tide"] .arcade-overlay { padding: 0; overflow: auto; }
+  [data-game="ember-and-tide"] .arcade-card { padding: var(--space-1); gap: 0; }
+}

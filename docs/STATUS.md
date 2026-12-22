@@ -1,12 +1,14 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-22.
 
 ## Now
 
-- **Branches:** `main`, `origin/main` and `development/v1-admin-infrastructure` are all at
-  `3c2e9e7`.
+- **Staging:** Connect Four and Snake at d402810 await founder review. The push freeze remains in effect.
+- **Ember & Tide:** local candidate at `/games/ember-and-tide/` with the shared arcade shell and clock.
+  Homepage placement requires a Game Library reference and route registration
+  (`supabase/proposed/ember_and_tide_route.sql`). Neither is needed for direct play.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.

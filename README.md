@@ -49,8 +49,8 @@ tools/                     build helpers: Supabase config, typography, vision;
 vercel.json                output directory, redirects, headers
 ```
 
-Tic-Tac-Toe, Connect Four and Snake are on the design system: the split game
-workspace (Tic-Tac-Toe, Connect Four) and the arcade workspace (Snake), with the
+Tic-Tac-Toe, Connect Four, Snake and Ember & Tide are on the design system: the split game
+workspace (Tic-Tac-Toe, Connect Four) and the arcade workspace (Snake and Ember & Tide), with the
 shared game elements (`docs/design/HANDBOOK.md` › Files; the Handbook's Library ›
 Layouts and Elements). The five other game pages still draw their content area
 with the legacy `operation/styles/main.css`; only their header, sidebar and footer

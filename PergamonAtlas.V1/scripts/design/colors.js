@@ -56,6 +56,8 @@
       why: 'Administrative status signals tuned for legibility; not part of the public site.' },
     { where: 'Service logos (scripts/studio/connections/registry.js)', colors: 'Each service’s own brand colour',
       why: 'A logo is recognised by its colour; one-colour marks follow the text colour.' },
+    { where: 'Ember & Tide temple (scripts/games/ember-and-tide/art.js)', colors: 'Fire #FFB541, water #45ECFF, blight #D384FF, gold #FFDD89 on ink #0A1325',
+      why: 'Spirits match their safe pools, seals, gems and doors in every theme. The arcade controls follow the site palette.' },
     { where: 'Connect Four discs (styles/games/connect-four.css)', colors: 'Gold #DDB04A and silver #D5DAE0 gradients, darker rims #7A5A14 and #5F666F',
       why: 'They are the game’s pieces: the same in every palette and mode, with rims that hold their edges on light and dark slots, and a ring (gold) or a dot (silver) so they differ in shape as well as colour. The board around them follows the theme.' },
     { where: 'Snake’s playing field (styles/games/snake.css)', colors: 'Obsidian field #0E1013, gold snake #D3A23D to #9C7322 with a pale-gold head #F2D79E, coral food #EC6A52',

@@ -56,10 +56,10 @@ async function admin(url = '/games/', role = 'admin', o = {}) {
 
 // ── Before anything is published ──
 let g = await guest();
-ok(g.cards.length === 7 && !g.cards.includes('Pong') && g.count === '7', 'nothing published: the built-in games, with the stored overrides');
+ok(g.cards.length === 8 && !g.cards.includes('Pong') && g.count === '8', 'nothing published: the built-in games, with the stored overrides');
 ok(!g.c.files.some(f => /cms\/(workspace|drawer|fields|library-(editing|dialog)|publish)/.test(f)), 'a guest downloads nothing of the editor'); ok(!errs(g.c).length, 'no errors ' + errs(g.c)); await g.close();
 g = await guest({ role: 'user', storage: { 'sb-aaaaaaaaaaaaaaaaaaaa-auth-token': '{}' } });
-ok(g.cards.length === 7 && !g.c.files.some(f => /library-dialog/.test(f)) && await g.p.locator('#cms-admin-button').count() === 0, 'a member sees the same, and no editor'); await g.close();
+ok(g.cards.length === 8 && !g.c.files.some(f => /library-dialog/.test(f)) && await g.p.locator('#cms-admin-button').count() === 0, 'a member sees the same, and no editor'); await g.close();
 
 // ── The first library ──
 await admin();
@@ -69,10 +69,13 @@ ok((await tiles()).every(t => t === 'Not in the Game Library') && (await p.locat
 await openLibrary(); await shot('library-empty');
 ok(/No games yet/.test(await dialogText()), 'the library is empty');
 await click('.cms-library-start', 1000); await shot('library-started');
-ok(/Added 8 games/.test(await says()) && /hidden, as set before: “Pong”/.test(await says()), 'started with the built-in games, with what the overrides said');
+ok(/Added 9 games/.test(await says()) && /hidden, as set before: “Pong”/.test(await says()), 'started with the built-in games, with what the overrides said');
 ok(await count('library') === 0, 'nothing is stored by that');
 await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
 ok(/No games yet/.test(await dialogText()), 'one step to undo'); await btn('Redo');
+// Exercise coming-soon in the emulator even when all built-in games are playable.
+await pick('tic-tac-toe');
+await p.selectOption('.cms-library-form [name="availability"]', 'coming-soon');
 await pick('snake'); await shot('library-game');
 ok(await p.locator('.cms-library-id').innerText() === 'snake' && await p.locator('.cms-library-form [name]').evaluateAll(n => n.map(x => x.name).join()) === 'name,description,category,destination,availability' && await p.locator('.cms-library .cms-image').count() === 2, 'its id, its fields, its two artworks');
 await p.fill('.cms-library-form [name="name"]', ''); await p.waitForTimeout(250);
@@ -95,8 +98,8 @@ await p.locator('.cms-library-new input').nth(1).fill('snake'); await p.locator(
 ok(/another game’s id/.test(await dialogText()) && /already leads there/.test(await dialogText()), 'a taken id and destination are refused');
 await btn('Cancel');
 await closeLibrary(); await shot('page-unpublished');
-ok((await tiles()).length === 8 && (await notes()).filter(t => t === 'Not published yet').length === 7 && (await notes()).includes('Hidden'), 'the page is drawn from the library’s draft, and says so');
-ok(await p.locator('.page-heading-count-num').innerText() === '7', 'the count leaves out what visitors won’t see');
+ok((await tiles()).length === 9 && (await notes()).filter(t => t === 'Not published yet').length === 8 && (await notes()).includes('Hidden'), 'the page is drawn from the library’s draft, and says so');
+ok(await p.locator('.page-heading-count-num').innerText() === '8', 'the count leaves out what visitors won’t see');
 
 // ── The page before its library ──
 await panel(true); await click('.cms-admin-publish', 900);
@@ -105,7 +108,7 @@ ok(/Not ready to publish/.test(await dialogText()) && /Not in the published Game
 await btn('Open Game Library', 1000);
 ok(/Game Library/.test(await dialogText()) && /in the draft/.test(await dialogText()), 'the library opens, and knows the page’s draft uses its games');
 await click('.cms-library-publish', 1200); await shot('library-review');
-ok(/8|Added/.test(await dialogText()) && /Snake/.test(await dialogText()) && !/same game/.test(await dialogText()), 'the review lists the games; a first library needs no warning');
+ok(/9|Added/.test(await dialogText()) && /Snake/.test(await dialogText()) && !/same game/.test(await dialogText()), 'the review lists the games; a first library needs no warning');
 await btn('Publish now', 1500); ok(/Published/.test(await dialogText()), 'published'); await btn('Done', 500);
 ok(/Published: version/.test(await dialogText()), 'and back in the library'); await closeLibrary();
 await panel(true); await click('.cms-admin-publish', 1200);
@@ -116,10 +119,10 @@ ok(!errs(c).length, 'no errors ' + errs(c));
 
 // ── Visitors ──
 g = await guest();
-ok(g.cards.length === 7 && g.count === '7' && !g.cards.includes('Pong') && g.hrefs.includes('/games/snake/'), 'a guest sees the published games');
+ok(g.cards.length === 8 && g.count === '8' && !g.cards.includes('Pong') && g.hrefs.includes('/games/snake/'), 'a guest sees the published games');
 ok(g.focus.length === 1, 'with the record’s default framing');
 offline = true; await g.p.reload({ waitUntil: 'load' }); await g.p.waitForTimeout(1000);
-ok((await g.p.locator('.card-grid .home-tile').count()) === 7, 'offline: what this browser last received'); offline = false;
+ok((await g.p.locator('.card-grid .home-tile').count()) === 8, 'offline: what this browser last received'); offline = false;
 // The library changes, the page doesn't.
 const lib = async (fn, who = 'second') => { const cur = (await db.answer(who, 'get_draft', { p_page: 'library' })).data; const doc = structuredClone((cur.draft || cur.published).content); fn(doc.components); const s = await db.answer(who, 'save_draft', { p_page: 'library', p_content: doc, p_expected_draft_id: cur.draft ? cur.draft.id : null }); return s; };
 const pub = async (page = 'library') => { const cur = (await db.answer('second', 'get_draft', { p_page: page })).data; return db.answer('second', 'publish', { p_page: page, p_draft_id: cur.draft.id, p_expected_published_id: cur.published ? cur.published.id : null }); };
@@ -132,7 +135,7 @@ ok(cached.libraryRaw.games.blackjack.name === 'Twenty-One' && !cached.libraryRaw
 for (const [what, fn] of [['lacks a game', r => { delete r.library.games.snake; }], ['has no records', r => { delete r.library; }], ['leads elsewhere', r => { r.library.games.snake.destination = 'https://x.test/'; }], ['is a hidden record', r => { r.library.games.snake.availability = 'hidden'; }]]) {
   change = (r, name, a) => { if (name === 'get_published_content' && a.p_page === 'games') { r = structuredClone(r); fn(r.data); } return r; };
   await g.p.reload({ waitUntil: 'load' }); await g.p.waitForTimeout(1000);
-  ok((await g.p.locator('.card-grid .home-tile').count()) === 7 && (await g.p.locator('.card-grid .home-tile-title').allTextContents()).includes('Twenty-One'), `an answer that ${what}: the last good one stays`);
+  ok((await g.p.locator('.card-grid .home-tile').count()) === 8 && (await g.p.locator('.card-grid .home-tile-title').allTextContents()).includes('Twenty-One'), `an answer that ${what}: the last good one stays`);
 }
 change = null; await g.close();
 
@@ -216,7 +219,7 @@ await click('.cms-drawer-primary[type="submit"]', 900); await click('.cms-drawer
 const gd = (await db.answer('second', 'get_draft', { p_page: 'games' })).data.draft;
 await db.env.db.query("set session_replication_role = replica"); await db.env.db.query('update public.site_content_versions set content = jsonb_set(content, $1, $2) where id = $3', ['{components,games.grid.snake}', JSON.stringify({ game: 'ghost' }), gd.id]); await db.env.db.query("set session_replication_role = origin");
 await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2000); await shot('missing');
-ok((await tiles()).includes('Not in the Game Library') && (await tiles()).length === 8, 'a card whose game is gone stays in its place');
+ok((await tiles()).includes('Not in the Game Library') && (await tiles()).length === 9, 'a card whose game is gone stays in its place');
 await click('.cms-edit-pencil[data-cms-edit="games.grid.snake"]', 600);
 ok(/“ghost” isn’t in the Game Library/.test(await p.locator('.cms-game-note').innerText()) && await p.locator('.cms-drawer button:text-is("Remove this card")').isVisible(), 'its editor says so, and offers to remove it');
 await click('.cms-drawer-close', 400);
@@ -225,7 +228,7 @@ ok(/Draft saved/.test(await p.locator('.cms-drawer-feedback').innerText()), 'eve
 await panel(true); await click('.cms-admin-publish', 1200);
 ok(/Not in the published Game Library: “ghost”/.test(await dialogText()) && await p.locator('.cms-publish:not([hidden]) button:text-is("Publish now")').isDisabled(), 'publishing names it first'); await btn('Cancel');
 await click('.cms-edit-pencil[data-cms-edit="games.grid.snake"]', 600); await click('.cms-drawer button:text-is("Remove this card")', 600);
-ok((await tiles()).length === 7 && !(await tiles()).includes('Not in the Game Library') && await p.locator('.cms-drawer').isHidden(), 'removed, and its editor closes');
+ok((await tiles()).length === 8 && !(await tiles()).includes('Not in the Game Library') && await p.locator('.cms-drawer').isHidden(), 'removed, and its editor closes');
 await p.keyboard.press('Control+z'); await p.waitForTimeout(400); ok((await tiles()).includes('Not in the Game Library'), 'undo brings it back');
 await p.keyboard.press('Control+y'); await p.waitForTimeout(400);
 
@@ -284,7 +287,7 @@ await admin('/');
 const calls = c.calls.filter(x => /library/.test(x));
 ok(!calls.length, 'the homepage asks nothing of the library until it is opened');
 ok(await p.locator('#cms-admin-panel button:text-is("Game Library")').isEnabled() && await p.locator('#cms-admin-panel button:has-text("Site Navigation")').isEnabled(), 'its panel has the Game Library too');
-await openLibrary(); ok(/8 of 64 games/.test(await dialogText()) && /Games page: /.test(await dialogText()), 'the same library'); await closeLibrary(); await panel(false);
+await openLibrary(); ok(/9 of 64 games/.test(await dialogText()) && /Games page: /.test(await dialogText()), 'the same library'); await closeLibrary(); await panel(false);
 await click('.cms-edit-pencil[data-cms-edit="home.featured"]', 600);
 ok(await p.locator('.cms-drawer [name]').evaluateAll(n => n.map(x => x.name).join()) === 'title,cta,href', 'its cards keep their own details'); await click('.cms-drawer-close');
 ok(!errs(c).length, 'no errors ' + errs(c)); await c.close();

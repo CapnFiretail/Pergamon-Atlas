@@ -48,6 +48,7 @@ a time.
 | `admin.mjs` | Admin Mode end to end, before and after: what an administrator sees and what the database holds at each step. Two transcripts must be the same. |
 | `header.mjs` | The shared header on every page, for guests, members and administrators: the administrator controls, Admin Mode by page, sign-in and sign-out, every width. |
 | `games.mjs` | The Games page: games, destinations, artwork, availability and stored overrides, the shared frame, every width, palette and mode, the sidebar, keyboard. |
+| `ember-and-tide.mjs` | A simulated homepage with Game Library references, card navigation and a Chromium keyboard solution with controlled frame times. Checks death, restart, blur, all gems, both exits, replay and narrow layouts. Pass a screenshot directory as the first argument for pictures. |
 | `library.mjs` | The Game Library and editing the Games page end to end on the real migrations: first library, drafts, publishing, the identity warning, history, conflicts, references, crops, missing games, Layout Mode, visitors (cached, offline, tampered), widths, sign-out. |
 | `convert.mjs` | The conversion end to end, and 19 views of the homepage before and after it; shared updates, visibility, history, editing afterwards. |
 | `ads.mjs` | Advertising on its nine pages: guests and members get it, administrators and unanswered checks don't. |

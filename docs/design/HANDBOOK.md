@@ -56,7 +56,7 @@ the roadmap in `ATLAS_VISION.md` §11.
 | `PergamonAtlas.V1/styles/game-workspace.css` | **The split game workspace:** a game page's layout (compact Page Heading, 70/30 gameplay and side panels, stacking). Also the page container of the arcade workspace. |
 | `PergamonAtlas.V1/styles/arcade-workspace.css` | **The arcade workspace:** an arcade game's single panel (score and tools, a landscape field with state cards, a line of instructions). |
 | `PergamonAtlas.V1/styles/game-elements.css` | **The game elements:** side-panel sections, status, score tiles, segmented controls, notes, game buttons. |
-| `PergamonAtlas.V1/scripts/games/<game>/*.js`, `styles/games/<game>.css` | The modern games: Tic-Tac-Toe, Connect Four, Snake. Rules (and Connect Four's Atlas AI, Snake's clock and best score) have no DOM and are tested in `tests/games/`; `game.js` is the page's play; the stylesheet the game's own look. |
+| `PergamonAtlas.V1/scripts/games/<game>/*.js`, `styles/games/<game>.css` | The modern games: Tic-Tac-Toe, Connect Four, Snake and Ember & Tide. Ember & Tide uses the shared shell and clock in `scripts/games/arcade/`. Rules (and Connect Four's Atlas AI, Snake's clock and best score) have no DOM and are tested in `tests/games/`; `game.js` is the page's play; the stylesheet the game's own look. |
 | `PergamonAtlas.V1/scripts/handbook/component-examples.js` | Sample inputs for those previews (content only; the components draw them). |
 | `PergamonAtlas.V1/scripts/components/*.js`, `styles/components/*.css` | The component library: `feature-banner`, `content-card`, `carousel`, `card-grid`, `page-heading`, `atlas-navigation`. |
 | `PergamonAtlas.V1/scripts/layout.js` | The site's header and sidebar. One sidebar renderer for Site Navigation (published, cached or built-in) and a section's own navigation (the Handbook). |
@@ -413,7 +413,7 @@ them) can make a style that looks equivalent in the CSS render differently.
 - Admin Mode's interface and the games still use their own values (`legacy`
   for the games).
 - The `.pa-type-*` classes are used by the Handbook's previews only.
-- Game typography: Tic-Tac-Toe, Connect Four and Snake use Game title (display font, in the
+- Game typography: Tic-Tac-Toe, Connect Four, Snake and Ember & Tide use Game title (display font, in the
   compact Page Heading) and the ordinary roles; the five legacy games are described by Game
   title, legacy and the legacy serif until each moves to a game workspace.
 - Nothing can be placed under a growing widget (Widgets that grow).

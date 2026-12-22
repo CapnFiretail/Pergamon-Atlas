@@ -28,6 +28,7 @@
     game('breakout', 'Breakout', 'Arcade'),
     game('chess-forge', 'Chess Forge', 'Strategy', { description: 'Play. Learn. Improve. A new way to experience chess on the Atlas.' }),
     game('connect-four', 'Connect Four', 'Strategy'),
+    game('ember-and-tide', 'Ember & Tide', 'Arcade', { description: 'Guide two spirits through the Moonwell. Trade places at ancient gates and collect twelve gems together.' }),
     game('pong', 'Pong', 'Arcade'),
     game('snake', 'Snake', 'Arcade'),
     game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic')

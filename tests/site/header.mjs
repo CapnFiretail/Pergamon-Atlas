@@ -12,7 +12,7 @@ import { chromium, context, open, SITE } from './lib.mjs';
 let bad = 0;
 const shots = process.argv[2];
 const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
-const GAMES = ['battleship', 'blackjack', 'breakout', 'chess-forge', 'connect-four', 'pong', 'snake', 'tic-tac-toe'];
+const GAMES = ['battleship', 'blackjack', 'breakout', 'chess-forge', 'connect-four', 'ember-and-tide', 'pong', 'snake', 'tic-tac-toe'];
 const PAGES = ['/', '/games/', ...GAMES.map(g => `/games/${g}/`), '/handbook/', '/studio/', '/settings/', '/account/', '/account/reset-password/', '/suggestions/', '/achievements/', '/leaderboards/', '/updates/'];
 const NO_CLIENT = ['/suggestions/', '/achievements/', '/leaderboards/', '/updates/'];
 const answer = (role, fn) => (fn === 'get_draft' ? { data: { draft: null, published: null } } : { data: fn === 'get_published_content' ? null : [] });
