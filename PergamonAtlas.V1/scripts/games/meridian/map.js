@@ -442,7 +442,6 @@
       drawLeaders();
       drawDots();
       drawLabels();
-      drawBadges();
       if (byKeyboard && document.activeElement === canvas) {
         const x = size.w / 2, y = size.h / 2;
         g.lineCap = 'round';
@@ -513,14 +512,13 @@
       dots.forEach(d => { d.c.dot = true; });
     }
     // A small quiet point; it grows and takes its colour when hovered, chosen or answered.
-    // Flat, a wrong one is a diamond: colour never stands alone.
     function drawDots() {
       const r0 = cam.k < 700 ? 1.3 : cam.k < 1800 ? 1.7 : 2.1;
-      const shape = (d, r, square) => { g.beginPath(); if (!square) g.arc(d.x, d.y, r, 0, 7); else { r *= 1.3; g.moveTo(d.x, d.y - r); g.lineTo(d.x + r, d.y); g.lineTo(d.x, d.y + r); g.lineTo(d.x - r, d.y); g.closePath(); } };
+      const shape = (d, r) => { g.beginPath(); g.arc(d.x, d.y, r, 0, 7); };
       dots.forEach(d => {
-        const c = d.c, on = Math.max(c.line, 0.6 * c.hot, 0.45 * c.mark), r = r0 + 3.6 * on, square = c.mark > 0.5 && c.line < 0.5 && c.lineOf === 'incorrect';
-        shape(d, r + 1, square); g.fillStyle = rgb(color.ocean, 0.55 + 0.35 * on); g.fill();
-        shape(d, r, square);
+        const c = d.c, on = Math.max(c.line, 0.6 * c.hot, 0.45 * c.mark), r = r0 + 3.6 * on;
+        shape(d, r + 1); g.fillStyle = rgb(color.ocean, 0.55 + 0.35 * on); g.fill();
+        shape(d, r);
         g.fillStyle = rgb(mix(mix(color.ocean, color.label, 0.72), c.fill, Math.min(1, Math.max(on * 1.5, c.mark)))); g.fill();
         if (c.line > 0.01) { g.lineWidth = 1.6; g.strokeStyle = rgb(color[c.lineOf + '-line'], c.line); g.stroke(); }
       });
@@ -619,7 +617,6 @@
         }));
         if (!best) { later.push({ c, must }); return; }
         keep(best);
-        if (ticked(c)) placed.push({ x: best.x, y: best.y - best.h / 2 - 12, w: 18, h: 18 });     // its tick or cross
       });
       // The seas.
       if (seasOn) waters.forEach(({ name, span, at: spots, ocean }, i) => {
@@ -651,30 +648,6 @@
           return keep({ key: o.key, c, out: true, lines, f, track: f.track, x, y, w, h, world: [wx, wy], dx: x - x0, dy: y - y0,
             leader: o.far ? [cx * (rx + 1), cy * (ry + 1), ex - x0 - cx * 2, ey - y0 - cy * 2] : null });
         }
-      });
-    }
-    // A tick or a cross on an answered country, labels or not: colour never stands alone.
-    // Flat ones have it where there is room for it.
-    const ticked = c => !!c.state && c.state !== 'selected' && (!c.flat || (!c.dot && Math.min(c.main[2] - c.main[0], (c.main[3] - c.main[1]) * 1.3) * cam.k > 26));
-    // A flat one gives way to names and to those already there.
-    let badges = [];
-    function drawBadges() {
-      const shown = badges = [], names = [...labels.values()].filter(l => l.on).map(({ item: i }) => { const [x, y] = spot(i); return { c: i.c, x: i.out ? i.x : x + (i.dx || 0), y: i.out ? i.y : y + (i.dy || 0), w: i.w, h: i.h }; });
-      [...countries.values()].filter(c => c.mark > 0.01 && c.lineOf !== 'selected' && (c.line > 0.01 || ticked(c))).sort((a, b) => b.line - a.line || b.area - a.area).forEach(c => {
-        const l = [...labels.values()].find(q => q.on && q.item.c === c && !q.item.out), d = c.dot && dots.find(q => q.c === c);
-        let x, y;
-        if (l) { [x, y] = spot(l.item); x += l.item.dx; y += l.item.dy - l.item.h / 2 - 12; }
-        else if (c.dot) { if (!d) return; x = d.x; y = d.y; }
-        else [x, y] = spot({ world: c.anchors[0] });
-        if (c.line < 0.5 && (shown.some(q => Math.hypot(q[0] - x, q[1] - y) < 19) || names.some(n => n.c !== c && Math.abs(n.x - x) < n.w / 2 + 8 && Math.abs(n.y - y) < n.h / 2 + 7))) return;
-        shown.push([x, y]);
-        const r = 8.5 * c.mark, small = 0.95;
-        g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = rgb(color[c.lineOf + '-line'], c.mark); g.fill();
-        if (c.dot) { g.lineWidth = 2; g.strokeStyle = rgb(color[c.lineOf], c.mark); g.stroke(); }
-        g.strokeStyle = rgb(c.dot || light(color.ocean) > 0.2 ? mix(color[c.lineOf], color.ocean, light(color.ocean) > 0.2 ? 0.55 : 0) : color[c.lineOf], c.mark); g.lineWidth = 2; g.lineCap = 'round'; g.beginPath();
-        const m = (i, j) => g.moveTo(x + i * small, y + j * small), t = (i, j) => g.lineTo(x + i * small, y + j * small);
-        if (c.lineOf === 'correct') { m(-3.6, 0.3); t(-1, 2.9); t(3.8, -2.8); } else { m(-2.9, -2.9); t(2.9, 2.9); m(2.9, -2.9); t(-2.9, 2.9); }
-        g.stroke();
       });
     }
     const spot = i => [(G.nearestX(i.world[0], cam.x) - cam.x) * cam.k + size.w / 2, (i.world[1] - cam.y) * cam.k + size.h / 2];
@@ -1007,7 +980,7 @@
       reset() { map.clearStates(); labelsOn = seasOn = true; countries.forEach(c => { c.show = null; }); resetView(); },
       view,
       // For tests and measuring: what is drawn, and what it cost.
-      stats: () => ({ frames, ms: spent, moving: !!frame, level: levels.world ? level().name : null, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, alpha: l.alpha, beside: !!l.item.out })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), badges: badges.map(([x, y]) => ({ x, y })), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
+      stats: () => ({ frames, ms: spent, moving: !!frame, level: levels.world ? level().name : null, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, alpha: l.alpha, beside: !!l.item.out })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
       screen: (lon, lat) => { const p = G.project(lon, lat); return G.toScreen(cam, size, { x: G.nearestX(p.x, cam.x), y: p.y }); },
       destroy() {
         dead = true;

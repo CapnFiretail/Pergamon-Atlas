@@ -188,6 +188,14 @@ test('answers: one each, only for a country of the game not yet asked', () => {
   assert.deepEqual([...r.results], [['A', 'incorrect'], ['B', 'correct'], ['C', 'correct']]);
 });
 
+test('streaks: right answers in a row, and the most in the round', () => {
+  const r = Locate.createRound('ABCDEFG'.split(''), { random: () => 0.999 }), seen = [];
+  assert.deepEqual([r.streak, r.longest], [0, 0]);
+  for (const right of [1, 1, 0, 1, 1, 1, 0]) { r.answer('GL', 0); r.answer(right ? r.target : r.target === 'C' ? 'D' : 'nowhere', 0); if (r.phase === 'asking') r.answer('G', 0); seen.push([r.streak, r.longest]); r.advance(); }
+  assert.deepEqual(seen.slice(0, 6), [[1, 1], [2, 2], [0, 2], [1, 2], [2, 2], [3, 3]]);
+  const next = Locate.createRound(['A'], {}); assert.deepEqual([next.streak, next.longest], [0, 0], 'a new round starts anew');
+});
+
 test('the clock: stops with the last answer, and while paused', () => {
   const r = Locate.createRound(['A', 'B'], { now: 1000, random: () => 0.999 });
   assert.equal(r.elapsed(3000), 2000);

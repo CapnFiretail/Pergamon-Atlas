@@ -14,6 +14,7 @@
 //   round.advance()         to the next country, or to 'done'
 //   round.results           Map: id → 'correct' | 'incorrect', of those asked so far
 //   round.correct, round.incorrect, round.accuracy (0 to 1; null before the first answer)
+//   round.streak, round.longest  right answers in a row: now, and the most in this round
 //   round.elapsed(now), round.pause(now), round.resume(now)   the time stops with the last
 //                             answer, and doesn't run while paused
 //   formatTime(ms) → '4:07', '1:02:09';  formatAccuracy(a) → '83%', '–'
@@ -27,7 +28,7 @@
   function createRound(ids, { random = Math.random, now = 0 } = {}) {
     const order = shuffle(new Set(ids), random), eligible = new Set(order), results = new Map();
     if (!order.length) throw new Error('A round needs countries');
-    let at = 0, phase = 'asking', correct = 0, since = now, spent = 0;       // since: null while stopped
+    let at = 0, phase = 'asking', correct = 0, streak = 0, longest = 0, since = now, spent = 0;       // since: null while stopped
     const stop = t => { if (since !== null) { spent += Math.max(0, t - since); since = null; } };
     return {
       get phase() { return phase; },
@@ -37,6 +38,8 @@
       results,
       get correct() { return correct; },
       get incorrect() { return results.size - correct; },
+      get streak() { return streak; },
+      get longest() { return longest; },
       get accuracy() { return results.size ? correct / results.size : null; },
       answer(id, t) {
         if (phase !== 'asking') return { ignored: 'phase' };
@@ -45,6 +48,8 @@
         const target = order[at], right = id === target;
         results.set(target, right ? 'correct' : 'incorrect');
         if (right) correct++;
+        streak = right ? streak + 1 : 0;
+        longest = Math.max(longest, streak);
         phase = 'feedback';
         if (results.size === order.length) stop(t);
         return { target, chosen: id, correct: right };

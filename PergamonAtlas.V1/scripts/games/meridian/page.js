@@ -13,7 +13,9 @@
 //   names     hidden until answered; an answered country has its name where there is room,
 //             and whenever the mouse is on it. The seas keep theirs.
 //   clock     from Start to the last answer; it doesn't run while the page is hidden.
+//   streaks   right answers in a row, and the most in the round.
 //   restart   asks first once something has been answered.
+//   settings  the map's appearance; modes: the one there is. Neither touches the round.
 //   end       the results, on a card that can be put away to look at the map, fully named.
 //
 // Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
@@ -35,6 +37,7 @@
 
   const notice = $('[data-notice]'), card = $('[data-card]'), hud = $('.mr-hud'), targetEl = $('[data-target]'), prompt = $('[data-prompt]'), note = $('[data-note]'), bar = $('.mr-bar'), say = $('[data-announce]');
   const button = n => $(`[data-action="${n}"]`);
+  const dialog = n => $(`[data-dialog="${n}"]`), settings = $('#mr-settings'), longest = $('[data-longest]');
   const stat = (n, text) => { const e = $(`[data-stat="${n}"]`); if (e.textContent !== text) e.textContent = text; };
   const clock = () => performance.now();
   let map = null, round = null, timers = [], ticking = 0, asked = 0, pressed = 0, over = null, named = null;
@@ -43,12 +46,17 @@
   // ── What the page shows ─────────────────────────────────────────────────
   function count() {
     const total = M.roster.world.length, done = round ? round.results.size : 0;
-    stat('progress', `${done} / ${total}`);
+    stat('question', round ? `Question ${round.number} of ${total}` : `${total} countries`);
+    stat('complete', Math.floor(done / total * 100) + '%');
+    stat('streak', String(round ? round.streak : 0));
+    $('[data-streak]').toggleAttribute('data-lit', !!round && round.streak > 0);
+    stat('longest', String(round ? round.longest : 0));
     stat('correct', String(round ? round.correct : 0));
     stat('incorrect', String(round ? round.incorrect : 0));
     stat('accuracy', M.locate.formatAccuracy(round ? round.accuracy : null));
     bar.setAttribute('aria-valuenow', done);
-    bar.firstElementChild.style.width = done / total * 100 + '%';
+    bar.setAttribute('aria-valuetext', `${done} of ${total}: ${round ? round.correct : 0} correct, ${round ? round.incorrect : 0} incorrect`);
+    [['correct', round ? round.correct : 0], ['incorrect', round ? round.incorrect : 0], ['left', total - done]].forEach(([n, v]) => { $(`[data-part="${n}"]`).style.flexGrow = v; });
     time();
   }
   const time = () => stat('time', M.locate.formatTime(round ? round.elapsed(clock()) : 0));
@@ -59,7 +67,10 @@
     hud.dataset.tone = tone || '';
   }
   const tell = text => { note.textContent = text; };
-  function confirming(on) { $('[data-confirm]').hidden = !on; button('restart').hidden = on; }
+  function closeAll() { root.querySelectorAll('dialog[open]').forEach(d => d.close()); openSettings(false); }
+  function openSettings(on) { settings.hidden = !on; button('settings').setAttribute('aria-expanded', String(on)); }
+  // A new longest streak: once more from the start if one is still running.
+  function celebrate() { longest.classList.remove('is-new'); void longest.offsetWidth; longest.classList.add('is-new'); }
   function showCard(which) {
     card.hidden = !which;
     card.querySelectorAll('[data-face]').forEach(f => { f.hidden = f.dataset.face !== which; });
@@ -79,7 +90,8 @@
     map.setChoosable(M.roster.world);
     map.resetView();
     showCard(null);
-    confirming(false);
+    closeAll();
+    longest.classList.remove('is-new');
     button('restart').disabled = false;
     ticking = setInterval(time, 250);
     ask();
@@ -87,7 +99,7 @@
   }
   function ask() {
     asked = clock();
-    headline('Find', nameOf(round.target));
+    headline('Find Country', nameOf(round.target));
     tell('');
     count();
     say.textContent = `Find ${nameOf(round.target)}.`;
@@ -95,10 +107,10 @@
   function answer(id) {
     if (!round || round.phase !== 'asking' || pressed < asked) return;
     if (!id) return;                                        // the sea
-    const a = round.answer(id, clock());
+    const best = round.longest, a = round.answer(id, clock());
     if (a.ignored) { tell(a.ignored === 'ineligible' ? 'That territory isn’t in this game.' : `Already answered: ${nameOf(id)}`); return; }
-    confirming(false);
     count();
+    if (round.longest > best) celebrate();
     const name = nameOf(a.target);
     if (a.correct) {
       headline('Correct', name, 'correct');
@@ -132,6 +144,7 @@
   }
   function finish() {
     quiet();
+    closeAll();
     count();
     map.setChoosable(null);
     map.setLabels(true);
@@ -140,10 +153,10 @@
     button('restart').disabled = false;
     const missed = round.incorrect;
     $('[data-result="summary"]').textContent = !missed ? 'You found every country.' : `You found ${round.correct} of ${round.total} countries. The ${missed === 1 ? 'one' : missed} you missed ${missed === 1 ? 'is' : 'are'} red on the map.`;
-    [['correct', round.correct], ['incorrect', missed], ['accuracy', M.locate.formatAccuracy(round.accuracy)], ['time', M.locate.formatTime(round.elapsed(clock()))]].forEach(([n, v]) => { $(`[data-result="${n}"]`).textContent = v; });
+    [['correct', round.correct], ['incorrect', missed], ['accuracy', M.locate.formatAccuracy(round.accuracy)], ['time', M.locate.formatTime(round.elapsed(clock()))], ['streak', round.streak], ['longest', round.longest]].forEach(([n, v]) => { $(`[data-result="${n}"]`).textContent = v; });
     map.resetView();
     showCard('results');
-    say.textContent = `Round complete. ${round.correct} correct, ${missed} incorrect.`;
+    say.textContent = `Round complete. ${round.correct} correct, ${missed} incorrect, longest streak ${round.longest}.`;
     $('[data-face="results"]').focus({ preventScroll: true });
   }
 
@@ -175,7 +188,7 @@
       view(map.view());
       map.setLabels('seas');
       map.setChoosable(M.roster.world);
-      headline('Locate Country', 'World');
+      headline('Find Country', 'Ready?');
       count();
       showCard('start');
     }).catch(() => {
@@ -188,7 +201,10 @@
 
   const ready = fn => () => { if (map && notice.hidden) fn(); };
   // When the press that answers began, before the map hears of it. A key held down is one press.
-  ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => { if (!e.repeat) pressed = clock(); }, true));
+  ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => {
+    if (!settings.hidden) { openSettings(false); pressed = 0; return; }       // it only closes the settings
+    if (!e.repeat) pressed = clock();
+  }, true));
   button('in').addEventListener('click', ready(() => map.zoomBy(2)));
   button('out').addEventListener('click', ready(() => map.zoomBy(0.5)));
   button('home').addEventListener('click', ready(() => map.resetView()));
@@ -198,9 +214,14 @@
   button('restart').addEventListener('click', ready(() => {
     if (!round) return;
     if (round.phase === 'done' || !round.results.size) { start(); return; }
-    confirming(true); $('[data-confirm]').scrollIntoView({ block: 'nearest' }); button('keep').focus({ preventScroll: true });
+    openSettings(false); dialog('restart').showModal();
   }));
-  button('keep').addEventListener('click', () => { confirming(false); button('restart').focus({ preventScroll: true }); });
+  button('modes').addEventListener('click', () => { openSettings(false); dialog('modes').showModal(); });
+  // The mode chosen is the one being played: nothing changes.
+  root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"], [data-action="mode"]')) d.close(); }));
+  button('settings').addEventListener('click', () => { openSettings(settings.hidden); if (!settings.hidden) settings.querySelector('input:checked').focus({ preventScroll: true }); });
+  document.addEventListener('pointerdown', e => { if (!settings.hidden && !settings.contains(e.target) && !button('settings').contains(e.target)) openSettings(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.hidden) { openSettings(false); button('settings').focus({ preventScroll: true }); } });
   // The style sheet's treatments; the map sees the attribute change. Not remembered.
   root.querySelectorAll('input[name="mr-treatment"]').forEach(i => i.addEventListener('change', () => { root.dataset.treatment = $('input[name="mr-treatment"]:checked').value; }));
   document.addEventListener('visibilitychange', () => { if (round) round[document.hidden ? 'pause' : 'resume'](clock()); });
