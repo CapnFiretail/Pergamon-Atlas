@@ -1,0 +1,407 @@
+// Meridian in a browser: the map by itself (input, choosing, labels), Locate Country,
+// layout and themes.
+// Needs the local development server and an installed Playwright (lib.mjs).
+//
+//   node tests/site/meridian.mjs [part …]     desktop, touch, play, round, taps, look (all by default)
+//
+// Touch is Chromium's emulation of real touch events: not a physical device.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { chromium, SITE } from './lib.mjs';
+
+const G = createRequire(import.meta.url)('../../PergamonAtlas.V1/scripts/games/meridian/geo.js');
+const detail = G.decode(JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/detail.json', import.meta.url), 'utf8')));
+
+let bad = 0;
+const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
+const parts = process.argv.slice(2), wants = p => !parts.length || parts.includes(p);
+const browser = await chromium.launch();
+
+// `game`: the page as it comes; otherwise the map by itself, without the start card.
+async function open({ game = false, size = [1440, 900], motion = 'no-preference', touch = false, look, dpr = 1, block } = {}) {
+  const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, reducedMotion: motion, hasTouch: touch, isMobile: touch, deviceScaleFactor: dpr });
+  await c.route(/supabase\.co|googlesyndication|fonts\.g/, r => r.abort());
+  if (block) await c.route(block, r => r.abort());
+  if (look) await c.addInitScript(l => { localStorage.setItem('pa-appearance', JSON.stringify(l)); localStorage.setItem('sb-aaaaaaaaaaaaaaaaaaaa-auth-token', '{}'); }, look);
+  const p = await c.newPage();
+  p.errs = []; p.outside = [];
+  p.on('pageerror', e => p.errs.push(e.message));
+  p.on('request', r => { if (/^https?:/.test(r.url()) && !r.url().startsWith(SITE) && !/supabase\.co|fonts\.g/.test(r.url())) p.outside.push(r.url()); });
+  await p.goto(SITE + '/games/meridian/');
+  if (!block) {
+    await p.waitForFunction(() => document.querySelector('[data-notice]').hidden);
+    await p.evaluate(() => { window.m = PergamonMeridian.map; window.picks = []; m.on('select', e => picks.push(e.country && e.country.id)); });
+    if (!game) await p.evaluate(() => { document.querySelector('[data-card]').hidden = true; m.setChoosable(null); m.setLabels(true); });
+    p.rect = await p.locator('.mr-canvas').boundingBox();
+  }
+  return p;
+}
+const still = p => p.waitForFunction(() => !m.stats().moving);
+const point = async (p, lon, lat) => { const s = await p.evaluate(([a, b]) => m.screen(a, b), [lon, lat]); return [Math.round(p.rect.x + s.x), Math.round(p.rect.y + s.y)]; };
+const view = p => p.evaluate(() => m.view());
+const picks = p => p.evaluate(() => picks.splice(0));
+// Alaska, New Zealand, Greenland, Cape Horn and Chukotka, inside the canvas.
+const wholeWorld = p => p.evaluate(() => { const c = document.querySelector('.mr-canvas'); return [[-168, 66], [178, -38], [-35, 83.4], [-67, -55.9], [-170.5, 66]].every(([a, b]) => { const s = m.screen(a, b); return s.x >= -1 && s.y >= -1 && s.x <= c.clientWidth + 1 && s.y <= c.clientHeight + 1; }); });
+const go = async (p, id) => { await p.evaluate(i => m.flyTo(i), id); await still(p); };
+const close = (a, b, e) => Math.abs(a - b) <= e;
+
+if (wants('desktop')) {
+  const p = await open();
+  const start = await view(p);
+  ok(start.atMin && await wholeWorld(p), 'starts at the whole world, all of it in view');
+  await p.waitForTimeout(700);
+  const f0 = await p.evaluate(() => m.stats().frames); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => m.stats().frames) === f0, 'nothing is drawn while the map is still');
+
+  // Choosing.
+  await p.mouse.click(...await point(p, -50, -10));
+  ok((await picks(p)).join() === 'BR', 'a click chooses Brazil');
+  await p.mouse.click(...await point(p, -30, 5));
+  ok((await picks(p))[0] === null, 'and the sea, nothing');
+  await p.mouse.move(...await point(p, 80, 22)); await still(p);
+  ok(await p.evaluate(() => m.stats().hovered) === 'IN', 'hover: India');
+  await p.mouse.move(p.rect.x + 40, p.rect.y - 40); await still(p);
+  ok(await p.evaluate(() => m.stats().hovered) === null, 'and none once the mouse leaves');
+
+  // Wheel.
+  const at = await point(p, 12, 42), under = () => p.evaluate(() => m.screen(12, 42));
+  // The very place under the (whole-pixel) pointer.
+  const held = () => p.evaluate(([x, y]) => { const v = m.view(), r = document.querySelector('.mr-canvas').getBoundingClientRect(); return { x: v.x + (x - r.x - r.width / 2) / v.k, y: v.y + (y - r.y - r.height / 2) / v.k, k: v.k }; }, at), h0 = await held();
+  await p.mouse.move(...at);
+  for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(20); }
+  await still(p);
+  const h1 = await held(), slip = Math.hypot(h1.x - h0.x, h1.y - h0.y) * h1.k;
+  ok(h1.k > start.k * 3 && slip < 0.6, `the wheel zooms about the pointer (×${(h1.k / start.k).toFixed(1)}, slipped ${slip.toFixed(2)}px)`);
+  ok(!(await picks(p)).length, 'and chooses nothing');
+
+  // Dragging.
+  const a = await point(p, 12, 42), d0 = await under();
+  await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] + 60, a[1] + 30, { steps: 6 }); await p.mouse.move(a[0] + 120, a[1] + 50, { steps: 6 }); await p.waitForTimeout(120);
+  const d1 = await under();
+  ok(close(d1.x - d0.x, 120, 4.5) && close(d1.y - d0.y, 50, 4.5), 'the map follows the drag');
+  await p.mouse.up(); await still(p);
+  const d2 = await under();
+  ok(close(d2.x, d1.x, 1), 'held still before letting go: no glide');
+  ok(!(await picks(p)).length, 'a drag chooses nothing');
+  await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] + 2, a[1] + 1); await p.mouse.up();
+  ok((await picks(p)).length === 1, 'a click with a 2px tremor still chooses');
+  await p.mouse.move(700, 500); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(700 + i * 14, 500); await p.waitForTimeout(8); } await p.mouse.up();
+  const g0 = await under(); await still(p); const g1 = await under();
+  ok(g1.x - g0.x > 5 && g1.x - g0.x < 230, `a flick glides a little (${Math.round(g1.x - g0.x)}px)`);
+  await picks(p);
+
+  // Edges.
+  for (let i = 0; i < 6; i++) { await p.mouse.move(600, 300); await p.mouse.down(); await p.mouse.move(600, 860, { steps: 4 }); await p.mouse.up(); }
+  await still(p);
+  const top = await p.evaluate(() => m.screen(0, 84).y);
+  ok(close(top, 0, 1), 'the map stops at its northern edge');
+  await p.evaluate(() => m.resetView()); await still(p);
+  const home = await view(p);
+  ok(close(home.x, start.x, 1e-6) && close(home.y, start.y, 1e-6) && close(home.k, start.k, 1e-3), 'reset returns to the first view');
+  await p.mouse.move(700, 500); for (let i = 0; i < 4; i++) await p.mouse.wheel(0, 300); await still(p);
+  ok((await view(p)).atMin && await p.getAttribute('[data-action="out"]', 'aria-disabled') === 'true', 'and can’t be zoomed out past the world');
+  await p.click('[data-action="in"]'); await still(p);
+  ok(close((await view(p)).k / start.k, 2, 0.02), 'the button zooms in');
+
+  // Small places, by their dot from afar and by their land close up.
+  await p.evaluate(() => m.resetView()); await still(p); await picks(p);
+  for (const [id, lon, lat, by] of [['MT', 14.4, 35.9, 4], ['MU', 57.57, -20.28, 6], ['NR', 166.93, -0.53, 6]]) {
+    if (!await p.evaluate(i => m.stats().dots.some(d => d.id === i), id)) { ok(false, id + ' has a dot'); continue; }
+    const [x, y] = await point(p, lon, lat); await p.mouse.click(x + by, y); ok((await picks(p))[0] === id, `${id}: its dot, clicked ${by}px off`);
+  }
+  for (const [id, lon, lat] of [['VA', 12.4534, 41.9029], ['SM', 12.46, 43.94], ['MC', 7.42, 43.735], ['LS', 28.2, -29.5], ['LI', 9.55, 47.15], ['SG', 103.82, 1.36], ['TV', 179.2, -8.5], ['KN', -62.75, 17.33], ['FJ', 178, -17.8]]) {
+    await go(p, id); await p.mouse.click(...await point(p, lon, lat)); ok((await picks(p))[0] === id, `${id}: chosen close up`);
+  }
+  await go(p, 'VA'); await p.waitForFunction(() => m.stats().level === 'detail'); await p.mouse.click(...await point(p, 12.56, 41.9)); ok((await picks(p))[0] === 'IT', 'Rome beside the Vatican is Italy');
+
+  // Labels.
+  await p.evaluate(() => m.reset()); await still(p);
+  const overlap = () => p.evaluate(() => { const l = m.stats().labels; return l.some((a, i) => l.some((b, j) => j > i && Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h)); });
+  const count = () => p.evaluate(() => m.stats().labels.length);
+  // Another country's dot under a name could be neither seen nor told apart.
+  const hides = () => p.evaluate(() => { const s = m.stats(); return s.labels.flatMap(l => s.dots.filter(d => d.id !== l.id && Math.abs(d.x - l.x) < l.w / 2 + 2 && Math.abs(d.y - l.y) < l.h / 2 + 1).map(d => `${l.id} over ${d.id}`)); });
+  const hidden = await hides();
+  let clash = await overlap(); const n0 = await count(); let most = 0;
+  for (const id of ['DE', 'CU', 'ID', 'FJ', 'CD', 'AE']) { await go(p, id); clash = clash || await overlap(); hidden.push(...await hides()); await p.evaluate(() => m.zoomBy(0.35)); await still(p); hidden.push(...await hides()); clash = clash || await overlap(); most = Math.max(most, await count()); }
+  // Every name on land stands on its own country, and a sea's on water.
+  const astray = [];
+  for (const [id, by] of [['DM', 0.12], ['TZ', 0.35], ['DE', 0.3], ['VN', 0.3], ['LB', 0.2], ['GT', 0.4], ['NP', 0.3], ['TG', 0.4]]) {
+    await go(p, id); await p.evaluate(f => m.zoomBy(f), by); await still(p);
+    const [v, l, c] = await p.evaluate(() => [m.view(), m.stats().labels, [document.querySelector('.mr-canvas').clientWidth, document.querySelector('.mr-canvas').clientHeight]]);
+    l.filter(n => !n.beside).forEach(n => { const on = G.pick(detail, v.x + (n.x - c[0] / 2) / v.k, v.y + (n.y - c[1] / 2) / v.k, { reach: 3 / v.k }); if (on !== (n.id[0] === '~' ? null : n.id)) astray.push(`${n.id} on ${on} (${id})`); });
+    hidden.push(...await hides()); clash = clash || await overlap();
+  }
+  ok(!astray.length, 'names stand on their own land or sea, in 8 regions ' + astray.slice(0, 6).join(', '));
+  ok(!clash, 'no two labels touch, in 21 views');
+  await go(p, 'CD'); await p.evaluate(() => { m.zoomBy(0.3); m.setState('NG', 'incorrect'); m.setState('KE', 'correct'); }); await still(p);
+  ok(await p.evaluate(() => { const l = m.stats().labels; return ['NG', 'KE'].every(id => { const n = l.find(q => q.id === id && !q.beside); return !n || l.every(q => q === n || Math.abs(q.x - n.x) > q.w / 2 + 8 || Math.abs(q.y - (n.y - n.h / 2 - 12)) > q.h / 2 + 8); }); }), 'a tick or cross covers no name');
+  await p.evaluate(() => m.clearStates());
+  ok(!hidden.length, 'and none covers another country’s dot ' + hidden.slice(0, 4).join(', '));
+  ok(n0 >= 15 && most > n0, `more names as there is room (${n0} at first, up to ${most})`);
+  await go(p, 'AE');
+  await p.evaluate(() => m.setLabels(false)); await p.waitForTimeout(60);
+  const part = await p.evaluate(() => m.stats().moving); await still(p);
+  ok(part && await count() === 0, 'labels fade out, all of them');
+  await p.evaluate(() => m.setLabel('AE', true)); await still(p);
+  ok(await p.evaluate(() => m.stats().labels.map(l => l.id).join()) === 'AE', 'one label by itself');
+  await p.evaluate(() => { m.setLabel('AE', null); m.setLabels(true); m.setLabel('SA', false); }); await still(p);
+  ok(await p.evaluate(() => { const l = m.stats().labels.map(x => x.id); return l.length > 3 && !l.includes('SA'); }), 'and all but one');
+
+  // Keyboard, resizing.
+  await p.evaluate(() => m.reset()); await still(p); await picks(p);
+  await p.evaluate(() => m.zoomBy(3)); await still(p); await p.focus('.mr-canvas'); const k0 = await view(p);
+  await p.keyboard.press('ArrowRight'); await still(p); ok((await view(p)).x > k0.x, 'arrow keys move the map');
+  await p.keyboard.press('+'); await still(p); ok((await view(p)).k > k0.k * 1.4, '+ zooms in');
+  await go(p, 'MN'); await p.focus('.mr-canvas'); await p.keyboard.press('Enter'); ok((await picks(p))[0] === 'MN', 'Enter chooses the country in the middle');
+  const r0 = await view(p); await p.setViewportSize({ width: 1100, height: 700 }); await p.waitForTimeout(150); const r1 = await view(p);
+  ok(close(r0.x, r1.x, 1e-6) && close(r0.y, r1.y, 1e-6) && r1.k === r0.k, 'resizing keeps the place and the scale');
+  await p.evaluate(() => m.resetView()); await still(p); await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(150);
+  ok((await view(p)).atMin, 'and the whole world stays the whole world');
+  ok(!p.errs.length && !p.outside.length, 'no errors, and nothing asked of other sites ' + p.errs.concat(p.outside).slice(0, 2).join(' '));
+  await p.context().close();
+
+  const q = await open({ motion: 'reduce' });
+  await q.evaluate(() => m.flyTo('JP')); ok(await q.evaluate(() => m.view().zoom) > 3, 'reduced motion: straight there');
+  await q.mouse.move(600, 500); await q.mouse.down(); await q.mouse.move(700, 500, { steps: 4 }); await q.mouse.up(); const s0 = await view(q); await q.waitForTimeout(150);
+  ok((await view(q)).x === s0.x, 'and no glide'); await q.context().close();
+
+  const e = await open({ block: /geography\/world\.json/ });
+  await e.waitForSelector('[data-action="retry"]:not([hidden])'); ok(/couldn’t be loaded/.test(await e.textContent('[data-notice-text]')), 'a failed load says so');
+  await e.context().unroute(/geography\/world\.json/); await e.click('[data-action="retry"]');
+  await e.waitForFunction(() => document.querySelector('[data-notice]').hidden); ok(await e.locator('.mr-canvas').count() === 1, 'and trying again works'); await e.context().close();
+}
+
+if (wants('touch')) {
+  const p = await open({ size: [390, 844], touch: true, dpr: 2 });
+  const cdp = await p.context().newCDPSession(p);
+  const send = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const { x, y, width, height } = p.rect, cx = x + width / 2, cy = y + height / 2;
+  await send('touchStart', [cx, cy]); await send('touchEnd');
+  ok((await picks(p)).length === 1, 'a tap chooses');
+  ok(await wholeWorld(p), 'the whole world is in view on a phone');
+  await p.evaluate(() => m.zoomBy(3)); await still(p);
+  const v0 = await view(p), y0 = await p.evaluate(() => scrollY);
+  await send('touchStart', [cx, cy]); for (let i = 1; i <= 10; i++) await send('touchMove', [cx - i * 9, cy - i * 5]); await p.waitForTimeout(100); await send('touchEnd'); await still(p);
+  ok((await view(p)).x > v0.x && !(await picks(p)).length, 'one finger pans, and chooses nothing');
+  ok(await p.evaluate(() => scrollY) === y0, 'and the page doesn’t scroll under it');
+  // A pinch about a point.
+  const mid = [cx + 30, cy - 40], w0 = await p.evaluate(([a, b]) => { const s = m.view(); return { x: s.x, y: s.y, k: s.k, a, b }; }, [mid[0] - cx, mid[1] - cy]);
+  const place = v => ({ x: v.x + (mid[0] - cx) / v.k, y: v.y + (mid[1] - cy) / v.k });
+  await send('touchStart', [mid[0] - 30, mid[1]], [mid[0] + 30, mid[1]]);
+  for (let i = 1; i <= 10; i++) await send('touchMove', [mid[0] - 30 - i * 6, mid[1]], [mid[0] + 30 + i * 6, mid[1]]);
+  await p.waitForTimeout(80);
+  const w1 = await view(p), A = place(w0), B = place(w1);
+  ok(close(w1.k / w0.k, 3, 0.05), `two fingers three times as far apart: ×${(w1.k / w0.k).toFixed(2)}`);
+  ok(Math.hypot(A.x - B.x, A.y - B.y) * w1.k < 1.5, 'about the place between them');
+  await send('touchEnd', [mid[0] - 90, mid[1]]); await send('touchMove', [mid[0] - 60, mid[1]]); await send('touchEnd'); await still(p);
+  ok(!(await picks(p)).length, 'lifting one finger, then the other, chooses nothing');
+  await send('touchStart', [mid[0] - 30, mid[1]], [mid[0] + 30, mid[1]]); await send('touchEnd'); await still(p);
+  ok(!(await picks(p)).length, 'nor does a two-finger tap');
+  await go(p, 'MT'); await p.evaluate(() => m.zoomBy(0.02)); await still(p);
+  const dot = await p.evaluate(() => m.stats().dots.find(d => d.id === 'MT'));
+  await send('touchStart', [x + dot.x + 9, y + dot.y + 9]); await send('touchEnd');
+  ok((await picks(p))[0] === 'MT', 'Malta’s dot, touched 13px off');
+  ok(!p.errs.length, 'no errors ' + p.errs[0]); await p.context().close();
+}
+
+// ── Locate Country ────────────────────────────────────────────────────────
+const anchors = new Map(JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/countries.json', import.meta.url), 'utf8')).countries.map(c => [c.id, G.unproject(c.anchors[0][0], c.anchors[0][1])]));
+const begin = async p => { await p.locator('[data-face="start"] [data-action="start"]').click(); await still(p); };
+const game = p => p.evaluate(() => { const r = PergamonMeridian.game.round; return { target: r.target, phase: r.phase, number: r.number, done: r.results.size, correct: r.correct, incorrect: r.incorrect }; });
+const asking = p => p.waitForFunction(() => PergamonMeridian.game.round.phase === 'asking');
+const text = (p, s) => p.locator(s).textContent();
+const spot = (p, id) => { const a = anchors.get(id); return point(p, a.lon, a.lat); };
+const press = async (p, id) => { await go(p, id); await p.mouse.click(...await spot(p, id)); };
+// A big country that isn't the target and hasn't been asked: a wrong answer.
+const other = p => p.evaluate(() => { const r = PergamonMeridian.game.round; return ['BR', 'AU', 'CN', 'DZ', 'US', 'KZ', 'AR', 'SA', 'CD', 'IN', 'MN'].find(i => i !== r.target && !r.results.has(i)); });
+
+if (wants('play')) {
+  const p = await open({ game: true });
+  ok(await p.isVisible('[data-face="start"]') && await p.evaluate(() => PergamonMeridian.game.round === null && m.stats().labels.every(l => l.id[0] === '~')), 'before Start: the card, and no country named');
+  await begin(p);
+  let g = await game(p);
+  ok(g.phase === 'asking' && g.done === 0 && await text(p, '[data-target]') === await p.evaluate(i => m.country(i).name, g.target) && await text(p, '[data-stat="progress"]') === '0 / 197', 'Start: a target and 0 / 197');
+  ok(!await p.isVisible('[data-card]'), 'and the card is gone');
+
+  // Not answers.
+  await p.mouse.move(...await point(p, 80, 22)); await still(p);
+  ok(await p.evaluate(() => m.stats().hovered === 'IN' && m.stats().labels.every(l => l.id[0] === '~')) && !(await p.evaluate(() => document.querySelector('.mr-workspace').textContent)).includes(g.target === 'IN' ? '\0' : 'India'), 'hovering highlights and names nothing');
+  await p.mouse.move(...await point(p, -40, 74)); await still(p);
+  ok(await p.evaluate(() => m.stats().hovered) === null, 'Greenland isn’t highlighted');
+  await p.mouse.click(...await point(p, -40, 74));
+  ok((await game(p)).done === 0 && /isn’t in this game/.test(await text(p, '[data-note]')), 'nor an answer, and says so');
+  for (const id of ['PR', 'EH', 'HK', 'x-somaliland', 'GI']) await press(p, id);
+  ok((await game(p)).done === 0, 'nor are Puerto Rico, Western Sahara, Hong Kong, Somaliland, Gibraltar');
+  await p.evaluate(() => m.resetView()); await still(p);
+  await p.mouse.click(...await point(p, -30, 5)); ok((await game(p)).done === 0, 'nor the sea');
+  const from = await point(p, 100, 60);
+  await p.mouse.move(...from); await p.mouse.down(); await p.mouse.move(from[0] - 60, from[1] + 20, { steps: 5 }); await p.mouse.up(); await still(p);
+  await p.mouse.wheel(0, -500); await still(p);
+  ok((await game(p)).done === 0, 'nor a drag or the wheel');
+  await p.evaluate(() => m.resetView()); await still(p);
+
+  // Right.
+  await press(p, g.target);
+  let q = await game(p);
+  ok(q.phase === 'feedback' && q.correct === 1 && await p.evaluate(i => m.state(i), g.target) === 'correct' && await text(p, '[data-prompt]') === 'Correct', 'the target: correct at once');
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(i => m.stats().labels.some(l => l.id === i), g.target), 'and named');
+  await p.mouse.click(...await point(p, 80, 22)); ok((await game(p)).done === 1, 'a press during feedback is nothing');
+  await asking(p); const first = g.target; g = await game(p);
+  ok(g.number === 2 && g.target !== first && await p.evaluate(i => m.state(i), first) === 'correct', 'the next by itself; the first stays green');
+
+  // Wrong, with the target out of view.
+  const wrong = await other(p); await go(p, wrong); await p.evaluate(() => m.zoomBy(3)); await still(p);
+  const out = !await p.evaluate(i => m.inView(i), g.target);
+  await p.mouse.click(...await spot(p, wrong));
+  await p.waitForTimeout(200);
+  ok(await p.evaluate(([w, t]) => m.state(w) === 'incorrect' && m.state(t) === null && !m.stats().labels.some(l => l.id === w), [wrong, g.target]), 'wrong: the one chosen flashes red, unnamed');
+  await p.waitForFunction(t => m.state(t) === 'incorrect', g.target); await still(p);
+  ok(await p.evaluate(([w, t]) => m.state(w) === null && m.inView(t) && m.stats().labels.some(l => l.id === t), [wrong, g.target]), `then the target turns red, named, in view${out ? ' (it was not)' : ''}`);
+  await asking(p); const second = g.target; g = await game(p);
+  ok(g.correct === 1 && g.incorrect === 1 && await text(p, '[data-stat="accuracy"]') === '50%' && await text(p, '[data-stat="progress"]') === '2 / 197', 'the counts: 1, 1, 50%, 2 / 197');
+  await press(p, first); ok((await game(p)).done === 2 && await p.evaluate(i => m.state(i), first) === 'correct' && /^Already answered/.test(await text(p, '[data-note]')), 'an answered country can’t be answered with, and keeps its colour');
+
+  // Painted into the map, in every theme; still drawn at rest: nothing.
+  await p.mouse.move(p.rect.x + 40, p.rect.y - 40); await still(p); await p.waitForTimeout(900);
+  const f = await p.evaluate(() => m.stats().frames); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => m.stats().raised.length) === 0 && await p.evaluate(() => m.stats().frames) === f, 'answers become part of the map, which rests');
+  await p.evaluate(() => { document.documentElement.dataset.mode = 'light'; }); await still(p);
+  ok(await p.evaluate(([a, b]) => m.state(a) === 'correct' && m.state(b) === 'incorrect', [first, second]), 'and outlast a change of theme');
+  await p.locator('label:has(input[value="political"])').click(); await still(p); ok((await game(p)).done === 2, 'or of appearance');
+
+  // The keyboard; a key held down.
+  g = await game(p); await go(p, g.target); await p.focus('.mr-canvas'); await p.keyboard.down('Enter');
+  ok((await game(p)).correct === 2, 'Enter answers'); await asking(p); for (let i = 0; i < 5; i++) await p.keyboard.down('Enter'); ok((await game(p)).done === 3, 'held down, once only'); await p.keyboard.up('Enter');
+
+  // Restart: asked first; in the middle of the feedback.
+  await p.click('[data-action="restart"]'); ok(await p.isVisible('[data-confirm]') && (await game(p)).done === 3, 'Restart asks first');
+  await p.click('[data-action="keep"]'); ok(!await p.isVisible('[data-confirm]') && (await game(p)).done === 3, 'Keep playing keeps it');
+  const w2 = await other(p); await p.evaluate(() => m.resetView()); await still(p); await p.click('[data-action="restart"]'); await press(p, w2);
+  ok(!await p.isVisible('[data-confirm]'), 'an answer puts the question away');
+  await p.click('[data-action="restart"]'); await p.click('[data-confirm] [data-action="start"]');
+  await p.waitForTimeout(2800);
+  g = await game(p);
+  ok(g.done === 0 && g.number === 1 && g.phase === 'asking' && await p.evaluate(() => m.countries().every(c => m.state(c.id || c) === null)), 'restarted in the middle of the feedback: a clean map, and nothing left over');
+  ok(await text(p, '[data-stat="progress"]') === '0 / 197' && await text(p, '[data-stat="accuracy"]') === '–' && /^0:0[2-4]$/.test(await text(p, '[data-stat="time"]')), 'counts and clock too');
+  ok(!p.errs.length && !p.outside.length, 'no errors, and nothing asked of other sites ' + p.errs.slice(0, 1)); await p.context().close();
+}
+
+if (wants('taps')) {
+  // After a wrong answer the target must be seen, whatever was in view and wherever it is.
+  for (const size of [[1440, 900], [390, 844], [320, 640]]) {
+    const p = await open({ game: true, size, motion: 'reduce' });
+    const lost = await p.evaluate(async () => { const out = []; for (const [from, by] of [['BR', 1], ['US', 0.4], ['NZ', 1], ['JP', 1], ['FJ', 1], ['RU', 1], ['LU', 1], [null, 1]]) for (const t of PergamonMeridian.roster.world) { if (t === from) continue; if (from) { m.flyTo(from); m.zoomBy(by); } else m.resetView(); if (!m.inView(t)) m.flyTo([t, from || 'BR'], { out: true }); if (!m.inView(t)) out.push(`${t} from ${from}`); } return out; });
+    ok(!lost.length, `${size.join('×')}: every target can be shown after a wrong answer, from 8 views ` + lost.length + ' lost ' + lost.slice(0, 6).join(', '));
+    await p.context().close();
+  }
+}
+
+if (wants('round')) {
+  // All 197 with real clicks, a third of them wrong; the feedback hurried.
+  const p = await open({ game: true, motion: 'reduce' });
+  await p.evaluate(() => Object.assign(PergamonMeridian.game.pace, { flash: 30, right: 30, wrong: 60, moved: 0 }));
+  await begin(p);
+  const want = new Map(), slips = [];
+  for (let i = 0; i < 197; i++) {
+    const g = await game(p); if (want.has(g.target)) slips.push('again ' + g.target);
+    const miss = i % 3 === 2 && await other(p);
+    want.set(g.target, miss ? 'incorrect' : 'correct');
+    await press(p, miss || g.target);
+    const n = await game(p); if (n.done !== i + 1 || (n.correct === g.correct) !== !!miss) slips.push(`${g.target}${miss ? ' by ' + miss : ''}`);
+    await p.waitForFunction(k => { const r = PergamonMeridian.game.round; return r.phase === 'done' || (r.phase === 'asking' && r.number > k); }, g.number);
+  }
+  const g = await game(p), right = [...want.values()].filter(v => v === 'correct').length;
+  ok(!slips.length && want.size === 197, `all 197 asked for once and answered by a click, microstates too ${slips.slice(0, 8).join(', ')}`);
+  ok(g.phase === 'done' && g.correct === right, `round complete: ${right} right`);
+  ok(await p.evaluate(w => w.every(([id, s]) => m.state(id) === s), [...want]) && await p.evaluate(() => ['GL', 'EH', 'PR'].every(i => m.state(i) === null)), 'every result still on the map, and none on the territories');
+  const shown = {}; for (const k of ['summary', 'correct', 'incorrect', 'accuracy', 'time']) shown[k] = await text(p, `[data-result="${k}"]`);
+  ok(await p.isVisible('[data-face="results"]') && shown.correct === String(right) && shown.incorrect === String(197 - right) && shown.accuracy === Math.floor(right / 197 * 100) + '%', 'the results: ' + JSON.stringify(shown));
+  await p.waitForTimeout(1200); ok(await text(p, '[data-stat="time"]') === shown.time, 'the clock has stopped');
+  const over = [];
+  for (const [id, by] of [['DE', 0.3], ['GN', 0.15], ['GH', 0.3], ['BO', 0.3], ['AE', 0.25], ['TH', 0.3], ['RW', 0.1]]) {
+    await go(p, id); await p.evaluate(f => m.zoomBy(f), by); await still(p);
+    over.push(...await p.evaluate(() => { const s = m.stats(); return s.badges.flatMap(b => s.labels.filter(l => Math.abs(l.x - b.x) < l.w / 2 + 6 && Math.abs(l.y - b.y) < l.h / 2 + 5).map(l => l.id)); }));
+  }
+  ok(!over.length, 'with every country answered, no tick or cross covers a name, in 7 regions ' + over.join(', '));
+  await p.click('[data-action="look"]'); await p.mouse.click(...await point(p, 80, 22)); ok(!await p.isVisible('[data-card]') && (await game(p)).done === 197, 'View map: to look at, not to answer');
+  await p.click('[data-action="restart"]'); await still(p);
+  ok((await game(p)).done === 0 && await p.evaluate(() => m.countries().every(c => m.state(c.id || c) === null)), 'Restart begins another at once');
+  ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
+}
+
+if (wants('taps')) {
+  const p = await open({ game: true, size: [390, 844], touch: true, dpr: 2 });
+  await p.locator('[data-face="start"] [data-action="start"]').tap(); await still(p);
+  const cdp = await p.context().newCDPSession(p);
+  const send = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const seen = () => p.evaluate(() => { const h = document.querySelector('.mr-hud').getBoundingClientRect(), s = document.querySelector('.mr-stage').getBoundingClientRect(); return h.top >= document.querySelector('header')?.getBoundingClientRect().bottom - 1 && h.bottom <= s.top + 1 && s.bottom <= innerHeight; });
+  ok(await seen(), 'phone: target, counts and the whole map on one screen');
+  const { x, y, width, height } = p.rect, cx = x + width / 2, cy = y + height / 2;
+  await send('touchStart', [cx - 30, cy], [cx + 30, cy]); for (let i = 1; i <= 8; i++) await send('touchMove', [cx - 30 - i * 8, cy], [cx + 30 + i * 8, cy]); await send('touchEnd'); await still(p);
+  await send('touchStart', [cx, cy]); for (let i = 1; i <= 8; i++) await send('touchMove', [cx - i * 9, cy - i * 4]); await send('touchEnd'); await still(p);
+  await send('touchStart', [cx - 20, cy], [cx + 20, cy]); await send('touchEnd'); await still(p);
+  ok((await view(p)).zoom > 1.5 && (await game(p)).done === 0, 'pinching, dragging and a two-finger tap answer nothing');
+  const g = await game(p); await go(p, g.target);
+  const [a, b] = await spot(p, g.target);
+  await send('touchStart', [a, b]); await send('touchEnd'); await send('touchStart', [a, b]); await send('touchEnd');
+  ok((await game(p)).done === 1 && (await game(p)).correct === 1, 'a double tap answers once');
+  await asking(p); ok((await game(p)).done === 1 && await seen(), 'and the next is asked, all still on one screen');
+  // A finger down before the next country is named, and lifted after.
+  const h = await game(p); await go(p, h.target); await send('touchStart', ...[await spot(p, h.target)]); await send('touchEnd');
+  const w = await other(p); await p.waitForTimeout(500); await send('touchStart', [cx, cy]); await asking(p); await send('touchEnd');
+  ok((await game(p)).done === 2, 'a press begun before the next was named isn’t its answer ' + w);
+  await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const r = document.querySelector('.mr-hud').getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight / 2; }), 'scrolled, the target and counts stay on the screen');
+  ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
+}
+
+if (wants('look')) {
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640]]) {
+    const p = await open({ size: [w, h], motion: 'reduce' });
+    const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(), s = b('.mr-stage'), q = b('.mr-panel'), c = document.querySelector('.mr-canvas'); const u = b('.mr-hud'); const n = document.querySelector('.mr-panel'); return { whole: n.scrollHeight <= n.clientHeight + 1, hud: u.top >= 0 && u.bottom <= innerHeight && (u.bottom <= s.top + 1 || u.left >= s.right), over: document.documentElement.scrollWidth > innerWidth, share: s.width / (s.width + q.width), beside: q.left >= s.right, height: s.height, bottom: s.bottom, crisp: c.width === Math.round(c.clientWidth * devicePixelRatio), spill: [...document.querySelectorAll('.mr-panel *, .mr-hud *')].some(n => n.getBoundingClientRect().right > q.right + 1) }; });
+    ok(!r.over && !r.spill && r.whole && r.crisp && r.bottom <= h && r.hud && (w >= 1024 ? r.beside && r.share > 0.76 && r.share < 0.87 : !r.beside && r.height > h * 0.45), `${w}×${h}: ${r.beside ? `beside, map ${Math.round(r.share * 100)}%` : `below, map ${Math.round(r.height)}px tall`}, in view, nothing spills`);
+    await p.context().close();
+  }
+  // Every treatment, palette and mode: states told apart from every land and each other
+  // (OKLab distance × 100), names readable on every fill, neighbours' lands apart from the sea.
+  // Every name on one line on phones, and none cut off anywhere.
+  for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
+    const p = await open({ size: [w, h], motion: 'reduce' });
+    const cut = await p.evaluate(() => { const e = document.querySelector('[data-target]'), top = () => document.querySelector('.mr-stage').getBoundingClientRect().top + document.querySelector('.mr-bar').getBoundingClientRect().top, t = top(); return PergamonMeridian.roster.world.map(id => m.country(id).name).filter(n => { e.textContent = n; e.toggleAttribute('data-long', n.length > 22); return e.scrollWidth > e.clientWidth + 1 || top() !== t; }); });
+    ok(!cut.length, `${w}×${h}: all 197 names fit, and nothing moves for them ` + cut.slice(0, 5).join(', '));
+    await p.context().close();
+  }
+  const p = await open({ motion: 'reduce' });
+  ok(await p.evaluate(() => document.querySelector('[data-game="meridian"]').dataset.treatment === 'tonal' && document.querySelector('input[name="mr-treatment"]:checked').value === 'tonal'), 'Tonal to begin with');
+  const lands = {};
+  for (const treatment of ['neutral', 'tonal', 'political']) {
+    const before = await p.evaluate(() => m.stats().frames);
+    await p.locator(`label:has(input[value="${treatment}"])`).click(); await p.waitForTimeout(80); await still(p);
+    ok(treatment === 'neutral' || await p.evaluate(n => m.stats().frames > n, before), `${treatment}: drawn when chosen`);
+    const worst = { label: 99, sea: 99, states: 99, pairs: 99 }; let where = '';
+    for (const palette of ['obsidian', 'sapphire', 'emerald', 'copper']) for (const mode of ['dark', 'light']) {
+      const r = await p.evaluate(([a, b]) => {
+        const root = document.documentElement; root.dataset.palette = a; root.dataset.mode = b;
+        const el = document.createElement('span'); document.querySelector('.mr-map').append(el);
+        const g = document.createElement('canvas').getContext('2d'); g.canvas.width = g.canvas.height = 1;
+        const c = n => { el.style.color = `var(--mr-${n})`; g.fillStyle = getComputedStyle(el).color; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); };
+        const lum = ([x, y, z]) => 0.2126 * x + 0.7152 * y + 0.0722 * z, ratio = (x, y) => { const [i, j] = [lum(c(x)), lum(c(y))].sort((m, n) => n - m); return (i + 0.05) / (j + 0.05); };
+        const lab = n => { const [r, q, b] = c(n), l = Math.cbrt(0.4122 * r + 0.5363 * q + 0.0515 * b), m = Math.cbrt(0.2119 * r + 0.6807 * q + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * q + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
+        const far = (x, y) => 100 * Math.hypot(...lab(x).map((v, i) => v - lab(y)[i])), S = ['selected', 'correct', 'incorrect'], L = [0, 1, 2, 3, 4].map(i => 'land-' + i);
+        const out = { label: Math.min(...L.concat(S).map(l => Math.max(ratio('label', l), ratio('ink', l)))), sea: Math.min(...L.map(l => far('ocean', l))), states: Math.min(...S.flatMap(s => L.map(l => far(s, l)))), pairs: Math.min(far(S[0], S[1]), far(S[0], S[2]), far(S[1], S[2])), lands: L.map(l => c(l).join()).join(' ') };
+        el.remove(); return out;
+      }, [palette, mode]);
+      lands[`${treatment} ${palette} ${mode}`] = r.lands;
+      Object.keys(worst).forEach(k => { if (r[k] < worst[k]) { worst[k] = r[k]; if (k === 'states') where = `${palette} ${mode}`; } });
+    }
+    ok(worst.label >= 4.5 && worst.sea >= 6 && worst.states >= 15 && worst.pairs >= 20, `${treatment}, 4 palettes × 2 modes: names ${worst.label.toFixed(1)}:1 at least, land from sea ${worst.sea.toFixed(0)}, answers from land ${worst.states.toFixed(0)} (${where}), from each other ${worst.pairs.toFixed(0)}`);
+  }
+  ok(['obsidian', 'sapphire', 'emerald', 'copper'].every(a => ['dark', 'light'].every(b => new Set(['neutral', 'tonal', 'political'].map(t => lands[`${t} ${a} ${b}`])).size === 3)), 'each treatment has its own land in every palette and mode');
+  ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1));
+  await p.context().close();
+}
+
+await browser.close();
+console.log(bad ? `${bad} FAILED` : 'ALL OK');
+process.exit(bad ? 1 : 0);

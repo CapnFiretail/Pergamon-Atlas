@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pergamon Atlas | Meridian</title>
+  <script src="/scripts/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Slab:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/styles/theme.css">
+  <link rel="stylesheet" href="/styles/typography.css">
+  <link rel="stylesheet" href="/styles/layout.css">
+  <link rel="stylesheet" href="/styles/components/page-heading.css">
+  <link rel="stylesheet" href="/styles/game-workspace.css">
+  <link rel="stylesheet" href="/styles/game-elements.css">
+  <link rel="stylesheet" href="/styles/games/meridian.css">
+  <link rel="stylesheet" href="/operation/styles/footer.css">
+</head>
+<body>
+<div class="pa-page">
+  <script src="/scripts/layout.js"></script>
+  <div class="pa-layout">
+
+    <main class="pa-main">
+      <div class="game-page" data-game="meridian" data-treatment="tonal">
+        <div data-slot="heading"></div>
+
+        <section class="mr-workspace" aria-label="Locate Country">
+          <div class="mr-hud">
+            <div class="mr-target">
+              <p class="game-label" data-prompt>Locate Country</p>
+              <p class="game-status mr-name" data-target>World</p>
+            </div>
+            <div class="mr-bar" role="progressbar" aria-label="Countries answered" aria-valuemin="0" aria-valuemax="197" aria-valuenow="0"><span></span></div>
+            <dl class="mr-stats">
+              <div class="mr-stat mr-stat--wide"><dt class="mr-stat-name">Answered</dt><dd class="mr-stat-value" data-stat="progress">0</dd></div>
+              <div class="mr-stat"><dt class="mr-stat-name">Correct</dt><dd class="mr-stat-value" data-stat="correct">0</dd></div>
+              <div class="mr-stat"><dt class="mr-stat-name">Incorrect</dt><dd class="mr-stat-value" data-stat="incorrect">0</dd></div>
+              <div class="mr-stat"><dt class="mr-stat-name">Accuracy</dt><dd class="mr-stat-value" data-stat="accuracy">0</dd></div>
+              <div class="mr-stat"><dt class="mr-stat-name">Time</dt><dd class="mr-stat-value" data-stat="time">0</dd></div>
+            </dl>
+          </div>
+
+          <div class="mr-stage">
+            <div class="mr-map" data-map></div>
+            <div class="mr-tools" role="group" aria-label="Map view">
+              <button type="button" class="mr-tool" data-action="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="mr-tool" data-action="out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+              <button type="button" class="mr-tool" data-action="home" aria-label="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg></button>
+            </div>
+            <p class="game-note mr-note" role="status" data-note></p>
+            <div class="mr-cover" data-card hidden>
+              <div class="mr-card" data-face="start">
+                <h2 class="mr-card-title">Locate Country</h2>
+                <p class="mr-card-text">You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.</p>
+                <button type="button" class="game-button is-primary" data-action="start">Start game</button>
+              </div>
+              <div class="mr-card" data-face="results" role="group" aria-labelledby="mr-results" tabindex="-1" hidden>
+                <h2 class="mr-card-title" id="mr-results">Round complete</h2>
+                <p class="mr-card-text" data-result="summary"></p>
+                <dl class="mr-stats">
+                  <div class="mr-stat"><dt class="mr-stat-name">Correct</dt><dd class="mr-stat-value" data-result="correct"></dd></div>
+                  <div class="mr-stat"><dt class="mr-stat-name">Incorrect</dt><dd class="mr-stat-value" data-result="incorrect"></dd></div>
+                  <div class="mr-stat"><dt class="mr-stat-name">Accuracy</dt><dd class="mr-stat-value" data-result="accuracy"></dd></div>
+                  <div class="mr-stat"><dt class="mr-stat-name">Time</dt><dd class="mr-stat-value" data-result="time"></dd></div>
+                </dl>
+                <div class="mr-card-actions">
+                  <button type="button" class="game-button is-primary" data-action="start">Play again</button>
+                  <button type="button" class="game-button" data-action="look">View map</button>
+                </div>
+              </div>
+            </div>
+            <div class="mr-notice" data-notice>
+              <p class="mr-notice-text" role="status" data-notice-text>Loading the map…</p>
+              <button type="button" class="game-button" data-action="retry" hidden>Try again</button>
+            </div>
+          </div>
+
+          <div class="mr-panel">
+            <fieldset class="game-section mr-stack">
+              <legend class="game-label">Appearance</legend>
+              <div class="game-segmented">
+                <label class="game-segment"><input type="radio" name="mr-treatment" value="neutral" autocomplete="off">Neutral</label>
+                <label class="game-segment"><input type="radio" name="mr-treatment" value="tonal" autocomplete="off" checked>Tonal</label>
+                <label class="game-segment"><input type="radio" name="mr-treatment" value="political" autocomplete="off">Political</label>
+              </div>
+            </fieldset>
+            <button type="button" class="game-button mr-restart" data-action="restart" disabled>Restart</button>
+            <div class="game-section mr-confirm" role="group" aria-labelledby="mr-confirm" data-confirm hidden>
+              <p class="game-note" id="mr-confirm">Restart and lose this round?</p>
+              <button type="button" class="game-button is-primary" data-action="start">Restart now</button>
+              <button type="button" class="game-button" data-action="keep">Keep playing</button>
+            </div>
+          </div>
+          <p class="pa-visually-hidden" role="status" aria-live="polite" data-announce></p>
+          <p class="pa-visually-hidden" id="mr-help">Drag to move and scroll or pinch to zoom. With the keyboard, arrow keys move the map, plus and minus zoom, zero resets the view, and Enter answers with the country at the centre.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="footer-placeholder"></div>
+</div>
+<script src="/data/entries.js"></script>
+<script src="/scripts/components/page-heading.js"></script>
+<script src="/scripts/games/meridian/geo.js"></script>
+<script src="/scripts/games/meridian/map.js"></script>
+<script src="/scripts/games/meridian/roster.js"></script>
+<script src="/scripts/games/meridian/locate.js"></script>
+<script src="/scripts/games/meridian/page.js"></script>
+<script src="/operation/scripts/atlas.js"></script>
+<script>loadSnippets('Games');</script>
+<script src="/vendor/supabase-js/2.118.0/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"></script>
+<script src="/operation/scripts/auth/supabase-config.js"></script>
+<script src="/operation/scripts/auth/supabase.js"></script>
+<script src="/operation/scripts/auth/auth.js"></script>
+<script src="/operation/scripts/auth/permissions.js"></script>
+<script src="/operation/scripts/auth/atlas-visibility.js"></script>
+</body>
+</html>

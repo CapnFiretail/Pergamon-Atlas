@@ -1,0 +1,208 @@
+// Meridian's page (games/meridian/): Locate Country. A country is named; the player finds
+// it on the map and clicks or taps it, which answers at once. This file joins the rules
+// (locate.js), the countries asked for (roster.js) and the map (map.js), and keeps the
+// target, the counts and the clock on the page. The map knows nothing of the game.
+//
+//   start     the card over the map; nothing can be answered before
+//   answer    right: the country turns green, with its name. Wrong: the one chosen flashes
+//             red, unnamed, then the one asked for turns red, with its name; if it is out
+//             of view the map moves back to show it. Then the next, by itself (PACE).
+//   no answer the sea, a territory that isn't in the game, a country already asked, and any
+//             press begun before the present country was named (so a double tap can't answer
+//             twice). Drags and pinches never reach here: map.js.
+//   names     hidden until answered; an answered country has its name where there is room,
+//             and whenever the mouse is on it. The seas keep theirs.
+//   clock     from Start to the last answer; it doesn't run while the page is hidden.
+//   restart   asks first once something has been answered.
+//   end       the results, on a card that can be put away to look at the map, fully named.
+//
+// Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
+// locate.js. Markup: [data-game="meridian"].
+(function () {
+  'use strict';
+  const M = window.PergamonMeridian, C = window.PergamonComponents;
+  const root = document.querySelector('[data-game="meridian"]');
+  if (!M || !M.createMap || !M.locate || !M.roster || !root) return;
+  const $ = s => root.querySelector(s);
+  const PACE = { flash: 450, right: 950, wrong: 1700, moved: 900 };       // ms: the red flash; each feedback; more when the map has to move
+
+  const slot = $('[data-slot="heading"]');
+  if (C && C.pageHeading && slot) {
+    const heading = C.pageHeading({ level: 1, variant: 'compact' });
+    heading.apply({ title: 'Meridian', emblem: 'games' });
+    slot.replaceWith(heading.element);
+  }
+
+  const notice = $('[data-notice]'), card = $('[data-card]'), hud = $('.mr-hud'), targetEl = $('[data-target]'), prompt = $('[data-prompt]'), note = $('[data-note]'), bar = $('.mr-bar'), say = $('[data-announce]');
+  const button = n => $(`[data-action="${n}"]`);
+  const stat = (n, text) => { const e = $(`[data-stat="${n}"]`); if (e.textContent !== text) e.textContent = text; };
+  const clock = () => performance.now();
+  let map = null, round = null, timers = [], ticking = 0, asked = 0, pressed = 0, over = null, named = null;
+  const nameOf = id => map.country(id).name;
+
+  // ── What the page shows ─────────────────────────────────────────────────
+  function count() {
+    const total = M.roster.world.length, done = round ? round.results.size : 0;
+    stat('progress', `${done} / ${total}`);
+    stat('correct', String(round ? round.correct : 0));
+    stat('incorrect', String(round ? round.incorrect : 0));
+    stat('accuracy', M.locate.formatAccuracy(round ? round.accuracy : null));
+    bar.setAttribute('aria-valuenow', done);
+    bar.firstElementChild.style.width = done / total * 100 + '%';
+    time();
+  }
+  const time = () => stat('time', M.locate.formatTime(round ? round.elapsed(clock()) : 0));
+  function headline(label, name, tone) {
+    prompt.textContent = label;
+    targetEl.textContent = name;
+    targetEl.toggleAttribute('data-long', name.length > 22);
+    hud.dataset.tone = tone || '';
+  }
+  const tell = text => { note.textContent = text; };
+  function confirming(on) { $('[data-confirm]').hidden = !on; button('restart').hidden = on; }
+  function showCard(which) {
+    card.hidden = !which;
+    card.querySelectorAll('[data-face]').forEach(f => { f.hidden = f.dataset.face !== which; });
+  }
+
+  // ── A round ─────────────────────────────────────────────────────────────
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  function quiet() { timers.forEach(clearTimeout); timers = []; clearInterval(ticking); ticking = 0; }
+  function start() {
+    quiet();
+    round = M.locate.createRound(M.roster.world, { now: clock() });
+    if (document.hidden) round.pause(clock());
+    named = null;
+    map.clearStates();
+    M.roster.world.forEach(id => map.setLabel(id, null));
+    map.setLabels('seas');
+    map.setChoosable(M.roster.world);
+    map.resetView();
+    showCard(null);
+    confirming(false);
+    button('restart').disabled = false;
+    ticking = setInterval(time, 250);
+    ask();
+    $('.mr-canvas').focus({ preventScroll: true });
+  }
+  function ask() {
+    asked = clock();
+    headline('Find', nameOf(round.target));
+    tell('');
+    count();
+    say.textContent = `Find ${nameOf(round.target)}.`;
+  }
+  function answer(id) {
+    if (!round || round.phase !== 'asking' || pressed < asked) return;
+    if (!id) return;                                        // the sea
+    const a = round.answer(id, clock());
+    if (a.ignored) { tell(a.ignored === 'ineligible' ? 'That territory isn’t in this game.' : `Already answered: ${nameOf(id)}`); return; }
+    confirming(false);
+    count();
+    const name = nameOf(a.target);
+    if (a.correct) {
+      headline('Correct', name, 'correct');
+      tell('');
+      say.textContent = `Correct: ${name}.`;
+      reveal(a.target, 'correct');
+      later(() => next(a.target), PACE.right);
+      return;
+    }
+    headline('Incorrect', name, 'incorrect');
+    say.textContent = `Incorrect. ${name} is marked on the map.`;
+    map.setLabel(a.chosen, false);                          // its name stays a secret
+    map.setState(a.chosen, 'incorrect');
+    later(() => {
+      map.setState(a.chosen, null);
+      map.setLabel(a.chosen, null);
+      reveal(a.target, 'incorrect');
+      const away = !map.inView(a.target);
+      if (away) map.flyTo([a.target, a.chosen], { out: true });
+      later(() => next(a.target), PACE.wrong - PACE.flash + (away ? PACE.moved : 0));
+    }, PACE.flash);
+  }
+  function reveal(id, result) { map.setState(id, result); map.setLabel(id, true); }
+  function next(id) {
+    timers = [];
+    map.setState(id, round.results.get(id), { flat: true });
+    named = over === id ? id : named;
+    map.setLabel(id, named === id || 'room');
+    round.advance();
+    if (round.phase === 'done') finish(); else ask();
+  }
+  function finish() {
+    quiet();
+    count();
+    map.setChoosable(null);
+    map.setLabels(true);
+    headline('Round complete', `${round.correct} of ${round.total} found`);
+    tell('');
+    button('restart').disabled = false;
+    const missed = round.incorrect;
+    $('[data-result="summary"]').textContent = !missed ? 'You found every country.' : `You found ${round.correct} of ${round.total} countries. The ${missed === 1 ? 'one' : missed} you missed ${missed === 1 ? 'is' : 'are'} red on the map.`;
+    [['correct', round.correct], ['incorrect', missed], ['accuracy', M.locate.formatAccuracy(round.accuracy)], ['time', M.locate.formatTime(round.elapsed(clock()))]].forEach(([n, v]) => { $(`[data-result="${n}"]`).textContent = v; });
+    map.resetView();
+    showCard('results');
+    say.textContent = `Round complete. ${round.correct} correct, ${missed} incorrect.`;
+    $('[data-face="results"]').focus({ preventScroll: true });
+  }
+
+  // ── The map ─────────────────────────────────────────────────────────────
+  function view(v) {
+    // Focus stays on the button: aria-disabled, not disabled.
+    button('in').setAttribute('aria-disabled', String(v.atMax));
+    button('out').setAttribute('aria-disabled', String(v.atMin));
+  }
+  // An answered country says its name under the mouse, however small.
+  function hovered({ country }) {
+    over = country && country.id;
+    const id = round && round.phase !== 'done' && round.results.has(over) ? over : null;
+    if (named && named !== id && !(round && round.phase === 'feedback' && round.target === named)) map.setLabel(named, 'room');
+    if (id) map.setLabel(id, true);
+    named = id;
+  }
+  function begin() {
+    notice.hidden = false;
+    $('[data-notice-text]').textContent = 'Loading the map…';
+    button('retry').hidden = true;
+    map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')] });
+    M.map = map;                           // for the tests and the console
+    map.on('select', e => answer(e.country && e.country.id));
+    map.on('hover', hovered);
+    map.on('view', view);
+    map.ready.then(() => {
+      notice.hidden = true;
+      view(map.view());
+      map.setLabels('seas');
+      map.setChoosable(M.roster.world);
+      headline('Locate Country', 'World');
+      count();
+      showCard('start');
+    }).catch(() => {
+      map.destroy();
+      $('[data-notice-text]').textContent = 'The map couldn’t be loaded.';
+      button('retry').hidden = false;
+    });
+  }
+  M.game = { get round() { return round; }, pace: PACE };  // likewise
+
+  const ready = fn => () => { if (map && notice.hidden) fn(); };
+  // When the press that answers began, before the map hears of it. A key held down is one press.
+  ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => { if (!e.repeat) pressed = clock(); }, true));
+  button('in').addEventListener('click', ready(() => map.zoomBy(2)));
+  button('out').addEventListener('click', ready(() => map.zoomBy(0.5)));
+  button('home').addEventListener('click', ready(() => map.resetView()));
+  button('retry').addEventListener('click', begin);
+  root.querySelectorAll('[data-action="start"]').forEach(b => b.addEventListener('click', ready(start)));
+  button('look').addEventListener('click', () => { showCard(null); $('.mr-canvas').focus({ preventScroll: true }); });
+  button('restart').addEventListener('click', ready(() => {
+    if (!round) return;
+    if (round.phase === 'done' || !round.results.size) { start(); return; }
+    confirming(true); $('[data-confirm]').scrollIntoView({ block: 'nearest' }); button('keep').focus({ preventScroll: true });
+  }));
+  button('keep').addEventListener('click', () => { confirming(false); button('restart').focus({ preventScroll: true }); });
+  // The style sheet's treatments; the map sees the attribute change. Not remembered.
+  root.querySelectorAll('input[name="mr-treatment"]').forEach(i => i.addEventListener('change', () => { root.dataset.treatment = $('input[name="mr-treatment"]:checked').value; }));
+  document.addEventListener('visibilitychange', () => { if (round) round[document.hidden ? 'pause' : 'resume'](clock()); });
+  begin();
+})();

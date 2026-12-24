@@ -1,0 +1,204 @@
+// Meridian's map mathematics (pure; no DOM; also runs in Node). The map is drawn by
+// map.js; the data is described in data/geography/README.md.
+//
+// World coordinates: Web Mercator with the world 1 wide, x from 0 (180° W) to 1
+// (180° E), y down from 0 (85.05° N) to 1. The world repeats across: x and x + 1 are
+// the same place. A camera { x, y, k } has the world point x, y in the middle of the
+// view and draws the world k pixels wide.
+//
+//   project(lon, lat) → { x, y },  unproject(x, y) → { lon, lat }
+//   TOP, BOTTOM              the map's edges: 84° N (Greenland whole) and 60° S (Cape
+//                            Horn and the South Sandwich Islands; no Antarctica)
+//   CENTER                   the middle of the whole world: 11.5° E, so that its two sides
+//                            meet in the Bering Strait and no country is cut in two
+//   minScale(size)           the smallest k: the whole world in view, in any shape of view
+//   clamp(camera, size)      inside the edges and the scales. The world can be turned
+//                            freely once it is twice as wide as the view; before that it
+//                            is drawn towards its middle, and whole it stays there
+//   toScreen(camera, size, p), toWorld(camera, size, p)
+//   zoomAt(camera, size, k, p)   to scale k, keeping what is at screen point p there
+//   fitBox(box, size, pad, maxK) the camera showing a box [x0, y0, x1, y1]
+//   flight(a, b, size)       { length, at(t) }: a path from camera a to b that zooms
+//                            out and in over long distances (van Wijk and Nuij, 2003)
+//   decode(level, scale?)    a level's file, ready to draw and to ask (scale: a lighter
+//                            one, for scales up to that):
+//                            { shapes: [{ id, polygons: [{ box, arcs, rings() }], coast,
+//                            border, island }], arcs: [{ points, box }], coast, border,
+//                            lakes: [{ box, rings }] }
+//   contains(rings, x, y)    even-odd, so a hole (an enclave) is outside
+//   distance(rings, x, y)    to the nearest edge
+//   pick(level, x, y, { reach, dots })   the country's id at a world point, or null:
+//                            a dot within its reach, then the country it is in, then
+//                            one within `reach`. dots: [{ id, x, y }] as drawn
+//   place(boxes, pad)        which of these { x, y, w, h, priority } can be shown
+//                            without touching: highest priority first → a Set
+(function (root) {
+  'use strict';
+  const RAD = Math.PI / 180;
+  const MAX_K = 250000;                 // past this the 1:10m data shows its grid
+  const mod1 = n => n - Math.floor(n);
+  const limit = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  const project = (lon, lat) => ({ x: (lon + 180) / 360, y: 0.5 - Math.asinh(Math.tan(lat * RAD)) / (2 * Math.PI) });
+  const unproject = (x, y) => ({ lon: mod1(x) * 360 - 180, lat: Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI)) / RAD });
+  const TOP = project(0, 84).y, BOTTOM = project(0, -60).y, CENTER = project(11.5, 0).x;
+
+  // ── Camera ──────────────────────────────────────────────────────────────
+  const minScale = size => Math.min(size.w, size.h / (BOTTOM - TOP));
+  function clamp(c, size) {
+    const k = limit(c.k, minScale(size), MAX_K), half = size.h / 2 / k, middle = nearestX(CENTER, c.x), free = limit((k - size.w) / size.w / 2, 0, 0.5);
+    return { x: limit(c.x, middle - free, middle + free), y: 2 * half >= BOTTOM - TOP ? (TOP + BOTTOM) / 2 : limit(c.y, TOP + half, BOTTOM - half), k };
+  }
+  const toScreen = (c, size, p) => ({ x: (p.x - c.x) * c.k + size.w / 2, y: (p.y - c.y) * c.k + size.h / 2 });
+  const toWorld = (c, size, p) => ({ x: c.x + (p.x - size.w / 2) / c.k, y: c.y + (p.y - size.h / 2) / c.k });
+  function zoomAt(c, size, k, p) {
+    const nk = limit(k, minScale(size), MAX_K), w = toWorld(c, size, p);
+    return clamp({ x: w.x - (p.x - size.w / 2) / nk, y: w.y - (p.y - size.h / 2) / nk, k: nk }, size);
+  }
+  // The copy of x nearest to `to`: the short way round.
+  const nearestX = (x, to) => x + Math.round(to - x);
+  function fitBox(b, size, pad, maxK) {
+    const w = Math.max(b[2] - b[0], 1e-9), h = Math.max(b[3] - b[1], 1e-9);
+    const k = Math.min(Math.max(1, size.w - 2 * pad) / w, Math.max(1, size.h - 2 * pad) / h, maxK || MAX_K);
+    return clamp({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, k }, size);
+  }
+  function flight(a, b, size) {
+    const RHO = 1.3, w0 = size.w / a.k, w1 = size.w / b.k, bx = nearestX(b.x, a.x);
+    const dx = bx - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), r2 = RHO * RHO;
+    let S, u, w;
+    if (d < 1e-9 || d * a.k < 1) {
+      S = Math.abs(Math.log(w1 / w0)) / RHO;
+      u = t => t; w = t => w0 * Math.pow(w1 / w0, t);
+    } else {
+      const b0 = (w1 * w1 - w0 * w0 + r2 * r2 * d * d) / (2 * w0 * r2 * d), b1 = (w1 * w1 - w0 * w0 - r2 * r2 * d * d) / (2 * w1 * r2 * d);
+      const s0 = -Math.asinh(b0), s1 = -Math.asinh(b1);
+      S = (s1 - s0) / RHO;
+      w = t => w0 * Math.cosh(s0) / Math.cosh(RHO * t * S + s0);
+      u = t => w0 * (Math.cosh(s0) * Math.tanh(RHO * t * S + s0) - Math.sinh(s0)) / (r2 * d);
+    }
+    return { length: S, at: t => (t >= 1 ? { x: bx, y: b.y, k: b.k } : { x: a.x + dx * u(t), y: a.y + dy * u(t), k: size.w / w(t) }) };
+  }
+
+  // ── Data ────────────────────────────────────────────────────────────────
+  // Leaves out points nearer than `gap` to the last one kept. Ends stay, so shapes still meet.
+  function thin(p, gap) {
+    const out = [p[0], p[1]], n = p.length;
+    for (let i = 2; i < n - 2; i += 2) if (Number.isInteger(p[i]) || Math.hypot(p[i] - out[out.length - 2], p[i + 1] - out[out.length - 1]) >= gap) out.push(p[i], p[i + 1]);
+    if (out.length < 8 && n >= 8) return p;               // too small to lose any
+    out.push(p[n - 2], p[n - 1]);
+    return Float64Array.from(out);
+  }
+  function decode(level, scale) {
+    const q = level.grid;
+    const arcs = level.arcs.map(d => {
+      let p = new Float64Array(d.length);
+      let x = 0, y = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < d.length; i += 2) {
+        x += d[i]; y += d[i + 1];
+        const X = p[i] = x / q, Y = p[i + 1] = y / q;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+      }
+      if (scale) p = thin(p, 0.8 / scale);
+      return { points: p, box: [x0, y0, x1, y1] };
+    });
+    const uses = new Uint8Array(arcs.length);
+    level.shapes.forEach(s => s.polygons.forEach(p => p.forEach(r => r.forEach(a => { uses[a < 0 ? ~a : a]++; }))));
+    function ring(list) {
+      let n = 0;
+      list.forEach(a => { n += arcs[a < 0 ? ~a : a].points.length - 2; });
+      const out = new Float64Array(n + 2);
+      let at = 0;
+      list.forEach((a, j) => {
+        const p = arcs[a < 0 ? ~a : a].points;
+        if (a >= 0) for (let i = j ? 2 : 0; i < p.length; i += 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
+        else for (let i = p.length - (j ? 4 : 2); i >= 0; i -= 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
+      });
+      return out;
+    }
+    const shapes = level.shapes.map(s => {
+      const own = [...new Set(s.polygons.flat(2).map(a => (a < 0 ? ~a : a)))];
+      return {
+        id: s.id,
+        coast: own.filter(a => uses[a] === 1), border: own.filter(a => uses[a] > 1),
+        island: own.every(a => uses[a] === 1),
+        polygons: s.polygons.map(p => {
+          const box = [Infinity, Infinity, -Infinity, -Infinity];
+          p[0].forEach(a => { const b = arcs[a < 0 ? ~a : a].box; box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); });
+          let rings = null;                // put together when first needed
+          return { box, arcs: p, rings: () => rings || (rings = p.map(ring)) };
+        })
+      };
+    });
+    const all = [...arcs.keys()];
+    const lakes = (level.lakes || []).map(p => {
+      const box = [Infinity, Infinity, -Infinity, -Infinity];
+      const rings = p.map(d => {
+        let x = 0, y = 0;
+        const out = new Float64Array(d.length);
+        for (let i = 0; i < d.length; i += 2) { x += d[i]; y += d[i + 1]; const X = out[i] = x / q, Y = out[i + 1] = y / q; box[0] = Math.min(box[0], X); box[1] = Math.min(box[1], Y); box[2] = Math.max(box[2], X); box[3] = Math.max(box[3], Y); }
+        return scale ? thin(out, 0.8 / scale) : out;
+      });
+      return { box, rings };
+    });
+    return { name: level.level, maxScale: scale || level.maxScale || Infinity, shapes, arcs, coast: all.filter(a => uses[a] === 1), border: all.filter(a => uses[a] > 1), lakes };
+  }
+
+  // ── Asking ──────────────────────────────────────────────────────────────
+  function contains(rings, x, y) {
+    let inside = false;
+    for (const r of rings) for (let i = 2; i < r.length; i += 2) {
+      const ay = r[i - 1], by = r[i + 1];
+      if ((ay > y) !== (by > y) && x < r[i - 2] + (r[i] - r[i - 2]) * (y - ay) / (by - ay)) inside = !inside;
+    }
+    return inside;
+  }
+  function distance(rings, x, y) {
+    let best = Infinity;
+    for (const r of rings) for (let i = 2; i < r.length; i += 2) {
+      const ax = r[i - 2], ay = r[i - 1], dx = r[i] - ax, dy = r[i + 1] - ay, l = dx * dx + dy * dy;
+      const t = l ? limit(((x - ax) * dx + (y - ay) * dy) / l, 0, 1) : 0;
+      best = Math.min(best, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+    }
+    return best;
+  }
+  // Which polygons lie in each cell of a grid over the world, so that few are asked.
+  const CELLS = 128;
+  function grid(level) {
+    const cells = new Array(CELLS * CELLS), cell = v => Math.floor(v * CELLS);
+    level.shapes.forEach((s, i) => s.polygons.forEach(p => {
+      const e = { i, p, id: s.id }, b = p.box, x1 = Math.min(cell(b[2]), cell(b[0]) + CELLS - 1);
+      for (let y = Math.max(0, cell(b[1])); y <= Math.min(CELLS - 1, cell(b[3])); y++) for (let x = cell(b[0]); x <= x1; x++) { const at = y * CELLS + ((x % CELLS) + CELLS) % CELLS; (cells[at] || (cells[at] = [])).push(e); }
+    }));
+    return cells;
+  }
+  function pick(level, x, y, o = {}) {
+    const reach = o.reach || 0;
+    x = mod1(x);
+    let best = null, bd = Infinity;
+    (o.dots || []).forEach(d => { const e = Math.hypot(nearestX(d.x, x) - x, d.y - y); if (e <= Math.max(reach, d.r || 0) && e < bd) { bd = e; best = d.id; } });
+    if (best) return best;
+    const near = [], found = new Set(), cells = level.cells || (level.cells = grid(level));
+    for (let cx = Math.floor((x - reach) * CELLS); cx <= Math.floor((x + reach) * CELLS); cx++) for (let cy = Math.max(0, Math.floor((y - reach) * CELLS)); cy <= Math.min(CELLS - 1, Math.floor((y + reach) * CELLS)); cy++) (cells[cy * CELLS + (cx + CELLS) % CELLS] || []).forEach(e => found.add(e));
+    // Smallest country first: a level may leave out the hole a tiny enclave sits in.
+    for (const { i, p, id } of [...found].sort((a, b) => b.i - a.i)) for (const X of [x, x - 1, x + 1]) {
+      const b = p.box;
+      if (X < b[0] - reach || X > b[2] + reach || y < b[1] - reach || y > b[3] + reach) continue;
+      if (contains(p.rings(), X, y)) return id;
+      if (reach && id) near.push([id, p, X]);
+    }
+    near.forEach(([id, p, X]) => { const e = distance(p.rings(), X, y); if (e <= reach && e < bd) { bd = e; best = id; } });
+    return best;
+  }
+
+  function place(boxes, pad = 0) {
+    const shown = [];
+    [...boxes].sort((a, b) => b.priority - a.priority).forEach(b => {
+      if (shown.every(s => Math.abs(s.x - b.x) * 2 >= s.w + b.w + 2 * pad || Math.abs(s.y - b.y) * 2 >= s.h + b.h + 2 * pad)) shown.push(b);
+    });
+    return new Set(shown);
+  }
+
+  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, contains, distance, pick, place };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.PergamonMeridian = root.PergamonMeridian || {}; root.PergamonMeridian.geo = api; }
+})(typeof window !== 'undefined' ? window : globalThis);

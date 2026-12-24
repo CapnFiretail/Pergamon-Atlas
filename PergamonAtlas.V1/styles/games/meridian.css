@@ -1,0 +1,201 @@
+/* Meridian (games/meridian/): the map's colours and the game's workspace: the map with
+ * a thin column beside it (85/15), the target and counts above, appearance and restart
+ * below. Narrow, the target and counts lie over the map's top edge, the rest under it. The
+ * page container (.game-page) is styles/game-workspace.css, the panel's controls
+ * styles/game-elements.css. Scripts: scripts/games/meridian/.
+ *
+ * --mr-* are read by map.js, which draws them, in two independent parts: the cartography
+ * (water, light, lines, lettering, answers), and the treatment (five land colours). */
+
+/* ── Cartography ───────────────────────────────────────────────────────── */
+[data-game="meridian"] {
+  --mr-ocean: color-mix(in srgb, var(--color-background) 62%, #0D2A3D);
+  --mr-band-1: color-mix(in srgb, var(--mr-ocean) 95%, #35708A);
+  --mr-band-2: color-mix(in srgb, var(--mr-ocean) 89%, #35708A);
+  --mr-band-3: color-mix(in srgb, var(--mr-ocean) 78%, #3C7C97);
+  --mr-line: color-mix(in srgb, var(--mr-ocean) 80%, #7FA6B8);
+  --mr-shade: #04080C;
+  --mr-edge: color-mix(in srgb, var(--mr-land-1) 45%, #DCE8EE);
+  --mr-border: color-mix(in srgb, #070C11 90%, var(--mr-land-0));
+  --mr-coast: color-mix(in srgb, #C4D3DB 52%, var(--mr-ocean));
+  --mr-hover: color-mix(in srgb, var(--mr-land-1) 62%, #FFFFFF);
+  /* Chosen is told by lightness and an accent outline, not by the accent as a fill: Emerald's
+   * accent is nearly the green of a right answer and Copper's nearly the red of a wrong one. */
+  --mr-selected: color-mix(in srgb, #F6F3EA 90%, var(--color-accent));
+  --mr-correct: #3DBB78;
+  --mr-incorrect: #E8584A;
+  --mr-selected-line: var(--color-accent);
+  --mr-correct-line: #D2F8E1;
+  --mr-incorrect-line: #FFDCD7;
+  --mr-label: #FFFFFF;
+  --mr-ink: #0E151B;
+  --mr-sea-label: color-mix(in srgb, var(--mr-ocean) 30%, #9CC6D8);
+  --mr-halo: var(--mr-ocean);
+  --mr-focus: var(--color-focus);
+}
+:root[data-mode="light"] [data-game="meridian"] {
+  --mr-ocean: color-mix(in srgb, var(--color-background) 22%, #86ABBF);
+  --mr-band-1: color-mix(in srgb, var(--mr-ocean) 84%, #E1EEF3);
+  --mr-band-2: color-mix(in srgb, var(--mr-ocean) 64%, #E1EEF3);
+  --mr-band-3: color-mix(in srgb, var(--mr-ocean) 38%, #EDF5F8);
+  --mr-line: color-mix(in srgb, var(--mr-ocean) 78%, #FFFFFF);
+  --mr-shade: #4A5C68;
+  --mr-edge: #FFFFFF;
+  --mr-border: #64737E;
+  --mr-coast: #324753;
+  --mr-hover: color-mix(in srgb, var(--mr-land-1) 74%, #26333D);
+  --mr-selected: color-mix(in srgb, #26333D 92%, var(--color-accent));
+  --mr-correct: #4DB57C;
+  --mr-incorrect: #EA7566;
+  --mr-correct-line: #0C4526;
+  --mr-incorrect-line: #6E1710;
+  --mr-label: #1C262E;
+  --mr-ink: #FFFFFF;
+  --mr-sea-label: #143F54;
+}
+
+/* ── Treatments: data-treatment, on the same element ───────────────────── */
+/* Five land colours for each mode and nothing else; neighbours never share one (the
+ * data's own colouring). Greens, reds and strong golds are kept for answers and choice.
+ * The palette tints the land through its surface, never its accent, which would muddy it. */
+
+/* Neutral: one land, countries told apart by line and shading. */
+[data-game="meridian"][data-treatment="neutral"] {
+  --mr-land-0: color-mix(in srgb, #4C5864 90%, var(--color-surface)); --mr-land-1: var(--mr-land-0); --mr-land-2: var(--mr-land-0); --mr-land-3: var(--mr-land-0); --mr-land-4: var(--mr-land-0);
+}
+:root[data-mode="light"] [data-game="meridian"][data-treatment="neutral"] { --mr-land-0: color-mix(in srgb, #FCFAF5 80%, var(--color-surface)); }
+
+/* Tonal, the default: five shades of one stone, from cool to warm. */
+[data-game="meridian"][data-treatment="tonal"] {
+  --mr-land-0: color-mix(in srgb, #3B4753 92%, var(--color-surface));
+  --mr-land-1: color-mix(in srgb, #64717E 92%, var(--color-surface));
+  --mr-land-2: color-mix(in srgb, #4D5964 92%, var(--color-surface));
+  --mr-land-3: color-mix(in srgb, #6B6967 92%, var(--color-surface));
+  --mr-land-4: color-mix(in srgb, #2F3943 92%, var(--color-surface));
+}
+:root[data-mode="light"] [data-game="meridian"][data-treatment="tonal"] {
+  --mr-land-0: color-mix(in srgb, #E8E3D7 92%, var(--color-background));
+  --mr-land-1: #FDFCF9;
+  --mr-land-2: color-mix(in srgb, #D8DEE1 92%, var(--color-background));
+  --mr-land-3: color-mix(in srgb, #F2EEE5 92%, var(--color-background));
+  --mr-land-4: color-mix(in srgb, #CAD0D3 92%, var(--color-background));
+}
+
+/* Political: a colour for each country among its neighbours. */
+[data-game="meridian"][data-treatment="political"] {
+  --mr-land-0: color-mix(in srgb, #786B50 94%, var(--color-surface));
+  --mr-land-1: color-mix(in srgb, #41686C 94%, var(--color-surface));
+  --mr-land-2: color-mix(in srgb, #75545A 94%, var(--color-surface));
+  --mr-land-3: color-mix(in srgb, #506083 94%, var(--color-surface));
+  --mr-land-4: color-mix(in srgb, #62666B 94%, var(--color-surface));
+}
+:root[data-mode="light"] [data-game="meridian"][data-treatment="political"] {
+  --mr-land-0: color-mix(in srgb, #E9D7A9 96%, var(--color-background));
+  --mr-land-1: color-mix(in srgb, #BFDCD0 96%, var(--color-background));
+  --mr-land-2: color-mix(in srgb, #DDBDB9 96%, var(--color-background));
+  --mr-land-3: color-mix(in srgb, #CBC4E2 96%, var(--color-background));
+  --mr-land-4: color-mix(in srgb, #D9D4C9 96%, var(--color-background));
+}
+
+/* ── Workspace ─────────────────────────────────────────────────────────── */
+/* As tall as the window leaves after the header, the page's insets and the heading. */
+.mr-workspace { display: grid; grid-template: "stage hud" auto "stage panel" minmax(0, 1fr) / minmax(0, 17fr) minmax(184px, 3fr); gap: var(--space-3) var(--layout-gutter); height: clamp(420px, calc(100svh - var(--pa-header-h) - 2 * var(--page-inset-block) - 112px), 1100px); }
+.mr-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--mr-ocean); }
+.mr-map { position: absolute; inset: 0; font-family: var(--font-ui); }
+.mr-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.mr-canvas.is-dragging { cursor: grabbing !important; }
+.mr-canvas:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; border-radius: var(--radius-panel); }
+
+/* ── View controls, over the map ───────────────────────────────────────── */
+.mr-tools { position: absolute; right: var(--space-3); bottom: var(--space-3); display: grid; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-raised); }
+.mr-tool { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-text-primary); cursor: pointer; touch-action: manipulation; }
+.mr-tool + .mr-tool { border-top: 1px solid var(--color-border); }
+.mr-tool:hover { background: var(--color-surface-hover); }
+.mr-tool:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; border-radius: var(--radius-md); }
+.mr-tool[aria-disabled="true"] { color: color-mix(in srgb, var(--color-text-secondary) 50%, transparent); cursor: default; }
+.mr-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.mr-notice { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-3); background: var(--mr-ocean); }
+.mr-notice[hidden] { display: none; }
+.mr-notice-text { margin: 0; color: var(--color-text-secondary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
+
+/* ── Cards over the map: start, results ────────────────────────────────── */
+.mr-cover { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-3); overflow-y: auto; background: color-mix(in srgb, var(--mr-ocean) 45%, transparent); }
+.mr-cover[hidden], .mr-card[hidden] { display: none; }
+.mr-card { display: grid; gap: var(--space-4); width: min(100%, 380px); padding: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: var(--shadow-raised); text-align: center; }
+.mr-card:focus { outline: none; }
+.mr-card-title { margin: 0; color: var(--color-text-primary); font-family: var(--type-section-title-family); font-size: var(--type-section-title-size); font-weight: var(--type-section-title-weight); line-height: var(--type-section-title-leading); letter-spacing: var(--type-section-title-tracking); text-transform: var(--type-section-title-transform); }
+.mr-card-text { margin: 0; color: var(--color-text-secondary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
+.mr-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+
+/* ── Target and counts ─────────────────────────────────────────────────── */
+.mr-hud { grid-area: hud; display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.mr-target { display: grid; gap: var(--space-1); align-content: start; }
+/* Room for the longest name, so that nothing moves from one to the next. */
+.mr-name { min-height: 84px; overflow-wrap: anywhere; text-wrap: balance; }
+.mr-name[data-long] { font-size: 17px; }
+/* A word about a press that wasn't an answer, over the map's top edge. */
+.mr-note { position: absolute; top: var(--space-3); left: 50%; z-index: 1; max-width: calc(100% - 2 * var(--space-3)); padding: var(--space-1) var(--space-3); translate: -50% 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); pointer-events: none; }
+.mr-note:empty { display: none; }
+/* The feedback, told by the words above the name; the colour goes with them. */
+.mr-hud[data-tone="correct"] { border-color: var(--color-success); }
+.mr-hud[data-tone="incorrect"] { border-color: var(--color-danger); }
+.mr-hud[data-tone="correct"] .mr-target .game-label { color: var(--color-success); }
+.mr-hud[data-tone="incorrect"] .mr-target .game-label { color: var(--color-danger); }
+.mr-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--color-background); box-shadow: inset 0 0 0 1px var(--color-border); }
+.mr-bar span { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--color-accent); transition: width 0.25s ease; }
+.mr-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.mr-stat { display: grid; gap: 2px; justify-items: center; min-width: 0; padding: var(--space-2) var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+.mr-stat--wide { grid-column: 1 / -1; }
+.mr-stat-name { color: var(--color-text-secondary); white-space: nowrap; font-family: var(--type-caption-family); font-size: var(--type-caption-size); font-weight: var(--type-caption-weight); line-height: var(--type-caption-leading); letter-spacing: var(--type-caption-tracking); text-transform: var(--type-caption-transform); }
+.mr-stat-value { margin: 0; color: var(--color-text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--type-numeric-family); font-size: 20px; font-weight: var(--type-numeric-weight); line-height: 1.2; letter-spacing: var(--type-numeric-tracking); text-transform: var(--type-numeric-transform); }
+
+/* ── Panel ─────────────────────────────────────────────────────────────── */
+.mr-panel { grid-area: panel; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
+.mr-stack .game-segmented { grid-auto-flow: row; }
+.mr-stack .game-segment { min-height: 32px; }
+.mr-restart { flex: none; margin-top: auto; }
+.mr-restart[hidden] { display: none; }
+.mr-restart:disabled { opacity: 0.45; cursor: default; }
+.mr-confirm { gap: var(--space-2); margin-top: auto; }
+
+/* A low window: all of the column still in view beside the map. */
+@media (max-height: 850px) {
+  .mr-hud { gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+  .mr-name { min-height: 60px; font-size: 18px; line-height: 20px; }
+  .mr-name[data-long] { font-size: 15px; }
+  .mr-hud .mr-stats { gap: var(--space-1); }
+  .mr-hud .mr-stat { gap: 0; padding: 2px var(--space-1); }
+  .mr-hud .mr-stat-value { font-size: 16px; }
+  .mr-panel { gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-3); }
+}
+
+@media (prefers-reduced-motion: reduce) { .mr-bar span { transition: none; } }
+
+/* ── Narrow: target and counts, map, then the panel ────────────────────── */
+/* The first two are one box and stay on the screen together, whatever is scrolled. */
+@container game-page (max-width: 860px) {
+  .mr-workspace { grid-template: "hud" auto "stage" auto "panel" auto / minmax(0, 1fr); gap: 0; height: auto; }
+  .mr-hud { position: sticky; top: var(--pa-header-h); z-index: 2; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+  .mr-target { gap: 0; }
+  .mr-name { font-size: 20px; }
+  /* Always one line, so that the map never shifts. */
+  .mr-name, .mr-name[data-long] { min-height: 0; line-height: 24px; white-space: nowrap; }
+  .mr-name[data-long] { font-size: 15px; }
+  .mr-hud .mr-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
+  .mr-hud .mr-stat { padding: 0; border: 0; background: none; }
+  .mr-hud .mr-stat--wide { grid-column: auto; }
+  .mr-hud .mr-stat-name { font-size: 11px; }
+  .mr-hud .mr-stat-value { font-size: 15px; }
+  .mr-bar { height: 4px; }
+  .mr-stage { height: clamp(300px, calc(100svh - var(--pa-header-h) - 268px), 760px); border-top: 0; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+  .mr-panel { gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3); }
+  .mr-stack .game-segmented { grid-auto-flow: column; }
+  .mr-stack .game-segment { min-height: 44px; }
+  .mr-restart, .mr-confirm { margin-top: 0; }
+}
+@container game-page (max-width: 340px) {
+  .mr-name[data-long] { font-size: 13px; }
+  .mr-hud .mr-stat-value { font-size: 13px; }
+  .mr-hud .mr-stat-name { font-size: 10px; }
+}
