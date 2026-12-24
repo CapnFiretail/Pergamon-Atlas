@@ -17,7 +17,7 @@ const V1 = p => require(path.join(ROOT, 'PergamonAtlas.V1/scripts', p));
 const content = V1('cms/content.js'), library = V1('cms/library.js'), editing = V1('cms/library-editing.js'), workspace = V1('cms/workspace.js'), publish = V1('cms/publish.js'), images = V1('cms/images.js'), E = V1('grid/editor.js');
 const games = content.forPage('games');
 const clone = o => structuredClone(o);
-const EXTRA = ['0013_site_sidebar', '0014_page_layout', '0015_studio_documents', '0016_game_library', 'ember_and_tide_route'];
+const EXTRA = ['0013_site_sidebar', '0014_page_layout', '0015_studio_documents', '0016_game_library', 'ember_and_tide_route', '0017_geography_category'];
 const box = { window: { PergamonCMS: { pages: V1('cms/pages.js') } } };
 ['entries', 'games-content'].forEach(f => vm.runInNewContext(readFileSync(path.join(ROOT, `PergamonAtlas.V1/data/${f}.js`), 'utf8'), box));
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -132,7 +132,7 @@ test('editing the library: fields, order, undo, saving; a newer draft is never o
   ok2(await ws.load());
   assert.ok(ws.unstored() && !ws.unsavedCards().length);
   assert.ok(ws.setDocument(editing.firstLibrary(BUILT_IN, [])));
-  assert.equal(library.order(ws.working()).length, 9);
+  assert.equal(library.order(ws.working()).length, 10);
   ws.undo(); assert.equal(library.order(ws.working()).length, 0); ws.redo();
   assert.ok(!ws.setDocument({ schema: 1, components: {} }), 'never a document that isn’t valid');
   ws.setField(key('snake'), 'name', 'Serpent');
@@ -199,7 +199,7 @@ test('a page’s draft and the library’s: saving, publishing, a game that went
   lib.setField(key('pong'), 'availability', 'hidden'); ok2(await lib.save()); ok(await publishIt(e, a, 'library'));
   seen = await see(); got = library.received(seen.library, games.gameRefs(seen.content));
   assert.ok(seen.version === was[0] && seen.library.version !== was[1]);
-  assert.ok(got && !got.games.pong && games.toModel(seen.content, { games: got.games }).instances.grid.cards.length === 8);
+  assert.ok(got && !got.games.pong && games.toModel(seen.content, { games: got.games }).instances.grid.cards.length === 9);
   // A page that doesn't exist can't be a game's.
   ok2(await lib.load());
   lib.addCard(library.LIST, 'newer', { name: 'Newer', category: 'Arcade', destination: '/games/newer/', availability: 'available' });

@@ -170,10 +170,10 @@ test('the Games page is widgets that refer to records and hold nothing of a game
   const changed = JSON.parse(JSON.stringify(games));
   changed.snake.name = 'Serpent'; delete changed.pong;
   const n = api.toModel(doc, { games: changed }).instances.grid.cards;
-  assert.ok(n.some(c => c.title === 'Serpent') && n.length === 8);
+  assert.ok(n.some(c => c.title === 'Serpent') && n.length === 9);
   assert.equal(api.toModel(doc, {}).instances.grid.cards.length, 0);
   doc.components['games.grid.snake'] = { game: 'constructor' };
-  assert.equal(api.toModel(doc, { games }).instances.grid.cards.length, 8, 'only a record’s own id');
+  assert.equal(api.toModel(doc, { games }).instances.grid.cards.length, 9, 'only a record’s own id');
 });
 
 // ── Page Heading and Card Grid (P1) ─────────────────────────────────────────

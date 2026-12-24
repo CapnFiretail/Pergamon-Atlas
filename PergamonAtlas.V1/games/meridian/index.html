@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
   <title>Pergamon Atlas | Meridian</title>
   <script src="/scripts/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,19 +26,19 @@
       <div class="game-page" data-game="meridian" data-treatment="tonal">
         <div data-slot="heading"></div>
 
-        <section class="mr-workspace" aria-label="Locate Country">
+        <section class="mr-workspace" aria-label="Country Quest">
           <div class="mr-hud">
-            <p class="game-label mr-scope"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg>World</p>
+            <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg>World</p>
             <button type="button" class="mr-icon mr-gear" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="mr-settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-            <div class="mr-popover" id="mr-settings" role="group" aria-label="Settings" hidden>
-                <fieldset class="game-section mr-stack">
-                  <legend class="game-label">Appearance</legend>
-                  <div class="game-segmented">
-                    <label class="game-segment"><input type="radio" name="mr-treatment" value="neutral" autocomplete="off">Neutral</label>
-                    <label class="game-segment"><input type="radio" name="mr-treatment" value="tonal" autocomplete="off" checked>Tonal</label>
-                    <label class="game-segment"><input type="radio" name="mr-treatment" value="political" autocomplete="off">Political</label>
-                  </div>
-                </fieldset>
+            <div class="mr-settings" id="mr-settings" inert>
+              <fieldset class="mr-look">
+                <legend class="pa-visually-hidden">Map appearance</legend>
+                <div class="game-segmented">
+                  <label class="game-segment"><input type="radio" name="mr-treatment" value="neutral" autocomplete="off">Neutral</label>
+                  <label class="game-segment"><input type="radio" name="mr-treatment" value="tonal" autocomplete="off" checked>Tonal</label>
+                  <label class="game-segment"><input type="radio" name="mr-treatment" value="political" autocomplete="off">Political</label>
+                </div>
+              </fieldset>
             </div>
             <div class="mr-target">
               <p class="game-label" data-prompt>Find Country</p>
@@ -69,12 +68,15 @@
             <p class="game-note mr-note" role="status" data-note></p>
             <div class="mr-cover" data-card hidden>
               <div class="mr-card" data-face="start">
-                <h2 class="mr-card-title">Locate Country</h2>
+                <h2 class="mr-card-title">Country Quest</h2>
                 <p class="mr-card-text">You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.</p>
                 <button type="button" class="game-button is-primary" data-action="start">Start game</button>
               </div>
               <div class="mr-card" data-face="results" role="group" aria-labelledby="mr-results" tabindex="-1" hidden>
-                <h2 class="mr-card-title" id="mr-results">Round complete</h2>
+                <div>
+                  <p class="game-label">Country Quest</p>
+                  <h2 class="mr-card-title" id="mr-results">Round complete</h2>
+                </div>
                 <p class="mr-card-text" data-result="summary"></p>
                 <dl class="mr-stats">
                   <div class="mr-stat"><dt class="mr-stat-name">Correct</dt><dd class="mr-stat-value" data-result="correct"></dd></div>
@@ -106,7 +108,7 @@
 
           <dialog class="mr-dialog" data-dialog="modes" aria-labelledby="mr-modes">
             <h2 class="mr-card-title" id="mr-modes">Game Modes</h2>
-            <button type="button" class="mr-mode" data-action="mode" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Locate Country</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
+            <button type="button" class="mr-mode" data-action="mode" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
             <button type="button" class="game-button" data-action="close">Close</button>
           </dialog>
           <dialog class="mr-dialog" data-dialog="restart" aria-labelledby="mr-confirm">

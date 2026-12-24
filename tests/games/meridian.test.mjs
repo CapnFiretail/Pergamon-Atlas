@@ -1,6 +1,6 @@
 // Meridian: the map's mathematics (scripts/games/meridian/geo.js) and its data
 // (data/geography/), at every level of detail; the countries asked for (roster.js) and
-// Locate Country's rules (locate.js). No dependencies:
+// Country Quest's rules (locate.js). No dependencies:
 //   node --test tests/games/meridian.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';

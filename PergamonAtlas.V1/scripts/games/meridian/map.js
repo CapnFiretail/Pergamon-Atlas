@@ -59,8 +59,8 @@
   };
   // Lettering: a country's by the room it has, those beside small countries, and the seas'.
   const grow = (reach, min, max, rate, from) => Math.round(2 * Math.min(max, Math.max(min, min + rate * Math.log2(Math.max(1, reach / from))))) / 2;
-  const face = reach => ({ weight: reach > 150 ? 700 : 600, size: grow(reach, 11, 18, 2.1, 80), track: reach > 150 ? 0.03 : 0.01 });
-  const BESIDE = { weight: 600, size: 11, track: 0 }, SEA = { weight: 600, italic: true, track: 0.15 };
+  const face = reach => ({ weight: 500, size: grow(reach, 11, 18, 2.1, 80), track: reach > 150 ? 0.045 : 0.025 });
+  const BESIDE = { weight: 500, size: 11, track: 0.02 }, SEA = { weight: 500, italic: true, track: 0.15 };
   const smooth = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   function createMap(host, o) {
@@ -663,7 +663,7 @@
     // One name, its lines about the origin. The outline takes the colour of what lies under
     // the name, so it only shows where a line would cross the letters.
     function letter(q, i, f, ink, under) {
-      q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = 3; q.strokeStyle = rgb(under, 0.85); q.fillStyle = rgb(ink);
+      q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = 2.5; q.strokeStyle = rgb(under, 0.7); q.fillStyle = rgb(ink);
       i.lines.forEach((t, n) => {
         const y = (n - (i.lines.length - 1) / 2) * f.size * (i.sea ? 1.3 : 1.15);
         if (!i.sea) write(q, t, 0, y, f, i.track, true);
@@ -933,7 +933,9 @@
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-palette', 'data-treatment'] });
     const treated = host.closest('[data-treatment]');
     if (treated) theme.observe(treated, { attributes: true, attributeFilter: ['data-treatment'] });
-    if (document.fonts) document.fonts.ready.then(() => { if (!dead) { widths.clear(); names.clear(); invalidate(); } });
+    // The lettering's weight may be used nowhere else on the page: asked for, or the names
+    // would be kept in the fallback font.
+    if (document.fonts) Promise.all([document.fonts.load(`500 12px ${getComputedStyle(host).fontFamily}`), document.fonts.ready]).catch(() => {}).then(() => { if (!dead) { widths.clear(); names.clear(); invalidate(); } });
 
     // ── For the page ──────────────────────────────────────────────────────
     function view() { const min = G.minScale(size); return { x: cam.x - Math.floor(cam.x), y: cam.y, k: cam.k, zoom: cam.k / min, atMin: cam.k <= min * 1.001, atMax: cam.k >= G.MAX_K * 0.999 }; }

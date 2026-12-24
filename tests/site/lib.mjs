@@ -38,7 +38,7 @@ const plain = v => (v === undefined ? null : v && typeof v === 'object' && !Arra
 // administrators.
 export async function database({ without = [] } = {}) {
   const { createEnv } = await import('../cms/supabase-env.mjs');
-  const env = await createEnv({ extra: ['0013_site_sidebar', '0014_page_layout', '0015_studio_documents', '0016_game_library', 'ember_and_tide_route'].filter(f => !without.includes(f.slice(0, 4))) });
+  const env = await createEnv({ extra: ['0013_site_sidebar', '0014_page_layout', '0015_studio_documents', '0016_game_library', 'ember_and_tide_route', '0017_geography_category'].filter(f => !without.includes(f.slice(0, 4)) && !(f === '0017_geography_category' && without.includes('0016'))) });
   const who = { admin: await env.createUser('a@x.test', { admin: true }), second: await env.createUser('b@x.test', { admin: true }), user: await env.createUser('u@x.test'), guest: env.anon };
   return { env, answer: (role, fn, args) => env.rpc(who[role], fn, ...ARGS[fn].map(n => plain(args[n]))) };
 }

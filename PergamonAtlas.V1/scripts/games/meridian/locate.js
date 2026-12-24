@@ -1,4 +1,4 @@
-// Locate Country's rules (pure: no page, no map, no timers; also runs in Node). One round
+// Country Quest's rules (pure: no page, no map, no timers; also runs in Node). One round
 // asks for every country once, in random order; one answer each. The page is page.js.
 //
 //   const round = PergamonMeridian.locate.createRound(ids, { random, now })

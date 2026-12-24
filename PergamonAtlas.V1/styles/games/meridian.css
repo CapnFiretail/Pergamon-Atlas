@@ -134,22 +134,28 @@
 [data-game="meridian"] { --mr-gold: #D4A83F; }
 :root[data-mode="light"] [data-game="meridian"] { --mr-gold: #AD7C19; }
 .mr-hud, .mr-streaks { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
-.mr-hud { grid-area: hud; position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); }
+.mr-hud { grid-area: hud; position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; --mr-gap: var(--space-3); gap: var(--mr-gap) var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); }
 .mr-hud > * { grid-column: 1 / -1; }
-.mr-scope { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-primary); }
+.mr-scope { grid-area: 1 / 1; align-self: stretch; display: flex; cursor: pointer; user-select: none; -webkit-user-select: none; align-items: center; gap: var(--space-2); color: var(--color-text-primary); }
 .mr-hud svg, .mr-streaks svg, .mr-modes svg, .mr-mode svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mr-scope svg { color: var(--color-accent-text); }
 .mr-icon { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-secondary); cursor: pointer; touch-action: manipulation; }
 .mr-gear { grid-area: 1 / 2; margin-right: calc(-1 * var(--space-2)); }
 .mr-icon:hover, .mr-icon[aria-expanded="true"] { background: var(--color-surface-hover); color: var(--color-text-primary); }
 .mr-icon:focus-visible, .mr-restart:focus-visible, .mr-mode:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-.mr-popover { position: absolute; top: 52px; right: var(--space-2); z-index: 1; width: 240px; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-popover); }
-.mr-popover[hidden] { display: none; }
+/* Folded away under the top bar; opened, it pushes the rest of the card down. Closed,
+ * what follows takes its gap back. */
+.mr-settings { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.2s ease, visibility 0.2s; }
+.mr-settings[inert] { grid-template-rows: 0fr; visibility: hidden; }
+.mr-settings[inert] ~ .mr-target { margin-top: calc(-1 * var(--mr-gap)); }
+.mr-look { min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; }
+.mr-look .game-segmented { grid-auto-flow: row; grid-template-columns: repeat(3, auto); gap: 0; padding: 2px; }
+.mr-look .game-segment { min-height: 32px; padding: 0 2px; font-size: 12px; }
+.mr-look .game-segment:has(input:focus-visible) { outline-offset: -2px; }
 
-.mr-target { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+.mr-target { transition: margin-top 0.2s ease; display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
 /* Room for the longest name, so that nothing moves from one to the next. */
-.mr-name { display: grid; align-content: center; min-height: 72px; overflow-wrap: anywhere; font-size: 22px; line-height: 24px; }
-.mr-name[data-long] { font-size: 17px; }
+.mr-name { display: grid; align-content: center; min-height: 72px; font-size: 22px; line-height: 24px; }
 /* A word about a press that wasn't an answer, over the map's top edge. */
 .mr-note { position: absolute; top: var(--space-3); left: 50%; z-index: 1; max-width: calc(100% - 2 * var(--space-3)); padding: var(--space-1) var(--space-3); translate: -50% 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); pointer-events: none; }
 .mr-note:empty { display: none; }
@@ -204,24 +210,23 @@
 
 /* A low window: the whole column still in view beside the map; lower yet, the modes go. */
 @media (max-height: 850px) {
-  .mr-hud { row-gap: var(--space-2); padding-block: var(--space-2); }
+  .mr-hud { --mr-gap: var(--space-2); padding-block: var(--space-2); }
   .mr-target { gap: 0; padding-block: var(--space-2); }
   .mr-name { min-height: 60px; font-size: 18px; line-height: 20px; }
-  .mr-name[data-long] { font-size: 15px; }
   .mr-meta { margin-top: calc(-1 * var(--space-1)); }
 }
 @media (max-height: 740px) and (min-width: 901px) { .mr-modes { display: none; } }
 
-@media (prefers-reduced-motion: reduce) { .mr-bar span { transition: none; } .mr-streak.is-new svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mr-bar span, .mr-settings, .mr-target { transition: none; } .mr-streak.is-new svg { animation: none; } }
 
 /* ── Narrow: the card, the map, then the rest ──────────────────────────── */
 /* The first two are one box and stay on the screen together, whatever is scrolled. */
 @container game-page (max-width: 860px) {
   .mr-workspace { grid-template: "hud" auto "stage" auto "panel" auto / minmax(0, 1fr); gap: 0; height: auto; }
-  .mr-hud { position: sticky; top: var(--pa-header-h); grid-template-columns: minmax(0, 1fr) 40px 40px; gap: 6px 0; padding: var(--space-1) var(--space-3) var(--space-2); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+  .mr-hud { position: sticky; top: var(--pa-header-h); grid-template-columns: minmax(0, 1fr) 40px 40px; --mr-gap: 6px; column-gap: 0; padding: var(--space-1) var(--space-3) var(--space-2); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
   .mr-scope { grid-area: 1 / 1; }
   .mr-gear { grid-area: 1 / 3; width: 40px; margin: 0; }
-  .mr-popover { top: 44px; }
+  .mr-look .game-segment { min-height: 40px; font-size: 14px; }
   /* Beside the gear, as an icon. */
   .mr-restart { grid-area: 1 / 2; width: 40px; margin: 0; padding: 0; border: 0; }
   .mr-hud .mr-restart svg { width: 18px; height: 18px; }
@@ -229,12 +234,11 @@
   .mr-target { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); padding: 6px var(--space-3); }
   .mr-question { grid-area: 1 / 2; }
   /* Always one line, so that the map never shifts. */
-  .mr-name, .mr-name[data-long] { grid-column: 1 / -1; min-height: 0; line-height: 24px; white-space: nowrap; }
+  .mr-name { grid-column: 1 / -1; min-height: 0; line-height: 24px; white-space: nowrap; }
   .mr-name { font-size: 20px; }
-  .mr-name[data-long] { font-size: 15px; }
   .mr-bar { height: 5px; }
   /* Five figures in one row. */
-  .mr-meta, .mr-hud .mr-stats { grid-area: 4 / 1 / auto / -1; margin: 0; }
+  .mr-meta, .mr-hud .mr-stats { grid-area: 5 / 1 / auto / -1; margin: 0; }
   .mr-meta { width: 40%; }
   .mr-hud .mr-stats { width: 60%; justify-self: end; }
   .mr-meta, .mr-hud .mr-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -251,7 +255,6 @@
 @container game-page (max-width: 340px) {
   .mr-hud { padding-inline: var(--space-2); }
   .mr-target { padding-inline: var(--space-2); }
-  .mr-name[data-long] { font-size: 13px; }
   .mr-hud .mr-stat .mr-stat-value { font-size: 13px; }
   .mr-hud .mr-stat-name { font-size: 10px; }
   .mr-panel { gap: var(--space-2); }

@@ -1,4 +1,4 @@
-// Meridian in a browser: the map by itself (input, choosing, labels), Locate Country,
+// Meridian in a browser: the map by itself (input, choosing, labels), Country Quest,
 // layout and themes.
 // Needs the local development server and an installed Playwright (lib.mjs).
 //
@@ -216,7 +216,7 @@ if (wants('touch')) {
   ok(!p.errs.length, 'no errors ' + p.errs[0]); await p.context().close();
 }
 
-// ── Locate Country ────────────────────────────────────────────────────────
+// ── Country Quest ────────────────────────────────────────────────────────
 const anchors = new Map(JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/countries.json', import.meta.url), 'utf8')).countries.map(c => [c.id, G.unproject(c.anchors[0][0], c.anchors[0][1])]));
 const begin = async p => { await p.locator('[data-face="start"] [data-action="start"]').click(); await still(p); };
 const game = p => p.evaluate(() => { const r = PergamonMeridian.game.round; return { target: r.target, phase: r.phase, number: r.number, done: r.results.size, correct: r.correct, incorrect: r.incorrect }; });
@@ -280,7 +280,7 @@ if (wants('play')) {
   ok(await p.evaluate(() => m.stats().raised.length) === 0 && await p.evaluate(() => m.stats().frames) === f, 'answers become part of the map, which rests');
   await p.evaluate(() => { document.documentElement.dataset.mode = 'light'; }); await still(p);
   ok(await p.evaluate(([a, b]) => m.state(a) === 'correct' && m.state(b) === 'incorrect', [first, second]), 'and outlast a change of theme');
-  await p.click('[data-action="settings"]'); await p.locator('label:has(input[value="political"])').click(); await still(p); await p.keyboard.press('Escape'); ok((await game(p)).done === 2, 'or of appearance');
+  await p.click('[data-action="settings"]'); await p.locator('label:has(input[value="political"])').click(); await still(p); await p.click('[data-action="settings"]'); ok((await game(p)).done === 2, 'or of appearance');
 
   // The keyboard; a key held down.
   g = await game(p); await go(p, g.target); await p.focus('.mr-canvas'); await p.keyboard.down('Enter');
@@ -313,18 +313,23 @@ if (wants('side')) {
   await right(); await asking(p); await right(); ok(await shown() === '3,3' && await lit(), 'and gold again at 3'); await asking(p); await p.waitForTimeout(350);
   const bar = await p.evaluate(() => { const b = document.querySelector('.mr-bar'), w = n => b.querySelector(`[data-part="${n}"]`).getBoundingClientRect().width / b.clientWidth * 197; return [w('correct'), w('incorrect'), w('left'), b.getAttribute('aria-valuetext')]; });
   ok(close(bar[0], 5, 0.2) && close(bar[1], 1, 0.2) && close(bar[2], 191, 0.3), 'the bar: 5 green, 1 red, 191 to go; ' + bar[3]);
-  // Settings.
+  // Settings, folded into the card.
   const state = () => p.evaluate(() => { const r = PergamonMeridian.game.round; return JSON.stringify([r.target, r.number, [...r.results], r.streak, r.longest]); }), was = await state();
-  ok(!await p.isVisible('#mr-settings') && await p.evaluate(() => document.querySelector('.mr-panel input') === null), 'appearance is out of the sidebar');
-  await p.click('[data-action="settings"]'); ok(await p.isVisible('#mr-settings') && await p.evaluate(() => document.activeElement.value) === 'tonal', 'the gear opens the settings, at Tonal');
-  await p.keyboard.press('ArrowRight'); ok(await p.evaluate(() => document.querySelector('[data-game]').dataset.treatment) === 'political', 'chosen by keyboard'); await p.locator('label:has(input[value="tonal"])').click();
-  await p.evaluate(() => m.resetView()); await still(p); const land = await point(p, -52, -10);
-  await p.mouse.click(...land); ok(!await p.isVisible('#mr-settings') && await state() === was, 'a press on the map closes them, and answers nothing');
-  await p.click('[data-action="settings"]'); await p.keyboard.press('Escape'); ok(!await p.isVisible('#mr-settings') && await p.evaluate(() => document.activeElement.dataset.action) === 'settings', 'so does Escape');
+  const tops = () => p.evaluate(() => ['.mr-target', '.mr-streaks', '.mr-stage'].map(s => document.querySelector(s).getBoundingClientRect().top)), t0 = await tops(), settle = () => p.waitForTimeout(280);
+  ok(!await p.isVisible('.mr-look input') || await p.evaluate(() => document.querySelector('#mr-settings').inert), 'folded away to begin with');
+  ok(await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return Math.abs(b('.mr-target').top - b('.mr-gear').bottom - (b('.mr-bar').top - b('.mr-target').bottom)) < 1; }), 'and leaves no gap');
+  await p.click('[data-action="settings"]'); await p.waitForTimeout(70); const t1 = await tops(); await settle(); const t2 = await tops();
+  ok(t1[0] > t0[0] && t1[0] < t2[0] && t2[0] - t0[0] > 36 && close(t2[1] - t0[1], t2[0] - t0[0], 0.6) && t2[2] === t0[2], `the gear unfolds it, moving, and what follows goes down ${Math.round(t2[0] - t0[0])}px; the map stays`);
+  ok(await p.evaluate(() => { const s = document.querySelector('.mr-look').getBoundingClientRect(), h = document.querySelector('.mr-scope').getBoundingClientRect(), g = document.querySelector('.mr-target').getBoundingClientRect(), c = document.querySelector('.mr-hud').getBoundingClientRect(); return s.top >= h.bottom && s.bottom <= g.top && s.left >= c.left && s.right <= c.right && document.querySelector('.mr-look input:checked').value === 'tonal' && [...document.querySelectorAll('.mr-look label')].every(l => l.scrollWidth <= l.clientWidth); }), 'under the top bar, inside the card, at Tonal');
+  await p.locator('label:has(input[value="tonal"])').click(); await p.keyboard.press('ArrowRight'); ok(await p.evaluate(() => document.querySelector('[data-game]').dataset.treatment) === 'political', 'chosen by keyboard'); await p.locator('label:has(input[value="tonal"])').click();
+  await p.click('.mr-scope'); await settle(); ok((await tops()).join() === t0.join() && await p.evaluate(() => document.querySelector('[data-action="settings"]').getAttribute('aria-expanded')) === 'false', 'the top bar folds it again, all back in place');
+  await p.click('.mr-scope'); await settle(); ok((await tops()).join() === t2.join(), 'and unfolds it');
+  await p.focus('.mr-look input:checked'); await p.keyboard.press('Escape'); await settle(); ok((await tops()).join() === t0.join() && await p.evaluate(() => document.activeElement.dataset.action) === 'settings', 'so does Escape');
+  ok(await state() === was, 'the round is as it was');
   // Modes.
   for (const [how, close] of [['Close', () => p.click('[data-dialog="modes"] [data-action="close"]')], ['choosing the mode', () => p.click('[data-action="mode"]')], ['Escape', () => p.keyboard.press('Escape')], ['a press beside it', () => p.mouse.click(300, 700)]]) {
     await p.click('[data-action="modes"]'); const on = await p.isVisible('[data-dialog="modes"]') && await p.locator('[data-dialog="modes"] .mr-mode').count() === 1; await close(); await p.waitForTimeout(80);
-    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: Locate Country only; ${how} puts it away, and the round is as it was`);
+    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: Country Quest only; ${how} puts it away, and the round is as it was`);
   }
   await right(); ok((await game(p)).done === 7, 'and goes on'); await p.context().close();
   const q = await open({ game: true, motion: 'reduce' }); await begin(q); await press(q, (await game(q)).target);
@@ -362,6 +367,7 @@ if (wants('round')) {
   ok(g.phase === 'done' && g.correct === right, `round complete: ${right} right`);
   ok(await p.evaluate(w => w.every(([id, s]) => m.state(id) === s), [...want]) && await p.evaluate(() => ['GL', 'EH', 'PR'].every(i => m.state(i) === null)), 'every result still on the map, and none on the territories');
   const shown = {}; for (const k of ['summary', 'correct', 'incorrect', 'accuracy', 'time']) shown[k] = await text(p, `[data-result="${k}"]`);
+  ok(/^\s*Country Quest\s+Round complete/.test(await text(p, '[data-face="results"]')), 'the results name the mode');
   ok(await p.isVisible('[data-face="results"]') && shown.correct === String(right) && shown.incorrect === String(197 - right) && shown.accuracy === Math.floor(right / 197 * 100) + '%', 'the results: ' + JSON.stringify(shown));
   await p.waitForTimeout(1200); ok(await text(p, '[data-stat="time"]') === shown.time, 'the clock has stopped');
   await p.click('[data-action="look"]'); await p.mouse.click(...await point(p, 80, 22)); ok(!await p.isVisible('[data-card]') && (await game(p)).done === 197, 'View map: to look at, not to answer');
@@ -391,16 +397,20 @@ if (wants('taps')) {
   const h = await game(p); await go(p, h.target); await send('touchStart', ...[await spot(p, h.target)]); await send('touchEnd');
   const w = await other(p); await p.waitForTimeout(500); await send('touchStart', [cx, cy]); await asking(p); await send('touchEnd');
   ok((await game(p)).done === 2, 'a press begun before the next was named isn’t its answer ' + w);
+  // Unfolded settings push the map down: a tap still finds what is under it.
+  await asking(p); await p.locator('[data-action="settings"]').tap(); await p.waitForTimeout(300); p.rect = await p.locator('.mr-canvas').boundingBox();
+  const u = await game(p); await go(p, u.target); await send('touchStart', ...[await spot(p, u.target)]); await send('touchEnd');
+  ok((await game(p)).correct === u.correct + 1, 'with the settings unfolded, taps land where they should'); await p.locator('[data-action="settings"]').tap(); await p.waitForTimeout(300);
   await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const r = document.querySelector('.mr-hud').getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight / 2; }), 'scrolled, the target and counts stay on the screen');
   ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
 }
 
 if (wants('look')) {
-  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640]]) {
-    const p = await open({ size: [w, h], motion: 'reduce' });
+  for (const [w, h, unfolded] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640], [1440, 900, true], [1024, 768, true]]) {
+    const p = await open({ size: [w, h], motion: 'reduce' }); if (unfolded) await p.click('[data-action="settings"]');
     const r = await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(), s = b('.mr-stage'), q = b('.mr-panel'), c = document.querySelector('.mr-canvas'); const u = b('.mr-hud'); const n = document.querySelector('.mr-panel'); [['time', '1:02:09'], ['complete', '100%'], ['correct', '100'], ['accuracy', '100%'], ['streak', '197'], ['longest', '197']].forEach(([k, v]) => { document.querySelector(`[data-stat="${k}"]`).textContent = v; }); return { whole: [...n.children, ...document.querySelectorAll('.mr-hud > *')].every(e => { const q = e.getBoundingClientRect(); return !q.width || q.bottom <= (innerWidth >= 1024 ? innerHeight : 1e9); }), far: n.getBoundingClientRect().bottom + scrollY, stats: [...document.querySelectorAll('.mr-hud .mr-stat, .mr-streak')].every(e => e.scrollWidth <= e.clientWidth + 1), hud: u.top >= 0 && u.bottom <= innerHeight && (u.bottom <= s.top + 1 || u.left >= s.right), over: document.documentElement.scrollWidth > innerWidth, share: s.width / (s.width + q.width), beside: q.left >= s.right, height: s.height, bottom: s.bottom, crisp: c.width === Math.round(c.clientWidth * devicePixelRatio), spill: [...document.querySelectorAll('.mr-panel *, .mr-hud *')].some(n => n.getBoundingClientRect().right > q.right + 1) }; });
-    ok(!r.over && !r.spill && r.whole && r.stats && r.far <= h + 90 && r.crisp && r.bottom <= h && r.hud && (w >= 1024 ? r.beside && r.share > 0.76 && r.share < 0.87 : !r.beside && r.height > h * 0.42), `${w}×${h}: ${r.beside ? `beside, map ${Math.round(r.share * 100)}%` : `below, map ${Math.round(r.height)}px tall`}, in view, nothing spills`);
+    ok(!r.over && !r.spill && r.whole && r.stats && r.far <= h + 90 && r.crisp && r.bottom <= h && r.hud && (w >= 1024 ? r.beside && r.share > 0.76 && r.share < 0.87 : !r.beside && r.height > h * 0.42), `${w}×${h}: ${r.beside ? `beside, map ${Math.round(r.share * 100)}%` : `below, map ${Math.round(r.height)}px tall`}, in view, nothing spills${unfolded ? ', settings unfolded' : ''}`);
     await p.context().close();
   }
   // Every treatment, palette and mode: states told apart from every land and each other
@@ -414,7 +424,7 @@ if (wants('look')) {
   // Every name on one line on phones, and none cut off anywhere.
   for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [320, 640]]) {
     const p = await open({ size: [w, h], motion: 'reduce' });
-    const cut = await p.evaluate(() => { const e = document.querySelector('[data-target]'), top = () => document.querySelector('.mr-stage').getBoundingClientRect().top + document.querySelector('.mr-bar').getBoundingClientRect().top, t = top(); return PergamonMeridian.roster.world.map(id => m.country(id).name).filter(n => { e.textContent = n; e.toggleAttribute('data-long', n.length > 22); return e.scrollWidth > e.clientWidth + 1 || top() !== t; }); });
+    const cut = await p.evaluate(() => { const e = document.querySelector('[data-target]'), top = () => document.querySelector('.mr-stage').getBoundingClientRect().top + document.querySelector('.mr-bar').getBoundingClientRect().top, t = top(); return PergamonMeridian.roster.world.map(id => m.country(id).name).filter(n => { PergamonMeridian.game.headline('Find Country', n); return e.scrollWidth > e.clientWidth + 1 || top() !== t; }); });
     ok(!cut.length, `${w}×${h}: all 197 names fit, and nothing moves for them ` + cut.slice(0, 5).join(', '));
     await p.context().close();
   }
@@ -423,7 +433,7 @@ if (wants('look')) {
   const lands = {};
   for (const treatment of ['neutral', 'tonal', 'political']) {
     const before = await p.evaluate(() => m.stats().frames);
-    await p.evaluate(() => { document.querySelector('#mr-settings').hidden = false; }); await p.locator(`label:has(input[value="${treatment}"])`).click(); await p.waitForTimeout(80); await still(p);
+    await p.evaluate(() => { document.querySelector('#mr-settings').inert = false; }); await p.locator(`label:has(input[value="${treatment}"])`).click(); await p.waitForTimeout(80); await still(p);
     ok(treatment === 'neutral' || await p.evaluate(n => m.stats().frames > n, before), `${treatment}: drawn when chosen`);
     const worst = { label: 99, sea: 99, states: 99, pairs: 99 }; let where = '';
     for (const palette of ['obsidian', 'sapphire', 'emerald', 'copper']) for (const mode of ['dark', 'light']) {

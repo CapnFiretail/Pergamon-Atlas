@@ -3,7 +3,7 @@
 //
 //   node tests/site/games.mjs [folder for pictures]
 //
-// The nine games with their destinations, artwork and availability, the stored
+// The ten games with their destinations, artwork and availability, the stored
 // visibility overrides, the shared header, sidebar and footer, every width, palette
 // and mode, the floating sidebar's height, keyboard, and that nothing of the old page
 // or of the editor is loaded. (Published content and editing: library.mjs; ads: ads.mjs.)
@@ -12,7 +12,7 @@ import { chromium, context, open, SITE } from './lib.mjs';
 let bad = 0;
 const shots = process.argv[2];
 const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
-const GAMES = [['tic-tac-toe', 'Tic-Tac-Toe', 'Classic'], ['connect-four', 'Connect Four', 'Strategy'], ['chess-forge', 'Chess Forge', 'Strategy'], ['battleship', 'Battleship', 'Strategy'], ['blackjack', 'Blackjack', 'Card'], ['snake', 'Snake', 'Arcade'], ['breakout', 'Breakout', 'Arcade'], ['pong', 'Pong', 'Arcade'], ['ember-and-tide', 'Ember & Tide', 'Arcade']];
+const GAMES = [['tic-tac-toe', 'Tic-Tac-Toe', 'Classic'], ['connect-four', 'Connect Four', 'Strategy'], ['chess-forge', 'Chess Forge', 'Strategy'], ['battleship', 'Battleship', 'Strategy'], ['blackjack', 'Blackjack', 'Card'], ['snake', 'Snake', 'Arcade'], ['breakout', 'Breakout', 'Arcade'], ['pong', 'Pong', 'Arcade'], ['ember-and-tide', 'Ember & Tide', 'Arcade'], ['meridian', 'Meridian', 'Geography']];
 const nav = { sections: [{ items: [{ id: 'games', label: 'All the games', icon: 'games', href: '/games/', visible: true }] }] };
 const links16 = { sections: [0, 1].map(s => ({ items: Array.from({ length: 8 }, (_, i) => ({ id: `l${s}-${i}`, label: `Link ${s}-${i}`, icon: 'home', href: '/settings/', visible: true })) })) };
 const homeWith = sidebar => ({ page: 'home', version: 3, schema: 1, media: {}, content: { schema: 1, components: { 'site.sidebar': sidebar } } });
@@ -44,7 +44,7 @@ const ALL = GAMES.map(g => g[0]);
 let c = await ctx({ size: [1440, 1000], storage: { paSidebarCollapsed: '0' }, sidebar: nav }), p = await open(c, '/games/', 'guest', 1500);
 await p.evaluate(() => document.querySelectorAll('.card-grid img').forEach(i => { i.loading = 'eager'; })); await p.waitForTimeout(600);
 let s = await see(p);
-ok(got(s) === want(ALL), 'the nine games, in their order, with their destinations and categories');
+ok(got(s) === want(ALL), 'the ten games, in their order, with their destinations and categories');
 ok(s.cards.every(x => x[3] === 640), 'each with its artwork');
 ok(s.count === String(ALL.length) && s.h1.join() === 'Games', 'the heading is the h1 and counts them');
 ok(s.inline && s.nav.length === 1 && s.nav[0][0] === 'All the games' && /active/.test(s.nav[0][1]), 'the inline sidebar, with the published Site Navigation, marking this page');

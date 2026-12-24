@@ -1,4 +1,4 @@
-// Meridian's page (games/meridian/): Locate Country. A country is named; the player finds
+// Meridian's page (games/meridian/): Country Quest. A country is named; the player finds
 // it on the map and clicks or taps it, which answers at once. This file joins the rules
 // (locate.js), the countries asked for (roster.js) and the map (map.js), and keeps the
 // target, the counts and the clock on the page. The map knows nothing of the game.
@@ -15,7 +15,7 @@
 //   clock     from Start to the last answer; it doesn't run while the page is hidden.
 //   streaks   right answers in a row, and the most in the round.
 //   restart   asks first once something has been answered.
-//   settings  the map's appearance; modes: the one there is. Neither touches the round.
+//   settings  the map's appearance, folded into the card; modes: the one there is. Neither touches the round.
 //   end       the results, on a card that can be put away to look at the map, fully named.
 //
 // Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
@@ -63,12 +63,18 @@
   function headline(label, name, tone) {
     prompt.textContent = label;
     targetEl.textContent = name;
-    targetEl.toggleAttribute('data-long', name.length > 22);
+    fit();
     hud.dataset.tone = tone || '';
   }
+  // As large as the style sheet says, or as the longest word and the room for it allow.
+  function fit() {
+    targetEl.style.fontSize = '';
+    const s = getComputedStyle(targetEl), room = Math.max(parseFloat(s.minHeight) || 0, parseFloat(s.lineHeight)) + 1;
+    for (let px = parseFloat(s.fontSize); px > 11 && (targetEl.scrollWidth > targetEl.clientWidth || targetEl.offsetHeight > room);) targetEl.style.fontSize = --px + 'px';
+  }
   const tell = text => { note.textContent = text; };
-  function closeAll() { root.querySelectorAll('dialog[open]').forEach(d => d.close()); openSettings(false); }
-  function openSettings(on) { settings.hidden = !on; button('settings').setAttribute('aria-expanded', String(on)); }
+  function closeDialogs() { root.querySelectorAll('dialog[open]').forEach(d => d.close()); }
+  function openSettings(on) { settings.inert = !on; button('settings').setAttribute('aria-expanded', String(on)); }
   // A new longest streak: once more from the start if one is still running.
   function celebrate() { longest.classList.remove('is-new'); void longest.offsetWidth; longest.classList.add('is-new'); }
   function showCard(which) {
@@ -90,7 +96,7 @@
     map.setChoosable(M.roster.world);
     map.resetView();
     showCard(null);
-    closeAll();
+    closeDialogs();
     longest.classList.remove('is-new');
     button('restart').disabled = false;
     ticking = setInterval(time, 250);
@@ -144,7 +150,7 @@
   }
   function finish() {
     quiet();
-    closeAll();
+    closeDialogs();
     count();
     map.setChoosable(null);
     map.setLabels(true);
@@ -197,14 +203,11 @@
       button('retry').hidden = false;
     });
   }
-  M.game = { get round() { return round; }, pace: PACE };  // likewise
+  M.game = { get round() { return round; }, pace: PACE, headline };  // likewise
 
   const ready = fn => () => { if (map && notice.hidden) fn(); };
   // When the press that answers began, before the map hears of it. A key held down is one press.
-  ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => {
-    if (!settings.hidden) { openSettings(false); pressed = 0; return; }       // it only closes the settings
-    if (!e.repeat) pressed = clock();
-  }, true));
+  ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => { if (!e.repeat) pressed = clock(); }, true));
   button('in').addEventListener('click', ready(() => map.zoomBy(2)));
   button('out').addEventListener('click', ready(() => map.zoomBy(0.5)));
   button('home').addEventListener('click', ready(() => map.resetView()));
@@ -214,16 +217,18 @@
   button('restart').addEventListener('click', ready(() => {
     if (!round) return;
     if (round.phase === 'done' || !round.results.size) { start(); return; }
-    openSettings(false); dialog('restart').showModal();
+    dialog('restart').showModal();
   }));
-  button('modes').addEventListener('click', () => { openSettings(false); dialog('modes').showModal(); });
+  button('modes').addEventListener('click', () => dialog('modes').showModal());
   // The mode chosen is the one being played: nothing changes.
   root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"], [data-action="mode"]')) d.close(); }));
-  button('settings').addEventListener('click', () => { openSettings(settings.hidden); if (!settings.hidden) settings.querySelector('input:checked').focus({ preventScroll: true }); });
-  document.addEventListener('pointerdown', e => { if (!settings.hidden && !settings.contains(e.target) && !button('settings').contains(e.target)) openSettings(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.hidden) { openSettings(false); button('settings').focus({ preventScroll: true }); } });
+  // The card's top bar, for the mouse; the gear for the keyboard too.
+  [button('settings'), $('[data-toggle]')].forEach(b => b.addEventListener('click', () => openSettings(settings.inert)));
+  settings.addEventListener('keydown', e => { if (e.key === 'Escape') { button('settings').focus({ preventScroll: true }); openSettings(false); } });
   // The style sheet's treatments; the map sees the attribute change. Not remembered.
   root.querySelectorAll('input[name="mr-treatment"]').forEach(i => i.addEventListener('change', () => { root.dataset.treatment = $('input[name="mr-treatment"]:checked').value; }));
   document.addEventListener('visibilitychange', () => { if (round) round[document.hidden ? 'pause' : 'resume'](clock()); });
+  window.addEventListener('resize', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
   begin();
 })();
