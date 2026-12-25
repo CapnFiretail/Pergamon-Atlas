@@ -194,6 +194,7 @@
     map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')], first: M.roster.world, lettering: style });
     M.map = map;                           // for the tests and the console
     map.setLabels('seas');                 // from the first: no name shows while the fonts are fetched
+    map.setMarked(M.roster.world);         // no dot for what can't be an answer
     map.on('select', e => answer(e.country && e.country.id));
     map.on('hover', hovered);
     map.on('view', view);

@@ -2,7 +2,7 @@
 // layout and themes.
 // Needs the local development server and an installed Playwright (lib.mjs).
 //
-//   node tests/site/meridian.mjs [part …]     desktop, named, touch, play, side, round, taps, look (all by default)
+//   node tests/site/meridian.mjs [part …]     desktop, fly, named, touch, play, side, round, taps, look (all by default)
 //
 // Touch is Chromium's emulation of real touch events: not a physical device.
 import { createRequire } from 'node:module';
@@ -112,6 +112,12 @@ if (wants('desktop')) {
   for (const [id, lon, lat] of [['VA', 12.4534, 41.9029], ['SM', 12.46, 43.94], ['MC', 7.42, 43.735], ['LS', 28.2, -29.5], ['LI', 9.55, 47.15], ['SG', 103.82, 1.36], ['TV', 179.2, -8.5], ['KN', -62.75, 17.33], ['FJ', 178, -17.8]]) {
     await go(p, id); await p.mouse.click(...await point(p, lon, lat)); ok((await picks(p))[0] === id, `${id}: chosen close up`);
   }
+  // No dot for what a game doesn't ask for; its land is there, and chosen, as before.
+  await p.evaluate(() => m.resetView()); await still(p);
+  const marks = () => p.evaluate(() => m.stats().dots.map(d => d.id)), few = await marks(), world = await p.evaluate(() => PergamonMeridian.roster.world), other = i => !world.includes(i);
+  await p.evaluate(() => m.setMarked(null)); await still(p); const all = await marks(); await p.evaluate(() => m.setMarked(PergamonMeridian.roster.world)); await still(p);
+  ok(few.length > 20 && !few.some(other) && all.some(other) && few.length >= all.filter(i => !other(i)).length, `dots only for the countries of the game: ${few.length}, of ${all.length}`);
+  for (const [id, lon, lat] of [['BM', -64.75, 32.3], ['SH', -5.7, -15.96]]) { await p.mouse.click(...await point(p, lon, lat)); ok((await picks(p))[0] === id && !(await marks()).includes(id), `${id}: without a dot, still chosen by its land`); }
   await go(p, 'VA'); await p.waitForFunction(() => m.stats().level === 'detail'); await p.mouse.click(...await point(p, 12.56, 41.9)); ok((await picks(p))[0] === 'IT', 'Rome beside the Vatican is Italy');
 
   // Labels.
@@ -132,11 +138,11 @@ if (wants('desktop')) {
     hidden.push(...await hides()); clash = clash || await overlap();
   }
   // Leader lines: from the country itself, through no name and across no other line; and few.
-  const lines = [], wrong = [];
+  const lines = [], wrong = [], sizes = new Set();
   for (const [id, by] of [['CZ', 0.18], ['XK', 0.22], ['DO', 0.16], ['MY', 0.4], ['QA', 0.12]]) {
     await go(p, id); await p.evaluate(f => m.zoomBy(f), by); await still(p);
     const [v, s, c] = await p.evaluate(() => [m.view(), m.stats(), [document.querySelector('.mr-canvas').clientWidth, document.querySelector('.mr-canvas').clientHeight]]), led = s.labels.filter(l => l.line);
-    lines.push(led.length);
+    lines.push(led.length); s.labels.filter(l => l.id[0] !== '~').forEach(l => sizes.add(l.size));
     led.forEach(l => {
       const [x, y] = l.line, dot = s.dots.find(d => d.id === l.id);
       if (dot ? Math.hypot(dot.x - x, dot.y - y) > 6 : G.pick(detail, v.x + (x - c[0] / 2) / v.k, v.y + (y - c[1] / 2) / v.k, { reach: 3 / v.k }) !== l.id) wrong.push(`${l.id} starts elsewhere`);
@@ -145,6 +151,9 @@ if (wants('desktop')) {
     });
   }
   ok(!wrong.length && lines[0] > 0 && lines.every(n => n <= 11), `leader lines start at their countries and cross nothing: ${lines.join(', ')} in 5 regions ${wrong.join('; ')}`);
+  await p.evaluate(() => { m.setState('RU', 'correct'); m.setLabel('RU', true); m.setState('LI', 'incorrect'); m.setLabel('LI', true); }); await go(p, 'LI'); await p.evaluate(() => m.zoomBy(0.02)); await still(p);
+  const big = await p.evaluate(() => m.stats().labels.filter(l => ['RU', 'LI'].includes(l.id)).map(l => l.size)); await p.evaluate(() => { m.clearStates(); m.setLabel('RU', null); m.setLabel('LI', null); });
+  ok(sizes.size === 1 && big.length === 2 && big[0] === big[1] && big[0] > [...sizes][0], `every country’s name the same size (${[...sizes]}), new answers larger (${big})`);
   ok(!astray.length, 'names stand on their own land or sea, in 8 regions ' + astray.slice(0, 6).join(', '));
   ok(!clash, 'no two labels touch, in 21 views');
   // Answers are told by colour alone: the land where a symbol would be is one flat colour,
@@ -184,7 +193,7 @@ if (wants('desktop')) {
   // Answered on a far part of the country: named there. Hawaii, then the Galápagos.
   for (const [id, lon, lat] of [['US', -155.5, 19.6], ['EC', -91.1, -0.75]]) {
   await p.evaluate(() => m.reset()); await still(p);
-  for (let i = 0; i < 24; i++) { { const [x, y] = await point(p, lon, lat); await p.mouse.move(x, y); await p.mouse.wheel(0, -240); } await p.waitForTimeout(30); } await still(p);
+  for (let i = 0; i < 24; i++) { { const [x, y] = await point(p, lon, lat); await p.mouse.move(Math.max(x, Math.ceil(p.rect.x) + 3), y); await p.mouse.wheel(0, -240); } await p.waitForTimeout(30); } await still(p);
   { const [x, y] = await point(p, lon, lat); await picks(p); await p.mouse.click(x, y); ok((await picks(p))[0] === id, `${id}: chosen on a far island`); }
   await p.evaluate(i => { m.setState(i, 'correct'); m.setLabel(i, true); }, id); await still(p);
   ok(await p.evaluate(i => m.stats().labels.some(l => l.id === i), id), 'and named, the mainland far out of view');
@@ -233,6 +242,25 @@ if (wants('desktop')) {
 }
 
 // A name just asked for is always there, on every screen, with the whole world in view.
+if (wants('fly')) {
+  const p = await open();
+  // Asked for while the map flies: as if it had arrived. The same at any moment of the flight.
+  const there = async (first, wait, then) => { await go(p, 'NZ'); await p.evaluate(first); await p.waitForTimeout(wait); await then(); await still(p); return view(p); };
+  const wheel = async () => { await p.mouse.move(760, 420); for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(25); } };
+  const same = (a, b) => close(a.k / b.k, 1, 0.002) && Math.hypot(a.x - b.x, a.y - b.y) * b.k < 60;       // px: the edge stops a slow zoom a little sooner or later
+  for (const [name, then] of [['the wheel', wheel], ['+', () => p.click('[data-action="in"]')], ['an arrow key', async () => { await p.focus('.mr-canvas'); await p.keyboard.press('+'); await p.keyboard.press('ArrowRight'); }], ['the globe again', () => p.click('[data-action="home"]')], ['a click', () => p.mouse.click(700, 500)]]) {
+    const home = () => m.resetView(), want = await there(home, 2000, then), off = [];
+    for (const wait of [0, 60, 200, 450, 800]) { const got = await there(home, wait, then); if (!same(got, want)) off.push(`${wait}ms: ×${got.zoom.toFixed(1)}, not ×${want.zoom.toFixed(1)}, ${Math.round(Math.hypot(got.x - want.x, got.y - want.y) * want.k)}px off`); }
+    ok(!off.length, `${name} on the way back to the world: as after it ` + off.join('; '));
+  }
+  { await go(p, 'NZ'); await p.evaluate(() => m.resetView()); await p.waitForTimeout(150); await p.mouse.move(700, 500); await p.mouse.down(); await p.mouse.move(760, 520, { steps: 5 }); await p.waitForTimeout(100); const a = await view(p); await p.waitForTimeout(400); const b = await view(p); await p.mouse.up(); await still(p);
+    ok(a.x === b.x && a.k === b.k && !(await view(p)).atMin, 'a drag takes the map over'); }
+  { await go(p, 'NZ'); await p.evaluate(() => m.resetView()); await p.waitForTimeout(150); await p.mouse.move(700, 500); await p.mouse.down(); await p.evaluate(() => m.flyTo('BR')); await still(p); const a = await view(p); await p.mouse.up(); await still(p); const b = await view(p);
+    ok(a.x === b.x && a.k === b.k, 'and a flight that another has replaced doesn’t go on'); }
+  await go(p, 'NZ'); await p.evaluate(() => { picks.length = 0; m.resetView(); }); await p.waitForTimeout(150); await p.mouse.click(700, 500); await still(p);
+  ok(!(await p.evaluate(() => picks)).length && !p.errs.length, 'and a click on the way chooses nothing ' + p.errs.slice(0, 1)); await p.context().close();
+}
+
 if (wants('named')) for (const [name, size, touch] of [['desktop', [1440, 900], false], ['phone', [390, 844], true], ['small phone', [320, 568], true]]) for (const style of ['classic', 'modern']) {
   const p = await open({ size, touch, motion: 'reduce' }); await p.evaluate(s => m.setLettering(s), style);
   const lost = await p.evaluate(async () => {
