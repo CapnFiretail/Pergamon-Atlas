@@ -28,7 +28,7 @@
 
         <section class="mr-workspace" aria-label="Country Quest">
           <div class="mr-hud">
-            <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg>World</p>
+            <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span data-word="scope">World</span></p>
             <button type="button" class="mr-icon mr-gear" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="mr-settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
             <div class="mr-settings" id="mr-settings" inert>
               <div class="mr-choices">
@@ -77,13 +77,13 @@
             <p class="game-note mr-note" role="status" data-note></p>
             <div class="mr-cover" data-card hidden>
               <div class="mr-card" data-face="start">
-                <h2 class="mr-card-title">Country Quest</h2>
-                <p class="mr-card-text">You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.</p>
+                <h2 class="mr-card-title" data-word="name">Country Quest</h2>
+                <p class="mr-card-text" data-word="intro">You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.</p>
                 <button type="button" class="game-button is-primary" data-action="start">Start game</button>
               </div>
               <div class="mr-card" data-face="results" role="group" aria-labelledby="mr-results" tabindex="-1" hidden>
                 <div>
-                  <p class="game-label">Country Quest</p>
+                  <p class="game-label" data-word="name">Country Quest</p>
                   <h2 class="mr-card-title" id="mr-results">Round complete</h2>
                 </div>
                 <p class="mr-card-text" data-result="summary"></p>
@@ -117,8 +117,17 @@
 
           <dialog class="mr-dialog" data-dialog="modes" aria-labelledby="mr-modes">
             <h2 class="mr-card-title" id="mr-modes">Game Modes</h2>
-            <button type="button" class="mr-mode" data-action="mode" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
+            <button type="button" class="mr-mode" data-mode="countries" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
+            <button type="button" class="mr-mode" data-mode="states" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5h12l1.5 1.5 4.5-1.5-1 5-2.5 3 .5 3.5-2.5-2-3 .5-2 2-2-2.5-3.5-.5L3 11z"/><path d="M9 6.5v8M14 6.5v9"/></svg><span class="mr-mode-name">US States Quest</span><span class="mr-stat-name mr-mode-text">Find each of the 50 states on the US map</span></button>
             <button type="button" class="game-button" data-action="close">Close</button>
+          </dialog>
+          <dialog class="mr-dialog" data-dialog="leave" aria-labelledby="mr-leave">
+            <h2 class="mr-card-title" id="mr-leave">Leave this round?</h2>
+            <p class="mr-card-text">Your answers and streaks will be cleared.</p>
+            <div class="mr-card-actions">
+              <button type="button" class="game-button is-primary" data-action="leave">Leave round</button>
+              <button type="button" class="game-button" data-action="close">Keep playing</button>
+            </div>
           </dialog>
           <dialog class="mr-dialog" data-dialog="restart" aria-labelledby="mr-confirm">
             <h2 class="mr-card-title" id="mr-confirm">Restart this round?</h2>
@@ -129,7 +138,7 @@
             </div>
           </dialog>
           <p class="pa-visually-hidden" role="status" aria-live="polite" data-announce></p>
-          <p class="pa-visually-hidden" id="mr-help">Drag to move and scroll or pinch to zoom. With the keyboard, arrow keys move the map, plus and minus zoom, zero resets the view, and Enter answers with the country at the centre.</p>
+          <p class="pa-visually-hidden" id="mr-help">Drag to move and scroll or pinch to zoom. With the keyboard, arrow keys move the map, plus and minus zoom, zero resets the view, and Enter answers with the <span data-word="help">country</span> at the centre.</p>
         </section>
       </div>
     </main>

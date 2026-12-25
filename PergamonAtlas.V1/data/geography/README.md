@@ -27,6 +27,8 @@ No library is sent to the browser.
   projected (`geo.js`: world coordinates). `lakes` are polygons of closed rings, coded like
   arcs; the smallest are left out of each level.
 
+The United States can also be drawn as its states: `us/`, with a README of its own.
+
 ## Decisions in the data
 
 - 244 countries and territories, as Natural Earth draws them (de facto control). Overseas

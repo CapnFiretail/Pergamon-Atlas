@@ -1,5 +1,5 @@
-// Meridian's page (games/meridian/): Country Quest. A country is named; the player finds
-// it on the map and clicks or taps it, which answers at once. This file joins the rules
+// Meridian's page (games/meridian/): Country Quest and, the same game with the 50 states, US
+// States Quest. A country (here for either) is named; the player finds it on the map and clicks or taps it, which answers at once. This file joins the rules
 // (locate.js), the countries asked for (roster.js) and the map (map.js), and keeps the
 // target, the counts and the clock on the page. The map knows nothing of the game.
 //
@@ -15,8 +15,12 @@
 //   clock     from Start to the last answer; it doesn't run while the page is hidden.
 //   streaks   right answers in a row, and the most in the round.
 //   restart   asks first once something has been answered.
-//   settings  the map's appearance and its label style, folded into the card; modes: the one
-//             there is. None touches the round. The label style is remembered in this browser.
+//   settings  the map's appearance and its label style, folded into the card. Neither touches
+//             the round. The label style is remembered in this browser.
+//   modes     MODES, below: Country Quest, always the first, and US States Quest. The map flies
+//             from one to the other (made ready as soon as the panel opens, so that the flight
+//             starts at once); leaving a round with answers asks first. If the states can't be
+//             loaded, everything stays as it was.
 //   end       the results, on a card that can be put away to look at the map, fully named.
 //
 // Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
@@ -44,6 +48,18 @@
   let map = null, round = null, timers = [], ticking = 0, asked = 0, pressed = 0, over = null, named = null;
   const nameOf = id => map.country(id).name;
 
+  // part: the country drawn as its parts (map.js), or null; ids: the places asked for; name,
+  // scope, intro, help: the page's [data-word]s; not: said of a place that isn't asked for.
+  const MODES = {
+    countries: { name: 'Country Quest', scope: 'World', label: 'World map', part: null, ids: M.roster.world, one: 'Country', many: 'countries',
+      intro: 'You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.', help: 'country', not: () => 'That territory isn’t in this game.' },
+    states: { name: 'US States Quest', scope: 'United States', label: 'Map of the United States', part: 'us/', ids: M.roster.states, one: 'State', many: 'states',
+      intro: 'You’ll be given the 50 states, one at a time. Find each on the map and click or tap it: your first choice counts. Alaska and Hawaii are in their own frames.', help: 'state',
+      not: id => (id.startsWith('x-') ? `${nameOf(id)} is in its own frame on this map.` : `${nameOf(id)} isn’t one of the 50 states.`) }
+  };
+  let mode = 'countries', going = false;   // going: on the way to another
+  const now = () => MODES[mode];
+
   // The style of the map's names: one of map.js's STYLES.
   const STYLE_KEY = 'pergamon-meridian-labels', styles = [...root.querySelectorAll('input[name="mr-labels"]')];
   let style = 'classic';
@@ -52,8 +68,8 @@
 
   // ── What the page shows ─────────────────────────────────────────────────
   function count() {
-    const total = M.roster.world.length, done = round ? round.results.size : 0;
-    stat('question', round ? `Question ${round.number} of ${total}` : `${total} countries`);
+    const total = now().ids.length, done = round ? round.results.size : 0;
+    stat('question', round ? `Question ${round.number} of ${total}` : `${total} ${mode}`);
     stat('complete', Math.floor(done / total * 100) + '%');
     stat('streak', String(round ? round.streak : 0));
     $('[data-streak]').toggleAttribute('data-lit', !!round && round.streak > 0);
@@ -61,6 +77,8 @@
     stat('correct', String(round ? round.correct : 0));
     stat('incorrect', String(round ? round.incorrect : 0));
     stat('accuracy', M.locate.formatAccuracy(round ? round.accuracy : null));
+    bar.setAttribute('aria-label', mode === 'states' ? 'States answered' : 'Countries answered');
+    bar.setAttribute('aria-valuemax', total);
     bar.setAttribute('aria-valuenow', done);
     bar.setAttribute('aria-valuetext', `${done} of ${total}: ${round ? round.correct : 0} correct, ${round ? round.incorrect : 0} incorrect`);
     [['correct', round ? round.correct : 0], ['incorrect', round ? round.incorrect : 0], ['left', total - done]].forEach(([n, v]) => { $(`[data-part="${n}"]`).style.flexGrow = v; });
@@ -80,6 +98,8 @@
     for (let px = parseFloat(s.fontSize); px > 11 && (targetEl.scrollWidth > targetEl.clientWidth || targetEl.offsetHeight > room);) targetEl.style.fontSize = --px + 'px';
   }
   const tell = text => { note.textContent = text; };
+  let news = null;                         // { text, until }: something said that the round's own words don't replace at once
+  const fresh = () => (news && clock() < news.until ? news.text : ''), hush = () => tell(fresh());
   function closeDialogs() { root.querySelectorAll('dialog[open]').forEach(d => d.close()); }
   function openSettings(on) { settings.inert = !on; button('settings').setAttribute('aria-expanded', String(on)); }
   // A new longest streak: once more from the start if one is still running.
@@ -94,13 +114,13 @@
   function quiet() { timers.forEach(clearTimeout); timers = []; clearInterval(ticking); ticking = 0; }
   function start() {
     quiet();
-    round = M.locate.createRound(M.roster.world, { now: clock() });
+    round = M.locate.createRound(now().ids, { now: clock() });
     if (document.hidden) round.pause(clock());
     named = null;
     map.clearStates();
-    M.roster.world.forEach(id => map.setLabel(id, null));
+    now().ids.forEach(id => map.setLabel(id, null));
     map.setLabels('seas');
-    map.setChoosable(M.roster.world);
+    map.setChoosable(now().ids);
     map.resetView();
     showCard(null);
     closeDialogs();
@@ -112,22 +132,22 @@
   }
   function ask() {
     asked = clock();
-    headline('Find Country', nameOf(round.target));
-    tell('');
+    headline('Find ' + now().one, nameOf(round.target));
+    hush();
     count();
-    say.textContent = `Find ${nameOf(round.target)}.`;
+    say.textContent = `${fresh()} Find ${nameOf(round.target)}.`.trim();
   }
   function answer(id) {
     if (!round || round.phase !== 'asking' || pressed < asked) return;
     if (!id) return;                                        // the sea
     const best = round.longest, a = round.answer(id, clock());
-    if (a.ignored) { tell(a.ignored === 'ineligible' ? 'That territory isn’t in this game.' : `Already answered: ${nameOf(id)}`); return; }
+    if (a.ignored) { tell(a.ignored === 'ineligible' ? now().not(id) : `Already answered: ${nameOf(id)}`); return; }
     count();
     if (round.longest > best) celebrate();
     const name = nameOf(a.target);
     if (a.correct) {
       headline('Correct', name, 'correct');
-      tell('');
+      hush();
       say.textContent = `Correct: ${name}.`;
       reveal(a.target, 'correct');
       later(() => next(a.target), PACE.right);
@@ -159,13 +179,13 @@
     quiet();
     closeDialogs();
     count();
-    map.setChoosable(null);
+    map.setChoosable(now().part ? now().ids : null);      // the land about the states isn't lit up
     map.setLabels(true);
     headline('Round complete', `${round.correct} of ${round.total} found`);
     tell('');
     button('restart').disabled = false;
     const missed = round.incorrect;
-    $('[data-result="summary"]').textContent = !missed ? 'You found every country.' : `You found ${round.correct} of ${round.total} countries. The ${missed === 1 ? 'one' : missed} you missed ${missed === 1 ? 'is' : 'are'} red on the map.`;
+    $('[data-result="summary"]').textContent = !missed ? `You found every ${now().one.toLowerCase()}.` : `You found ${round.correct} of ${round.total} ${now().many}. The ${missed === 1 ? 'one' : missed} you missed ${missed === 1 ? 'is' : 'are'} red on the map.`;
     [['correct', round.correct], ['incorrect', missed], ['accuracy', M.locate.formatAccuracy(round.accuracy)], ['time', M.locate.formatTime(round.elapsed(clock()))], ['streak', round.streak], ['longest', round.longest]].forEach(([n, v]) => { $(`[data-result="${n}"]`).textContent = v; });
     map.resetView();
     showCard('results');
@@ -213,7 +233,47 @@
   }
   M.game = { get round() { return round; }, pace: PACE, headline };  // likewise
 
-  const ready = fn => () => { if (map && notice.hidden) fn(); };
+  // ── From one mode to another ────────────────────────────────────────────
+  const answered = () => !!round && round.phase !== 'done' && round.results.size > 0;
+  // agreed: to lose the round's answers.
+  async function go(to, agreed) {
+    closeDialogs();
+    if (going || to === mode || !MODES[to]) return;
+    going = true;
+    const { part, ids, label, name } = MODES[to], slow = setTimeout(() => tell('Loading the map…'), 300);
+    try { await map.prepare(part); } catch (e) {
+      going = false;
+      news = { text: 'That map couldn’t be loaded. Try again in a moment.', until: clock() + 6000 };
+      say.textContent = news.text;
+      hush();
+      return;
+    } finally { clearTimeout(slow); }
+    // Answered meanwhile: asked after all.
+    if (!agreed && answered()) { going = false; hush(); wanted = to; dialog('leave').showModal(); return; }
+    // Only now, when nothing can fail any more, does the round end.
+    news = null;
+    quiet();
+    round = named = null;
+    mode = to;
+    tell('');
+    showCard(null);
+    longest.classList.remove('is-new');
+    button('restart').disabled = true;
+    map.setLabels('seas');
+    const arrived = map.travel(part, { ids, label });
+    root.querySelectorAll('[data-word]').forEach(e => { e.textContent = now()[e.dataset.word]; });
+    $('.mr-workspace').setAttribute('aria-label', name);
+    root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-current', String(b.dataset.mode === to)));
+    count();
+    headline('Find ' + now().one, 'Ready?');
+    say.textContent = `${name}.`;
+    $('.mr-canvas').focus({ preventScroll: true });
+    await arrived;
+    going = false;
+    showCard('start');
+  }
+
+  const ready = fn => () => { if (map && notice.hidden && !going) fn(); };
   // When the press that answers began, before the map hears of it. A key held down is one press.
   ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => { if (!e.repeat) pressed = clock(); }, true));
   button('in').addEventListener('click', ready(() => map.zoomBy(2)));
@@ -227,9 +287,19 @@
     if (round.phase === 'done' || !round.results.size) { start(); return; }
     dialog('restart').showModal();
   }));
-  button('modes').addEventListener('click', () => dialog('modes').showModal());
-  // The mode chosen is the one being played: nothing changes.
-  root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"], [data-action="mode"]')) d.close(); }));
+  button('modes').addEventListener('click', () => {
+    dialog('modes').showModal();
+    if (map && notice.hidden && !going && !now().part) map.prepare(MODES.states.part).catch(() => {});      // asked for again, and heard of, when it is chosen
+  });
+  let wanted = null;                        // the mode asked for, while its question is open
+  root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', ready(() => {
+    dialog('modes').close();
+    wanted = b.dataset.mode;
+    if (wanted !== mode && answered()) { dialog('leave').showModal(); return; }
+    go(wanted);
+  })));
+  button('leave').addEventListener('click', ready(() => go(wanted, true)));
+  root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"]')) d.close(); }));
   // The card's top bar, for the mouse; the gear for the keyboard too.
   [button('settings'), $('[data-toggle]')].forEach(b => b.addEventListener('click', () => openSettings(settings.inert)));
   settings.addEventListener('keydown', e => { if (e.key === 'Escape') { button('settings').focus({ preventScroll: true }); openSettings(false); } });

@@ -15,12 +15,15 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   code before `cff0f7d` without that file's rollback.** Map engine and data:
   `scripts/games/meridian/`, `data/geography/README.md`. `styles/game-elements.css` came with
   it; only Meridian uses it on `main`. No ads.
-  **Map names, approved by the founder for production 2026-12-25** (`d9e0b1f` on staging), in
-  the commit that carries this line: names placed on their land, a leader line for every
+  **Map names, released 2026-12-25** (`865357f`): names placed on their land, a leader line for every
   country's or territory's name off it, one size for all, Label Style (Classic or Modern,
   fonts in `vendor/map-fonts/`), no dots for territories in Country Quest, and zooming while
-  the map flies. Code only. **Rollback:** promote `cff0f7d` (Vercel deployment 8835171209);
-  no content or database step.
+  the map flies.
+  **US States Quest, authorized by the founder for production 2026-12-25,** in the commit that
+  carries this line: a second mode in Game Modes, the 50 states on the same map, played by the
+  same code (`page.js` `MODES`; `data/geography/us/`, fetched when Game Modes opens). Country
+  Quest stays the one Meridian opens in. Code only. **Rollback:** promote `865357f` (Vercel
+  deployment 8849545598); no content or database step (`cms/RELEASE-MERIDIAN.md` › Update).
 - **Released 2026-12-17, not yet checked as an administrator in production:** Tic-Tac-Toe
   on the design system, playable again: Two Players (default; starters alternate) and
   Atlas AI (local minimax, never beaten; you choose X or O, and X starts every round); easy
