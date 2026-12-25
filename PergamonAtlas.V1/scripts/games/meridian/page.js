@@ -15,7 +15,8 @@
 //   clock     from Start to the last answer; it doesn't run while the page is hidden.
 //   streaks   right answers in a row, and the most in the round.
 //   restart   asks first once something has been answered.
-//   settings  the map's appearance, folded into the card; modes: the one there is. Neither touches the round.
+//   settings  the map's appearance and its label style, folded into the card; modes: the one
+//             there is. None touches the round. The label style is remembered in this browser.
 //   end       the results, on a card that can be put away to look at the map, fully named.
 //
 // Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
@@ -42,6 +43,12 @@
   const clock = () => performance.now();
   let map = null, round = null, timers = [], ticking = 0, asked = 0, pressed = 0, over = null, named = null;
   const nameOf = id => map.country(id).name;
+
+  // The style of the map's names: one of map.js's STYLES.
+  const STYLE_KEY = 'pergamon-meridian-labels', styles = [...root.querySelectorAll('input[name="mr-labels"]')];
+  let style = 'classic';
+  try { const kept = localStorage.getItem(STYLE_KEY); if (styles.some(i => i.value === kept)) style = kept; } catch (e) { /* not kept */ }
+  styles.forEach(i => { i.checked = i.value === style; });
 
   // ── What the page shows ─────────────────────────────────────────────────
   function count() {
@@ -184,14 +191,14 @@
     notice.hidden = false;
     $('[data-notice-text]').textContent = 'Loading the map…';
     button('retry').hidden = true;
-    map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')], first: M.roster.world });
+    map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')], first: M.roster.world, lettering: style });
     M.map = map;                           // for the tests and the console
+    map.setLabels('seas');                 // from the first: no name shows while the fonts are fetched
     map.on('select', e => answer(e.country && e.country.id));
     map.on('hover', hovered);
     map.on('view', view);
     map.ready.then(() => {
       view(map.view());
-      map.setLabels('seas');
       map.setChoosable(M.roster.world);
       headline('Find Country', 'Ready?');
       count();
@@ -227,6 +234,11 @@
   settings.addEventListener('keydown', e => { if (e.key === 'Escape') { button('settings').focus({ preventScroll: true }); openSettings(false); } });
   // The style sheet's treatments; the map sees the attribute change. Not remembered.
   root.querySelectorAll('input[name="mr-treatment"]').forEach(i => i.addEventListener('change', () => { root.dataset.treatment = $('input[name="mr-treatment"]:checked').value; }));
+  styles.forEach(i => i.addEventListener('change', () => {
+    style = i.value;
+    map.setLettering(style);
+    try { localStorage.setItem(STYLE_KEY, style); } catch (e) { /* for this visit only */ }
+  }));
   document.addEventListener('visibilitychange', () => { if (round) round[document.hidden ? 'pause' : 'resume'](clock()); });
   window.addEventListener('resize', fit);
   if (document.fonts) document.fonts.ready.then(fit);

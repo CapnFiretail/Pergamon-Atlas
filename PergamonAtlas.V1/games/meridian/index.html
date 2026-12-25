@@ -31,14 +31,23 @@
             <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg>World</p>
             <button type="button" class="mr-icon mr-gear" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="mr-settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
             <div class="mr-settings" id="mr-settings" inert>
+              <div class="mr-choices">
               <fieldset class="mr-look">
-                <legend class="pa-visually-hidden">Map appearance</legend>
+                <legend class="mr-look-name">Map Appearance</legend>
                 <div class="game-segmented">
                   <label class="game-segment"><input type="radio" name="mr-treatment" value="neutral" autocomplete="off">Classic</label>
                   <label class="game-segment"><input type="radio" name="mr-treatment" value="tonal" autocomplete="off" checked>Shaded</label>
                   <label class="game-segment"><input type="radio" name="mr-treatment" value="political" autocomplete="off">Colorful</label>
                 </div>
               </fieldset>
+              <fieldset class="mr-look mr-look--labels">
+                <legend class="mr-look-name">Label Style</legend>
+                <div class="game-segmented">
+                  <label class="game-segment"><input type="radio" name="mr-labels" value="classic" autocomplete="off" checked>Classic</label>
+                  <label class="game-segment"><input type="radio" name="mr-labels" value="modern" autocomplete="off">Modern</label>
+                </div>
+              </fieldset>
+              </div>
             </div>
             <div class="mr-target">
               <p class="game-label" data-prompt>Find Country</p>
@@ -135,7 +144,6 @@
 <script src="/scripts/games/meridian/roster.js"></script>
 <script src="/scripts/games/meridian/locate.js"></script>
 <script src="/scripts/games/meridian/page.js"></script>
-<script src="/scripts/games/meridian/label-lab.js"></script><!-- temporary: ?labels, for comparing the map's lettering -->
 <script src="/operation/scripts/atlas.js"></script>
 <script>loadSnippets('Games');</script>
 <script src="/vendor/supabase-js/2.118.0/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"></script>

@@ -203,6 +203,14 @@ test('streaks: right answers in a row, and the most in the round', () => {
   const next = Locate.createRound(['A'], {}); assert.deepEqual([next.streak, next.longest], [0, 0], 'a new round starts anew');
 });
 
+test('leader lines: whether they cross, and whether one enters a box', () => {
+  assert.ok(G.cross([0, 0, 10, 10], [0, 10, 10, 0]));
+  assert.ok(!G.cross([0, 0, 10, 10], [20, 0, 30, 10]) && !G.cross([0, 0, 4, 4], [0, 10, 10, 0]));
+  assert.ok(G.cross([0, 0, 10, 0], [5, 0, 15, 0]) && !G.cross([0, 0, 4, 0], [5, 0, 15, 0]));
+  assert.ok(G.cuts([0, 0, 20, 0], 10, 0, 4, 4) && G.cuts([10, 0, 11, 0], 10, 0, 8, 8));
+  assert.ok(!G.cuts([0, 0, 20, 0], 10, 5, 4, 4) && !G.cuts([0, 0, 5, 0], 10, 0, 4, 4) && !G.cuts([0, 0, 20, 20], 16, 4, 6, 6));
+});
+
 test('the clock: stops with the last answer, and while paused', () => {
   const r = Locate.createRound(['A', 'B'], { now: 1000, random: () => 0.999 });
   assert.equal(r.elapsed(3000), 2000);

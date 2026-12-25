@@ -23,7 +23,8 @@
 //   map.setLabels(true | 'seas' | false)    every label, only the water's, or none
 //   map.setLabel(id, true | 'room' | false | null)   one country's, whatever setLabels
 //                                      says: always, or where there is room; null: as the rest
-//   map.setLettering(style | null)     how names are drawn: some of BASE, below; null: BASE
+//   map.setLettering(name)             how names are drawn: one of STYLES, below, at any time;
+//                                      a promise, kept once its font is there and it shows
 //   map.setChoosable(ids | null)       only these are highlighted under the mouse, and their
 //                                      dots come first; null: all. 'select' still reports any
 //   map.zoomBy(factor), map.resetView(), map.inView(id)
@@ -61,12 +62,22 @@
   };
   // Lettering: a country's by its size on the screen and the room it has, and the seas'.
   // The bigger, the wider spaced; the territories a weight lighter than the countries.
-  // family: a loaded font's (null: the page's); scale: to look as large as Manrope at the same
-  // size; weights: countries', territories', new answers'; caps: the countries' in capitals.
-  // backing, behind each name: 'outline' | 'plain' | 'halo' | 'veil' | 'pill'. answer, a newly
-  // revealed one's: 'same' | 'larger' | 'plate' | 'solid'.
-  const BASE = { family: null, scale: 1, weights: [600, 500, 700], track: 0, caps: false, backing: 'outline', answer: 'same' };
-  const PAD = { veil: [4, 1], pill: [6, 2], plate: [9, 4], solid: [9, 4] };        // px about a name, part of its room
+  // The two styles of lettering (the page's Label Style). file: its font, upright and italic, in
+  // vendor/map-fonts/, fetched when first used; scale: to look as large as the interface's font
+  // at the same size; backing, behind each name: 'halo', soft, or 'veil', a translucent plate.
+  const STYLES = {
+    classic: { file: 'alegreya', scale: 1.16, backing: 'halo' },
+    modern: { file: 'source-serif-4', scale: 1.08, backing: 'veil' }
+  };
+  const WEIGHTS = [600, 500, 700];     // countries', territories', a new answer's
+  const PAD = { halo: [0, 0], veil: [4, 1], answer: [9, 4] };        // px about a name, part of its room; answer: a new one's plate
+  // Fetched as data: the site's content policy names no fonts of its own. Both slants or neither.
+  const fonts = {};
+  const fontOf = file => fonts[file] || (fonts[file] = Promise.all([['', 'normal'], ['-italic', 'italic']].map(async ([end, slant]) => {
+    const r = await fetch(`/vendor/map-fonts/${file}${end}.woff2`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    return new FontFace(`Map ${file}`, await r.arrayBuffer(), { style: slant, weight: '400 900' }).load();
+  })).then(both => both.forEach(f => document.fonts.add(f))).catch(e => { delete fonts[file]; throw e; }));
   const SEA = { weight: 500, italic: true, track: 0.15 };
   const smooth = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -85,7 +96,7 @@
 
     let size = { w: 1, h: 1 }, dpr = 1, cam = { x: 0.5, y: 0.4, k: 1 }, home = true;
     let countries = new Map(), waters = [], levels = {}, loading = {}, dead = false;
-    let color = {}, font = 'sans-serif', style = BASE, lift = 0;
+    let color = {}, font = 'sans-serif', style = STYLES[o.lettering] || STYLES.classic, wanted = style, lift = 0;
     let frame = 0, last = 0, dirty = true, motion = null, frames = 0, spent = 0;
     let hovered = null, pointer = null, byKeyboard = false;
     let labelsOn = true, seasOn = true, can = null, dots = [], covered = [];
@@ -534,29 +545,22 @@
 
     // ── Labels ────────────────────────────────────────────────────────────
     const widths = new Map(), spaced = 'letterSpacing' in g;
-    const setFont = (f, size, q = g) => { q.font = `${f.italic ? 'italic ' : ''}${f.weight} ${size * (f.scale || style.scale)}px ${style.family ? style.family + ', ' : ''}${font}`; };
+    const setFont = (f, size, q = g) => { q.font = `${f.italic ? 'italic ' : ''}${f.weight} ${size * style.scale}px "Map ${style.file}", Georgia, ${font}`; };
     // A new answer, until the next is asked for; and a name's lettering, room and text.
-    const fresh = c => style.answer !== 'same' && !!c.state && !c.flat && c.state !== 'selected';
-    const extra = c => (!fresh(c) ? 0 : style.answer === 'larger' ? 3 : 2);
-    const capital = c => style.caps && first(c);
-    function lettering(px, c) {
-      const size = Math.round(px * 2) / 2, caps = capital(c);
-      return { weight: style.weights[fresh(c) ? 2 : first(c) ? 0 : 1], size, scale: style.scale * (caps ? 0.86 : 1), track: 0.015 + 0.055 * Math.min(1, (size - 11) / 10) + style.track + (caps ? 0.045 : 0) };
-    }
-    const pad = c => PAD[fresh(c) ? style.answer : style.backing] || PAD[style.backing] || [0, 0];
-    const text = c => (capital(c) ? c.label.toUpperCase() : c.label);
+    const fresh = c => !!c.state && !c.flat && c.state !== 'selected';
+    const extra = c => (fresh(c) ? 2 : 0);
+    const lettering = (px, c) => { const size = Math.round(px * 2) / 2; return { weight: WEIGHTS[fresh(c) ? 2 : first(c) ? 0 : 1], size, track: 0.015 + 0.055 * Math.min(1, (size - 11) / 10) }; };
+    const pad = c => PAD[fresh(c) ? 'answer' : style.backing];
     // The font or the style has changed: everything measured or drawn with the old one goes.
     function relettered() {
       widths.clear(); names.clear(); seaOf.clear();
-      lift = 0;
-      if (style !== BASE) {                // the middle of the letters on the middle of the name
-        const f = { weight: style.weights[0] }, mid = t => { const m = g.measureText(t); return (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 200; };
-        g.save(); setFont(f, 100); g.textBaseline = 'middle'; lift = style.caps ? mid('H') : (mid('H') + mid('x')) / 2; g.restore();
-      }
+      // The middle of the letters on the middle of the name.
+      const mid = t => { const m = g.measureText(t); return (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 200; };
+      g.save(); setFont({ weight: WEIGHTS[0] }, 100); g.textBaseline = 'middle'; lift = (mid('H') + mid('x')) / 2; g.restore();
       invalidate();
     }
     function measure(t, f) {               // in ems, without the spacing
-      const key = `${f.weight}${f.italic ? 1 : 0}${f.scale || ''}|${t}`;
+      const key = `${f.weight}${f.italic ? 1 : 0}|${t}`;
       if (!widths.has(key)) { if (spaced) g.letterSpacing = '0px'; setFont(f, 100); widths.set(key, g.measureText(t).width / 100); }
       return widths.get(key);
     }
@@ -586,7 +590,7 @@
     }
     // Where a name can stand, best first: on the land, in the boxes made for it (tools/
     // build-labels.mjs), sliding within them to stay in view and clear of markers; or, for
-    // the small and the narrow, beside the coast, joined by a line when it has to stand off.
+    // the small and the narrow, beside the coast or at the end of a leader line.
     // First the names that must be there, then the others as they fit: the countries asked
     // for before the territories, the larger before the smaller, then the seas.
     const leading = o.first && new Set(o.first), first = c => !leading || leading.has(c.id);
@@ -627,14 +631,18 @@
     const enclosed = (c, wx, wy) => recall(c.id + '|in', 1, () => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => G.pick(level(), wx + i * ((c.main[2] - c.main[0]) / 2 + 0.0008), wy + j * ((c.main[3] - c.main[1]) / 2 + 0.0008))).length > 2);
     // Is there only water under a sea's name?
     const openWater = (key, p, w, h) => recall(key + '~', 3, () => [-4, -3, -2, -1, 0, 1, 2, 3, 4].every(i => [-0.5, 0, 0.5].every(j => !G.pick(level(), p.x + i / 8 * w * 1.06 / cam.k, p.y + j * h / cam.k))));
+    const FAR = [14, 28, 46, 68, 96];        // how far beyond a country's edge a name at the end of a line stands, px
     const NARROW = 0.152;                   // the size of name a country has room for, to its own size: below this it is too slim
     const SLOTS = [[0, 0], [0, -0.6], [0, 0.6], [0.6, 0], [-0.6, 0], [0, -1], [0, 1], [1, 0], [-1, 0]];
     function placeLabels() {
-      const placed = [], L = level(), ponds = [], small = size.w < 560;
+      const placed = [], lines = [], L = level(), ponds = [], small = size.w < 560;
       const fits = (x, y, w, h, m = 5) => x - w / 2 > m && x + w / 2 < size.w - m && y - h / 2 > m && y + h / 2 < size.h - m &&
         covered.every(b => x + w / 2 < b.x || x - w / 2 > b.x + b.w || y + h / 2 < b.y || y - h / 2 > b.y + b.h);
       const wet = (x, y, w, h) => ponds.some(b => b[2] > x - w / 2 && b[0] < x + w / 2 && b[3] > y - h / 2 && b[1] < y + h / 2);
-      const free = (x, y, w, h, pad = 3) => placed.every(p => Math.abs(p.x - x) * 2 >= p.w + w + 2 * pad || Math.abs(p.y - y) * 2 >= p.h + h + 2 * pad);
+      const free = (x, y, w, h, pad = 3) => placed.every(p => Math.abs(p.x - x) * 2 >= p.w + w + 2 * pad || Math.abs(p.y - y) * 2 >= p.h + h + 2 * pad) && lines.every(l => !G.cuts(l, x, y, w + 4, h + 2));
+      // Leader lines: never through a name or a marker, nor across one another; and only so many.
+      const most = Math.max(4, Math.min(8, Math.round(size.w * size.h / 97000)));
+      const open = (l, c) => placed.every(p => !G.cuts(l, p.x, p.y, p.w + 4, p.h + 2)) && lines.every(q => !G.cross(l, q)) && dots.every(d => d.c === c || !G.cuts(l, d.x, d.y, 11, 11));
       const clear = (c, x, y, w, h, gap) => dots.every(d => d.c === c || Math.abs(d.x - x) > w / 2 + gap || Math.abs(d.y - y) > h / 2 + gap * 0.6);
       const sx = x => (G.nearestX(x, cam.x) - cam.x) * cam.k + size.w / 2, sy = y => (y - cam.y) * cam.k + size.h / 2;
       L.lakes.forEach(({ box: b }) => { if (Math.max(b[2] - b[0], b[3] - b[1]) * cam.k < 10) return; const l = sx(b[0]), t = sy(b[1]); if (l < size.w && t < size.h && l + (b[2] - b[0]) * cam.k > 0 && t + (b[3] - b[1]) * cam.k > 0) ponds.push([l, t, l + (b[2] - b[0]) * cam.k, t + (b[3] - b[1]) * cam.k]); });
@@ -670,10 +678,10 @@
         c.fit = 0;
         if (c.dot) return false;
         const across = Math.sqrt(c.area) * cam.k, most = first(c) ? (small ? 17 : 21) : 15, plus = extra(c), least = 11 + plus, want = plus + Math.min(most, Math.max(11, 11 + 2.4 * Math.log2(Math.max(1, across / 48)))), [px, py] = pad(c);
-        const old = before.get(c.id), two = c.two && twoLines(text(c)), [hx, hy] = c.anchors[0];
+        const old = before.get(c.id), two = c.two, [hx, hy] = c.anchors[0];
         const g = lettering(want, c);
         let best = null, score = Infinity;
-        c.anchors.forEach(([ax, ay, aw, ah], i) => [[text(c)], two].forEach((lines, j) => {
+        c.anchors.forEach(([ax, ay, aw, ah], i) => [[c.label], two].forEach((lines, j) => {
           if (!lines) return;
           const key = `${c.id}|${i}|${lines.length}`, stays = !!old && old.key === key, room = aw * cam.k, tall = ah * cam.k;
           const em = wide(lines, g) / g.size, most = Math.min((room - 2 * px) / (em + 0.5), (tall - 2 * py) / (lines.length * 1.15 + 0.25));
@@ -697,40 +705,80 @@
         }));
         return !!best && keep(best);
       }
-      // Beside it.
+      // Beside it: against its coast, or a little way off at the end of a line from its middle
+      // (or its dot), where that is clearer. The cheaper of all these places.
       function beside(c, must, loose) {
-        const b = c.main, W = (b[2] - b[0]) * cam.k, H = (b[3] - b[1]) * cam.k, big = Math.max(W, H), old = before.get(c.id), had = !!old && !!old.item.out, k = cam.k * (had ? 1.1 : 1), mine = first(c), wx = G.nearestX((b[0] + b[2]) / 2, cam.x), wy = (b[1] + b[3]) / 2;
+        const b = c.main, W = (b[2] - b[0]) * cam.k, H = (b[3] - b[1]) * cam.k, big = Math.max(W, H), old = before.get(c.id), had = !!old && !!old.item.out, k = cam.k * (had ? 1.1 : 1), mine = first(c), wx = G.nearestX((b[0] + b[2]) / 2, cam.x), wy = (b[1] + b[3]) / 2, tiny = c.dot || big < 40;
+        let near = must, off = must;
         if (!must) {
           // When: sooner in open water than among neighbours, and the territories later. A
           // bigger one only if its shape is too narrow for its name, or close up; else that waits for its room.
           const sea = c.island && !enclosed(c, wx, wy), slim = c.fit < NARROW * Math.sqrt(c.area) * cam.k;
-          const soon = c.dot || big < 40 ? k > (sea ? (mine ? 2500 : 5200) : (mine ? 9000 : 11000)) : (slim || sea || k > 5200) && big * (had ? 1.1 : 1) > (mine ? 42 : 60);
-          if (!soon || W > 210) return false;
+          near = tiny ? k > (sea ? (mine ? 2500 : 5200) : (mine ? 9000 : 11000)) : (slim || sea || k > 5200) && big * (had ? 1.1 : 1) > (mine ? 42 : 60);
+          off = lines.length < most && (mine ? near || (c.dot ? k > 5500 : k > 3000 && big * (had ? 1.1 : 1) > 20) : near && k > 14000);
+          if ((!near && !off) || W > 210) return false;
         }
-        const f = lettering(11 + extra(c), c), lines = [text(c)], [px, py] = pad(c), w = wide(lines, f) + 2 * px, h = f.size * 1.2 + 2 * py;
-        let x0 = sx(wx), y0 = sy(wy), best = null, score = Infinity;
-        if (x0 < 0 || y0 < 0 || x0 > size.w || y0 > size.h) return false;
-        for (const [i, far] of (c.dot || must || big < 40 ? [0, 15, 32] : [0]).entries()) for (const [j, a] of AROUND.entries()) {
-          const key = `${c.id}|out|${far}|${j}`, stays = had && old.key === key, base = i * 1.7 + j * 0.14 - (stays ? 2.6 : 0);
+        const f = lettering(11 + extra(c), c), text1 = [c.label], [px, py] = pad(c), w = wide(text1, f) + 2 * px, h = f.size * 1.2 + 2 * py;
+        const x0 = sx(wx), y0 = sy(wy);
+        let best = null, score = Infinity;
+        const rim = must || tiny ? 0 : 24;         // a bigger one only with its middle well in view
+        if (x0 < rim || y0 < rim || x0 > size.w - rim || y0 > size.h - rim) return false;
+        if (near) for (const [j, a] of AROUND.entries()) {
+          const key = `${c.id}|out|0|${j}`, base = j * 0.14 - (had && old.key === key ? 2.6 : 0);
           if (base >= score) continue;
           const { d, other, near } = shore(c, wx, wy, a, w, h);
           if (d === Infinity) continue;
           // Over a neighbour only where there is no water to stand in.
-          const land = far ? landUnder(c, wx, wy, a, far, d + far, w, h) : other, cost = base + land * 5 + near * 2.5;     // near: it would seem to name another country
-          if (land > 0.3 && !far && !c.dot) continue;                  // it would look like the neighbour's name
-          if (cost >= score || (!must && land > (c.island ? 0.04 : c.dot || big < 40 ? 1 : 0.04))) continue;
-          const [dx, dy] = offset(a, d + far, w, h), x = x0 + dx, y = y0 + dy;
-          if (!fits(x, y, w, h) || !free(x, y, w, h, 2) || (!loose && !clear(c, x, y, w, h, 3))) continue;
-          const cx = Math.cos(a), cy = Math.sin(a), from = d - 2, line = far ? [0.15, 0.4, 0.65, 0.9].map(t => ({ x: x0 + cx * (from + t * far), y: y0 + cy * (from + t * far), w: 3, h: 3 })) : [];
-          if (!line.every(q => free(q.x, q.y, q.w, q.h, 1))) continue;                 // nor its line through a name
+          const cost = base + other * 5 + near * 2.5;                  // near: it would seem to name another country
+          if (other > 0.3 && !c.dot) continue;                         // it would look like the neighbour's name
+          if (cost >= score || (!must && (other > 0.04 || (!c.dot && near > 0.16)))) continue;
+          const [dx, dy] = offset(a, d, w, h), x = x0 + dx, y = y0 + dy;
+          if (!fits(x, y, w, h) || !free(x, y, w, h, mine ? 2 : 10) || (!loose && !clear(c, x, y, w, h, 3))) continue;
           score = cost;
-          best = { line, item: { key, c, out: true, lines, f, x, y, w, h, world: [wx, wy], dx, dy, leader: far ? [cx * from, cy * from, cx * (d + far - 3), cy * (d + far - 3)] : null } };
+          best = { key, c, out: true, lines: text1, f, x, y, w, h, world: [wx, wy], dx, dy, leader: null };
+        }
+        if (off) {
+          const from = c.dot ? [wx, wy] : c.anchors[0], ox = sx(from[0]), oy = sy(from[1]);
+          // Seen whole, and not under a button: a line to what is out of sight explains nothing.
+          const whole = x0 - W / 2 > 4 && x0 + W / 2 < size.w - 4 && y0 - H / 2 > 4 && y0 + H / 2 < size.h - 4 && covered.every(b => ox < b.x - 4 || ox > b.x + b.w + 4 || oy < b.y - 4 || oy > b.y + b.h + 4);
+          if (ox > 0 && oy > 0 && ox < size.w && oy < size.h && (must || whole)) for (const [i, far] of FAR.entries()) {
+            if ((!must && !c.state && i > 2) || 0.7 + i * 0.5 - (had ? 2.2 : 0) >= score) break;      // long ones only for answered countries: in a round few others are named
+            for (const { j, a, d, dx, dy, land, crossed, met } of reaches(c, from, i, far, w, h, must) || []) {
+              // Its name in the water, and at most one other country on the way; the smallest,
+              // close up, may stand over a neighbour: the line tells whose it is.
+              if (!must && (met > 1 || (!c.dot && crossed > (c.state ? 0.6 : 0.3)) || land > (tiny && k > 11000 ? 1 : 0.1))) continue;
+              const key = `${c.id}|led|${i}|${j}`, cost = 0.7 + i * 0.5 + Math.abs(Math.sin(a)) * 0.25 - (had && old.key === key ? 2.2 : 0) + land * 4 + crossed * 0.8 + met * 0.3;
+              if (cost >= score) continue;
+              const x = ox + dx, y = oy + dy;
+              if (!fits(x, y, w, h, 8) || !free(x, y, w, h, must ? 3 : mine ? 7 : 12) || !clear(c, x, y, w, h, 5)) continue;
+              const cx = Math.cos(a), cy = Math.sin(a), start = c.dot ? 4 : 0, l = [ox + cx * start, oy + cy * start, ox + cx * (d - 3), oy + cy * (d - 3)];
+              if (!open(l, c)) continue;
+              score = cost;
+              best = { key, c, out: true, lines: text1, f, x, y, w, h, world: from, dx, dy, leader: [cx * start, cy * start, cx * (d - 3), cy * (d - 3)], at: l };
+            }
+          }
         }
         if (!best) return false;
-        placed.push(...best.line);
-        return keep(best.item);
+        if (best.at) lines.push(best.at);
+        return keep(best);
       }
-      const landUnder = (c, wx, wy, a, far, d, w, h) => recall(`${c.id}|${c.dot}|${a.toFixed(1)}|${far}|${extra(c)}`, 4, () => under(c, wx, wy, ...offset(a, d, w, h), w, h).other) ?? 1;
+      // The names that could stand far beyond a country's edge, all round, and what lies under
+      // each and its line. This only changes with the scale: asked for once at each step.
+      const reaches = (c, from, i, far, w, h, must) => recall(`${c.id}|led|${i}|${c.dot}|${extra(c)}|${must}`, 4, () => {
+        const list = [], on = (a, t) => G.pick(L, from[0] + Math.cos(a) * t / cam.k, from[1] + Math.sin(a) * t / cam.k);
+        for (let j = 0; j < 16; j++) {
+          const a = j * Math.PI / 8, met = new Set();
+          let edge = 4, crossed = 0;
+          if (!c.dot) while (edge < 130 && (on(a, edge) === c.id || on(a, edge + 5) === c.id)) edge += 4;
+          if (edge >= 130) continue;
+          const d = far + edge, [dx, dy] = offset(a, d, w, h);
+          for (let t = edge + 2; t < d; t += 4) { const id = on(a, t); if (id && id !== c.id) { crossed += 4 / far; met.add(id); } }
+          if (!must && met.size > 1) continue;
+          const u = under(c, from[0], from[1], dx, dy, w, h);
+          list.push({ j, a, d, dx, dy, land: u.own + u.other, crossed, met: met.size });
+        }
+        return list;
+      });
       // A point of a country in the view: where it was seen last, where it was chosen, or a search.
       function visible(c) {
         const on = p => p && sx(p[0]) > 0 && sx(p[0]) < size.w && sy(p[1]) > 0 && sy(p[1]) < size.h && G.pick(L, ...p, { reach: 22 / cam.k }) === c.id;
@@ -743,7 +791,7 @@
       }
       // Somewhere, whatever it covers: over the country, or as near as the view allows.
       function anyway(c) {
-        const f = lettering(11, c), lines = [text(c)], [px, py] = pad(c), w = wide(lines, f) + 2 * px, h = f.size * 1.2 + 2 * py;
+        const f = lettering(11, c), [px, py] = pad(c), w = wide([c.label], f) + 2 * px, h = f.size * 1.2 + 2 * py;
         let [ax, ay] = c.anchors[0], x0 = sx(ax), y0 = sy(ay);
         if (x0 < 0 || y0 < 0 || x0 > size.w || y0 > size.h) {      // its middle is elsewhere: by what can be seen of it
           const seen = visible(c);
@@ -753,7 +801,13 @@
         const at = (v, half, edge) => Math.max(half + 6, Math.min(edge - half - 6, v));
         for (const loose of [false, true]) for (const d of [0, 16, 30, 46, 64, 84, 110]) for (const a of d ? AROUND : [0]) {
           const x = at(x0 + Math.cos(a) * d, w / 2, size.w), y = at(y0 + Math.sin(a) * d, h / 2, size.h);
-          if (fits(x, y, w, h) && (loose || free(x, y, w, h, 1))) return keep({ key: `${c.id}|any`, c, out: true, lines, f, x, y, w, h, world: [ax, ay], dx: x - x0, dy: y - y0 });
+          if (fits(x, y, w, h) && (loose || free(x, y, w, h, 1))) {
+            // A line, unless it stands on the place itself.
+            const end = [Math.max(x - w / 2 - 3, Math.min(x + w / 2 + 3, x0)), Math.max(y - h / 2 - 3, Math.min(y + h / 2 + 3, y0))], led = Math.hypot(end[0] - x0, end[1] - y0) > 9, at = led ? [x0, y0, ...end] : null;
+            if (at && !loose && !open(at, c)) continue;
+            if (at) lines.push(at);
+            return keep({ key: `${c.id}|any`, c, out: true, lines: [c.label], f, x, y, w, h, world: [ax, ay], dx: x - x0, dy: y - y0, leader: led ? [0, 0, end[0] - x0, end[1] - y0] : null, at });
+          }
         }
         return false;
       }
@@ -783,13 +837,20 @@
       rest.forEach(c => beside(c, false, false));
     }
     const spot = i => [(G.nearestX(i.world[0], cam.x) - cam.x) * cam.k + size.w / 2, (i.world[1] - cam.y) * cam.k + size.h / 2];
+    // Leader lines: fine, in the lettering's colour over its opposite, so they read on any land
+    // or water in either mode; from a small point in the country, or its dot.
     function drawLeaders() {
       g.lineCap = 'round';
       labels.forEach(l => {
         const i = l.item;
         if (!i.leader || l.alpha <= 0) return;
-        const [x, y] = spot(i), [a, b, c, d] = i.leader, t = l.alpha;
-        [[color.ocean, 2.6, 0.5], [color.label, 0.9, 0.75]].forEach(([q, w, o]) => { g.strokeStyle = rgb(q, o * t); g.lineWidth = w; g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(x + a + (c + l.gx - a) * t, y + b + (d + l.gy - b) * t); g.stroke(); });
+        const [x, y] = spot(i), [a, b, c, d] = i.leader, t = l.alpha, ex = x + a + (c + l.gx - a) * t, ey = y + b + (d + l.gy - b) * t, lit = l.lit > 0.5 && i.c.lineOf;
+        const line = lit ? color[i.c.lineOf + '-line'] : color.label, strong = first(i.c) ? 0.92 : 0.7;
+        [[color.ink, 3, 0.4, 2.6], [line, lit ? 1.5 : 1.15, strong, 1.8]].forEach(([q, w, o, r]) => {
+          g.strokeStyle = g.fillStyle = rgb(q, o * t); g.lineWidth = w;
+          g.beginPath(); g.moveTo(x + a, y + b); g.lineTo(ex, ey); g.stroke();
+          if (!i.c.dot) { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); }
+        });
       });
     }
     const other = ink => (ink === color.label ? color.ink : color.label);
@@ -799,18 +860,15 @@
       q.fillStyle = fill; q.fill();
       if (rim) { q.strokeStyle = rim; q.lineWidth = width; q.stroke(); }
     }
-    // One name, its lines about the origin, over its backing. The outline takes the colour of
-    // what lies under the name, so it only shows where a line would cross the letters; the
-    // others lean from it towards the letters' opposite. bare: on an answer's plate.
+    // One name, its lines about the origin, over its backing: the colour of what lies under it,
+    // leaning towards the letters' opposite. bare: on an answer's plate.
     const HALO = [[9, 0.12], [7, 0.18], [5, 0.3], [3, 0.6]];
     function letter(q, i, f, ink, under, bare) {
-      const back = i.sea || bare ? 'plain' : style.backing, far = other(ink);
+      const back = i.sea || bare ? null : style.backing, far = other(ink);
       if (back === 'veil') plate(q, i.w, i.h, 3, rgb(mix(under, far, 0.5), 0.5));
-      if (back === 'pill') plate(q, i.w, i.h, 7, rgb(mix(under, far, 0.72), 0.88), rgb(ink, 0.2));
-      const strokes = back === 'outline' ? [[3, rgb(under, 0.8)]] : back === 'halo' ? HALO.map(([w, o]) => [w, rgb(mix(under, far, 0.6), o)]) : [];
       q.textBaseline = 'middle'; q.lineJoin = 'round'; q.fillStyle = rgb(ink);
       const each = draw => i.lines.forEach((t, n) => draw(t, (n - (i.lines.length - 1) / 2) * f.size * (i.sea ? 1.3 : 1.15) + lift * f.size));
-      strokes.forEach(([w, c]) => { q.lineWidth = w; q.strokeStyle = c; each((t, y) => write(q, t, 0, y, f, f.track, true)); });
+      if (back === 'halo') HALO.forEach(([w, o]) => { q.lineWidth = w; q.strokeStyle = rgb(mix(under, far, 0.6), o); each((t, y) => write(q, t, 0, y, f, f.track, true)); });
       each((t, y) => write(q, t, 0, y, f, f.track, false));
     }
     // Lettering is slow to draw and seldom changes: each name is kept as a small picture.
@@ -833,15 +891,14 @@
         if (l.alpha <= 0) return;
         const i = l.item, e = 1 - Math.pow(1 - l.alpha, 3), c = i.c, [wx, wy] = spot(i);
         const x = wx + i.dx + l.gx, y = wy + i.dy + l.gy + (c && !i.out ? -2.2 * c.line : 0), size = (0.9 + 0.1 * e) * l.grow;
-        const over = i.out ? countries.get(l.under) : c, under = over ? over.fill : color.ocean, plated = l.lit > 0 && !!PAD[style.answer] && !!c.lineOf, bare = plated && l.lit > 0.5;
+        const over = i.out ? countries.get(l.under) : c, under = over ? over.fill : color.ocean, plated = l.lit > 0 && !!c.lineOf, bare = plated && l.lit > 0.5;
         let ink = i.sea ? color['sea-label'] : on(under);
         if (plated) {
-          // plate: the labels' opposite, rimmed in the answer's colour; solid: all of that colour.
-          const line = color[c.lineOf + '-line'], solid = style.answer === 'solid', back = solid ? line : color.ink;
+          // A new answer's plate: the labels' opposite, edged in the answer's colour.
           g.globalAlpha = l.alpha * l.lit;
           g.setTransform(dpr * size, 0, 0, dpr * size, dpr * x, dpr * y);
-          plate(g, i.w, i.h, 6, rgb(back, solid ? 1 : 0.94), solid ? rgb(on(line), 0.35) : rgb(color[c.lineOf]), solid ? 1 : 2);
-          if (bare) ink = on(back);
+          plate(g, i.w, i.h, 6, rgb(color.ink, 0.94), rgb(color[c.lineOf]), 2);
+          if (bare) ink = on(color.ink);
         }
         g.globalAlpha = l.alpha;
         if (over && over.turning && !bare) { g.setTransform(dpr * size, 0, 0, dpr * size, dpr * x, dpr * y); letter(g, i, i.f, ink, under, bare); }
@@ -1093,9 +1150,12 @@
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-palette', 'data-treatment'] });
     const treated = host.closest('[data-treatment]');
     if (treated) theme.observe(treated, { attributes: true, attributeFilter: ['data-treatment'] });
-    // The lettering's weight may be used nowhere else on the page: asked for, or the names
-    // would be kept in the fallback font.
-    if (document.fonts) Promise.all([...[500, 600].map(w => document.fonts.load(`${w} 12px ${getComputedStyle(host).fontFamily}`)), document.fonts.ready]).catch(() => {}).then(() => { if (!dead) relettered(); });
+    // The first names wait for their font, but not for long: without it they are in a fallback.
+    const lettered = setLettering(o.lettering);
+    function setLettering(name) {
+      const next = wanted = STYLES[name] || STYLES.classic;
+      return fontOf(next.file).catch(() => {}).then(() => { if (dead || next !== wanted) return; if (next !== style) labels.clear(); style = next; relettered(); });
+    }
 
     // ── For the page ──────────────────────────────────────────────────────
     function view() { const min = G.minScale(size); return { x: cam.x - Math.floor(cam.x), y: cam.y, k: cam.k, zoom: cam.k / min, atMin: cam.k <= min * 1.001, atMax: cam.k >= G.MAX_K * 0.999 }; }
@@ -1110,7 +1170,7 @@
     const resetView = () => fly(start(), true);
     const known = id => { const c = countries.get(id); if (!c) throw new Error('No such country: ' + id); return c; };
     const map = {
-      ready,
+      ready: Promise.all([ready, Promise.race([lettered, new Promise(r => setTimeout(r, 2500))])]).then(() => {}),
       on(type, fn) { listeners[type].add(fn); return () => listeners[type].delete(fn); },
       countries: () => [...countries.values()].map(publicOf),
       country: id => publicOf(countries.get(id)),
@@ -1123,7 +1183,7 @@
       },
       setLabels(on) { labelsOn = !!on && on !== 'seas'; seasOn = !!on; invalidate(); },
       setLabel(id, on) { known(id).show = on === null || on === undefined ? null : on === 'room' ? on : !!on; invalidate(); },
-      setLettering(s) { style = s ? Object.assign({}, BASE, s) : BASE; labels.clear(); relettered(); },
+      setLettering,
       setChoosable(ids) { can = ids ? new Set([...ids].map(id => known(id).id)) : null; if (hovered) hover(hovered); invalidate(); },
       zoomBy, resetView,
       inView: id => clearOf(known(id), cam),
@@ -1143,7 +1203,7 @@
       reset() { map.clearStates(); labelsOn = seasOn = true; countries.forEach(c => { c.show = null; }); resetView(); },
       view,
       // For tests and measuring: what is drawn, and what it cost.
-      stats: () => ({ frames, ms: spent, moving: !!frame, level: levels.world ? level().name : null, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, gx: l.gx, gy: l.gy, alpha: l.alpha, size: l.item.f.size, lit: l.lit, beside: !!l.item.out })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
+      stats: () => ({ frames, ms: spent, moving: !!frame, level: levels.world ? level().name : null, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, gx: l.gx, gy: l.gy, alpha: l.alpha, size: l.item.f.size, lit: l.lit, beside: !!l.item.out, line: l.item.at || null })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
       screen: (lon, lat) => { const p = G.project(lon, lat); return G.toScreen(cam, size, { x: G.nearestX(p.x, cam.x), y: p.y }); },
       destroy() {
         dead = true;

@@ -30,6 +30,8 @@
 //   pick(level, x, y, { reach, dots })   the country's id at a world point, or null:
 //                            a dot within its reach, then the country it is in, then
 //                            one within `reach`. dots: [{ id, x, y }] as drawn
+//   cross(l, m), cuts(l, x, y, w, h)   whether two lines [x0, y0, x1, y1] meet; whether one
+//                           enters the box about x, y
 //   place(boxes, pad)        which of these { x, y, w, h, priority } can be shown
 //                            without touching: highest priority first → a Set
 (function (root) {
@@ -190,6 +192,22 @@
     return best;
   }
 
+  function cross([ax, ay, bx, by], [cx, cy, dx, dy]) {
+    const side = (px, py, qx, qy, x, y) => Math.sign((qx - px) * (y - py) - (qy - py) * (x - px));
+    if (!side(ax, ay, bx, by, cx, cy) && !side(ax, ay, bx, by, dx, dy))        // along the same line: do they share any of it?
+      return Math.max(Math.min(ax, bx), Math.min(cx, dx)) <= Math.min(Math.max(ax, bx), Math.max(cx, dx)) && Math.max(Math.min(ay, by), Math.min(cy, dy)) <= Math.min(Math.max(ay, by), Math.max(cy, dy));
+    return side(ax, ay, bx, by, cx, cy) !== side(ax, ay, bx, by, dx, dy) && side(cx, cy, dx, dy, ax, ay) !== side(cx, cy, dx, dy, bx, by);
+  }
+  function cuts([ax, ay, bx, by], x, y, w, h) {
+    let from = 0, to = 1;                  // the part of the line within the box so far
+    for (const [p, d, lo, hi] of [[ax, bx - ax, x - w / 2, x + w / 2], [ay, by - ay, y - h / 2, y + h / 2]]) {
+      if (!d) { if (p <= lo || p >= hi) return false; continue; }
+      const s = (lo - p) / d, e = (hi - p) / d;
+      from = Math.max(from, Math.min(s, e)); to = Math.min(to, Math.max(s, e));
+    }
+    return from < to;
+  }
+
   function place(boxes, pad = 0) {
     const shown = [];
     [...boxes].sort((a, b) => b.priority - a.priority).forEach(b => {
@@ -198,7 +216,7 @@
     return new Set(shown);
   }
 
-  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, contains, distance, pick, place };
+  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, contains, distance, pick, cross, cuts, place };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.PergamonMeridian = root.PergamonMeridian || {}; root.PergamonMeridian.geo = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

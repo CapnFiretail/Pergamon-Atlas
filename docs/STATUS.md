@@ -108,10 +108,9 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   what to check first: `cms/RELEASE-MERIDIAN.md` on the development branch. **`main` still has
   the older version, whose rollback lacks the homepage: don't follow that one.**
 - **Meridian's map names, on this branch for staging review, not released:** new placement
-  (`map.js`, positions from `tools/build-labels.mjs`) and seven treatments to choose from at
-  `/games/meridian/?labels` (`label-lab.js`: localhost and the staging address only). Before
-  release: make the chosen one `map.js`'s `BASE`; remove `label-lab.js`, its line in the page
-  and the unused fonts in `vendor/map-fonts/`.
+  (`map.js`, positions from `tools/build-labels.mjs`), leader lines, and Label Style in the
+  game's settings: Classic (the default) or Modern, kept in the browser. Their fonts are in
+  `vendor/map-fonts/`.
 - **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
   user; `cms/STAGING-0017.md`): both routes and the category Geography; verification 4/4,
   all six baseline values as before. The founder also confirmed that both games appear in
@@ -132,8 +131,6 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 - **Meridian's `play` checks fail now and then** ("Enter answers" and the three after it): the
   country asked for is random, and for 27 of 197 the middle of the map isn't on it. The test's
   fault, the same on `main`; not fixed.
-- **Meridian's comparison panel (temporary):** after a failed load, Retry shows the start card
-  instead of the comparison view; its answer buttons can raise an error while no map is loaded.
 - **Fallback pictures.** The wide pictures of Chess Forge and Connect Four are uploads, which
   the built-in records (`data/entries.js`) can't hold; nothing drawn from them needs these
   yet (`cms/ARCHITECTURE.md` §13).
