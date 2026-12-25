@@ -109,6 +109,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
   Retry fix (`page.js`) and the production scripts that file names (`*_0017_production.sql`,
   `verify_meridian_publication.sql`). In that merge keep this branch's `RELEASE-MERIDIAN.md`,
   and `main`'s `page.js` and `0017_geography_category.sql`.
+- **Meridian's map names, on this branch for staging review, not released:** new placement
+  (`map.js`, positions from `tools/build-labels.mjs`) and seven treatments to choose from at
+  `/games/meridian/?labels` (`label-lab.js`: localhost and the staging address only). Before
+  release: make the chosen one `map.js`'s `BASE`; remove `label-lab.js`, its line in the page
+  and the unused fonts in `vendor/map-fonts/`.
 - **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
   user; `cms/STAGING-0017.md`): both routes and the category Geography; verification 4/4,
   all six baseline values as before. The founder also confirmed that both games appear in

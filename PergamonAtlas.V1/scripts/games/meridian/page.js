@@ -184,7 +184,7 @@
     notice.hidden = false;
     $('[data-notice-text]').textContent = 'Loading the map…';
     button('retry').hidden = true;
-    map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')] });
+    map = M.createMap($('[data-map]'), { data: '/data/geography/', label: 'World map', describedBy: 'mr-help', over: [$('.mr-tools')], first: M.roster.world });
     M.map = map;                           // for the tests and the console
     map.on('select', e => answer(e.country && e.country.id));
     map.on('hover', hovered);

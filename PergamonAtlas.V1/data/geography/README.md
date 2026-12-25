@@ -16,7 +16,9 @@ No library is sent to the browser.
 - `countries.json`: `{ schema, countries: [{ id, name, label?, tint, area, box, anchors }], waters }`.
   `id` is ISO 3166-1 alpha-2, or `x-…` where ISO has none (Northern Cyprus, Somaliland,
   Akrotiri and Dhekelia); Kosovo is `XK`. `label`: a shorter name for the map. `box`:
-  what to show when going there. `anchors`: `[x, y, width, height]`, where a label fits.
+  what to show when going there. `anchors`: `[x, y, width, height]`, boxes
+  in the name's own proportions that lie wholly on the country's land, the best first
+  (`tools/build-labels.mjs`).
   `waters`: names of seas and oceans, placed by hand in the build tool: `{ name, span, ocean, at }`
   (`span`: degrees of water across; `at`: places to try, in order).
 - `world.json`, `region.json`, `detail.json`: the shapes, simplified for scales up to 4,000
@@ -50,3 +52,6 @@ then `tar`), both outside the repository:
 
     node tools/build-geography.mjs <Natural Earth folder> <topojson-client folder>
     node --test tests/games/meridian.test.mjs
+
+Where names stand is worked out last, from the files above. To do only that, with no source
+files: `node tools/build-labels.mjs`.

@@ -80,6 +80,13 @@ test('every country: a unique id, a name, a shape at every level, a label on its
   countries.forEach(c => { const [x, y] = c.anchors[0]; assert.equal(G.pick(detail, x, y, { reach: 0.0004 }), c.id, `${c.name}'s label`); });
 });
 
+// The boxes names are drawn in (tools/build-labels.mjs): the whole box, not only its middle.
+test('names have room on their own land: no box leaves its country', () => {
+  const region = LEVELS.find(L => L.name === 'region'), out = [];
+  countries.filter(c => c.area > 3e-6).forEach(c => c.anchors.forEach(([x, y, w, h]) => { for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) if (G.pick(region, x + i / 8 * w * 0.98, y + j / 4 * h * 0.98) !== c.id) { out.push(c.id); return; } }));
+  assert.deepEqual([...new Set(out)], []);
+});
+
 test('shapes are closed and whole: none jumps across the map', () => {
   LEVELS.forEach(L => L.shapes.forEach(s => s.polygons.forEach(p => p.rings().forEach(r => {
     assert.ok(r[0] === r[r.length - 2] && r[1] === r[r.length - 1], `${L.name} ${s.id} closed`);

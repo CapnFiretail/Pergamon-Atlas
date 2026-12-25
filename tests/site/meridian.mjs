@@ -2,7 +2,7 @@
 // layout and themes.
 // Needs the local development server and an installed Playwright (lib.mjs).
 //
-//   node tests/site/meridian.mjs [part …]     desktop, touch, play, side, round, taps, look (all by default)
+//   node tests/site/meridian.mjs [part …]     desktop, named, touch, play, side, round, taps, look (all by default)
 //
 // Touch is Chromium's emulation of real touch events: not a physical device.
 import { createRequire } from 'node:module';
@@ -159,6 +159,25 @@ if (wants('desktop')) {
   await p.evaluate(() => { m.setLabel('AE', null); m.setLabels(true); m.setLabel('SA', false); }); await still(p);
   ok(await p.evaluate(() => { const l = m.stats().labels.map(x => x.id); return l.length > 3 && !l.includes('SA'); }), 'and all but one');
 
+  // A name moves without a jump, and the countries come before the territories.
+  await p.evaluate(() => { m.setLabels(true); m.reset(); }); await still(p); await go(p, 'CZ'); await p.evaluate(() => m.zoomBy(0.18)); await still(p);
+  const seen = await p.evaluate(() => m.stats().labels.map(x => x.id));
+  ok(['NL', 'BE', 'DK', 'PT'].every(i => seen.includes(i)) , 'Europe: the small and the narrow countries are named ' + seen.join(' '));
+  await p.evaluate(() => m.zoomBy(0.6)); await still(p);
+  ok(await p.evaluate(() => m.stats().labels.every(l => l.id[0] === '~' || PergamonMeridian.roster.world.includes(l.id))), 'and further out no territory');
+  await go(p, 'GG'); ok(await p.evaluate(() => m.stats().labels.some(l => l.id === 'GG')), 'and those, close up');
+
+  // Answered on a far part of the country: named there. Hawaii, then the Galápagos.
+  for (const [id, lon, lat] of [['US', -155.5, 19.6], ['EC', -91.1, -0.75]]) {
+  await p.evaluate(() => m.reset()); await still(p);
+  for (let i = 0; i < 24; i++) { { const [x, y] = await point(p, lon, lat); await p.mouse.move(x, y); await p.mouse.wheel(0, -240); } await p.waitForTimeout(30); } await still(p);
+  { const [x, y] = await point(p, lon, lat); await picks(p); await p.mouse.click(x, y); ok((await picks(p))[0] === id, `${id}: chosen on a far island`); }
+  await p.evaluate(i => { m.setState(i, 'correct'); m.setLabel(i, true); }, id); await still(p);
+  ok(await p.evaluate(i => m.stats().labels.some(l => l.id === i), id), 'and named, the mainland far out of view');
+  await p.evaluate(i => { m.setLabel(i, null); m.clearStates(); }, id);
+  }
+  await p.evaluate(() => m.setLabels(true));
+
   // Keyboard, resizing.
   await p.evaluate(() => m.reset()); await still(p); await picks(p);
   await p.evaluate(() => m.zoomBy(3)); await still(p); await p.focus('.mr-canvas'); const k0 = await view(p);
@@ -181,6 +200,22 @@ if (wants('desktop')) {
   await e.waitForSelector('[data-action="retry"]:not([hidden])'); ok(/couldn’t be loaded/.test(await e.textContent('[data-notice-text]')), 'a failed load says so');
   await e.context().unroute(/geography\/world\.json/); await e.click('[data-action="retry"]');
   await e.waitForFunction(() => document.querySelector('[data-notice]').hidden); ok(await e.locator('.mr-canvas').count() === 1, 'and trying again works'); await e.context().close();
+}
+
+// A name just asked for is always there, on every screen, with the whole world in view.
+if (wants('named')) for (const [name, size, touch] of [['desktop', [1440, 900], false], ['phone', [390, 844], true], ['small phone', [320, 568], true]]) {
+  const p = await open({ size, touch, motion: 'reduce' });
+  const lost = await p.evaluate(async () => {
+    const wait = () => new Promise(r => { const f = () => (m.stats().moving ? requestAnimationFrame(f) : r()); requestAnimationFrame(() => requestAnimationFrame(f)); }), ids = PergamonMeridian.roster.world, lost = [];
+    m.setLabels('seas');
+    for (const late of [false, true]) {
+      ids.forEach(i => { m.setState(i, late ? 'correct' : null, { flat: true }); m.setLabel(i, late ? 'room' : null); }); await wait();
+      for (const i of ids) if (m.inView(i)) { m.setState(i, 'correct'); m.setLabel(i, true); await wait(); if (!m.stats().labels.some(l => l.id === i)) lost.push(i); m.setState(i, late ? 'correct' : null, { flat: true }); m.setLabel(i, late ? 'room' : null); }
+    }
+    return lost;
+  });
+  ok(!lost.length, `${name}: every answer is named as it is given, first and last in a round ${lost.join(' ')}`);
+  await p.context().close();
 }
 
 if (wants('touch')) {
