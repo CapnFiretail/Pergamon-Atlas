@@ -1,7 +1,7 @@
 # Meridian on production
 
-**Prepared, not run.** Each stage needs its own approval; stages 1, 3 and any rollback in
-Admin Mode are the founder's. Production project: **`rddijjezqrcjrnwskenb`**. Rehearsed
+**Done and closed by the founder, 2026-12-24.** Results at the end. Stages 1–3 are kept as
+they were run; **the rollback below was revised after publication.** Production project: **`rddijjezqrcjrnwskenb`**. Rehearsed
 locally on the in-process Postgres with production's public library and Games page.
 
 **The order matters: database, then code, then content.** The code before this release
@@ -70,30 +70,36 @@ doesn't, close it and stop.
 
 The homepage isn't changed: Meridian gets a card there only if the founder decides so.
 
-## Rollback
+## Rollback (revised after publication)
 
-**Content first, code second. Never the code alone while Meridian is published.**
+**Content first, code second. Never the code alone while Meridian is published:** the code of
+`3c2e9e7` doesn't know Geography, refuses the published homepage and Games page, which both
+refer to Meridian, and shows the built-in ones; its Admin Mode shows the library as empty.
+Database change 0017 stays in every case: it only allows more.
 
-| When | What |
-|---|---|
-| Stage 1 fails | Nothing was applied. After success, always: leave 0017 in place, it only allows more. |
-| After stage 2, nothing saved or published yet | Vercel: promote the deployment of `3c2e9e7`. |
-| Library draft with Meridian saved, nothing published | Still on the new code: Game Library › Discard draft…. Then, if wanted, promote the deployment of `3c2e9e7`. |
-| Library published, Games page still 58 | Visitors see no difference. To stop: leave the Games page alone; Game Library: Meridian **Archived**, category **Arcade**, publish; only then promote `3c2e9e7`. |
-| After stage 3, hide Meridian only | Games page › Version History › restore the version before it (58). The code stays. |
-| After stage 3, back to the old code | 0. Drafts, as below. 1. Games page: restore 58. 2. Game Library: Meridian's availability **Archived** and category **Arcade**; publish. 3. As a guest: the eight games. 4. Only then promote the deployment of `3c2e9e7`. |
+Live at closing: homepage 86, Games page 69, Game Library 89. Before Meridian: 65, 58, 63.
 
-**Drafts, before going back to the old code.** The library's: Game Library › Discard draft….
-The Games page has no such button: if its saved draft has Meridian's card, open Manage cards,
-delete that card and Save Draft; don't publish it. That holds with 58 live or restored. If a
-draft also has other work in it, stop and decide about that first: only Meridian's part goes.
+**First, always:** if a page's live version is newer than the ones at closing, restoring 65 or
+58 would also undo that later work. Stop, and take Meridian's cards out by hand instead.
 
-Why the category too: the old code's Admin Mode can't read a library with any Geography
-record, archived, published or in a draft. It would show the library as empty and offer to start it again. If
-the old code is ever live in that state, don't open the Game Library in Admin Mode.
-Meridian's record is never deleted (published records are kept); it returns by setting
-Geography and Available again. No other record is touched, and version 63 stays in history.
-A promoted deployment stays until another is promoted: undo that before the next release.
+**To take Meridian off the site, keeping the code**
+1. Homepage › Version History › restore 65 (Chess Forge is featured again).
+2. Games page › Version History › restore 58.
+
+**To go back to the old code**
+1. Drafts. The library's: Game Library › Discard draft…. A page has no such button: if its
+   saved draft has Meridian's card, take that card out and Save Draft, unpublished. If a
+   draft has other work in it, stop and decide first.
+2. Homepage: restore 65. Games page: restore 58.
+3. Game Library: Meridian's availability **Archived** and category **Arcade**; publish.
+   Don't restore library 63: published records are never removed.
+4. As a guest: Chess Forge featured, eight games, no Meridian on either page.
+5. Only then, in Vercel, promote the deployment of `3c2e9e7` (8622733759,
+   `pergamon-atlas-osbaj8y22`). It stays until another is promoted: undo that before the next
+   release. Until then don't open the Game Library in Admin Mode if step 3 was left out.
+
+Meridian returns by setting Geography and Available again. Steps 2–4 and the old code
+afterwards were rehearsed locally with production's public content, the homepage included.
 
 ## Known and accepted for this release
 
@@ -104,4 +110,43 @@ rehearsed: uploading the picture; browsers other than Chromium; a physical phone
 
 ## Results
 
-To be filled in, stage by stage.
+**Stage 1 (the founder, 2026-12-24):** preflight 5/5, no unpublished drafts; 0017 applied;
+verification 4/4, all seven baseline values as before.
+
+**Stage 2 (the agent, as a guest, reads only, 2026-12-24):** `main` at `cff0f7d`, Vercel
+deployment 8835171209. 175 of 178 site files served exactly (the generated configuration and
+two ignored READMEs aside). Games page 58 with library 63: the published eight; homepage 65.
+The eight existing game pages drawn as by `3c2e9e7`. Meridian played by mouse and keyboard at
+1440px and by keyboard at 390px; the three appearances; no errors, no ads.
+
+**Stage 3 (the founder, in Admin Mode, 2026-12-24):** Meridian published: Game Library 89
+(Geography, available), Games page 69, homepage 86. All eight earlier records unchanged; no
+unpublished drafts; the results accepted by the founder. Read as a guest by the agent: the
+same versions, nine games with Meridian last, its picture loads, no errors.
+
+**Approved differences from the plan, not defects:**
+- **No description** in Meridian's record: intentional. The built-in record
+  (`data/entries.js`) has one; don't "correct" the live record from it.
+- Its own promotional artwork, square and wide, instead of `meridian-card.webp`, which stays
+  as the built-in picture.
+- The homepage: Meridian is the featured game in place of Chess Forge, and has a card at the
+  end of the carousel (its key there is `home.carousel.chess-forge`; the game is Meridian).
+- `verify_meridian_publication.sql` is written for the plan, so three of its rows are false by
+  design: "directly after 63", "as approved" and "homepage: still version 65".
+  `verify_meridian_final.sql` (on the development branch) was written afterwards; its first row expects the description.
+
+First published as Arcade, the default for a new game; corrected before closing.
+
+## Update: the map's names (approved 2026-12-25)
+
+Code only, from `main` at `cff0f7d`: Meridian's own files as approved on staging (`d9e0b1f`),
+its two map fonts, label positions, tests and tools. No database, content, artwork or
+availability step, and nothing else from the development branch.
+
+**Rollback:** promote the deployment of `cff0f7d` (8835171209). It knows Geography, so the
+published pages and Game Library stay as they are; the rollback above isn't needed. The
+Label Style kept in a visitor's browser is then ignored.
+
+Accepted: in a very tight spot, a hovered name's line may cross something; an arrow key
+pressed just as a zoom in from the whole world starts can be lost. Not verified: a physical
+phone.

@@ -80,6 +80,13 @@ test('every country: a unique id, a name, a shape at every level, a label on its
   countries.forEach(c => { const [x, y] = c.anchors[0]; assert.equal(G.pick(detail, x, y, { reach: 0.0004 }), c.id, `${c.name}'s label`); });
 });
 
+// The boxes names are drawn in (tools/build-labels.mjs): the whole box, not only its middle.
+test('names have room on their own land: no box leaves its country', () => {
+  const region = LEVELS.find(L => L.name === 'region'), out = [];
+  countries.filter(c => c.area > 3e-6).forEach(c => c.anchors.forEach(([x, y, w, h]) => { for (let i = -4; i <= 4; i++) for (let j = -2; j <= 2; j++) if (G.pick(region, x + i / 8 * w * 0.98, y + j / 4 * h * 0.98) !== c.id) { out.push(c.id); return; } }));
+  assert.deepEqual([...new Set(out)], []);
+});
+
 test('shapes are closed and whole: none jumps across the map', () => {
   LEVELS.forEach(L => L.shapes.forEach(s => s.polygons.forEach(p => p.rings().forEach(r => {
     assert.ok(r[0] === r[r.length - 2] && r[1] === r[r.length - 1], `${L.name} ${s.id} closed`);
@@ -194,6 +201,14 @@ test('streaks: right answers in a row, and the most in the round', () => {
   for (const right of [1, 1, 0, 1, 1, 1, 0]) { r.answer('GL', 0); r.answer(right ? r.target : r.target === 'C' ? 'D' : 'nowhere', 0); if (r.phase === 'asking') r.answer('G', 0); seen.push([r.streak, r.longest]); r.advance(); }
   assert.deepEqual(seen.slice(0, 6), [[1, 1], [2, 2], [0, 2], [1, 2], [2, 2], [3, 3]]);
   const next = Locate.createRound(['A'], {}); assert.deepEqual([next.streak, next.longest], [0, 0], 'a new round starts anew');
+});
+
+test('leader lines: whether they cross, and whether one enters a box', () => {
+  assert.ok(G.cross([0, 0, 10, 10], [0, 10, 10, 0]));
+  assert.ok(!G.cross([0, 0, 10, 10], [20, 0, 30, 10]) && !G.cross([0, 0, 4, 4], [0, 10, 10, 0]));
+  assert.ok(G.cross([0, 0, 10, 0], [5, 0, 15, 0]) && !G.cross([0, 0, 4, 0], [5, 0, 15, 0]));
+  assert.ok(G.cuts([0, 0, 20, 0], 10, 0, 4, 4) && G.cuts([10, 0, 11, 0], 10, 0, 8, 8));
+  assert.ok(!G.cuts([0, 0, 20, 0], 10, 5, 4, 4) && !G.cuts([0, 0, 5, 0], 10, 0, 4, 4) && !G.cuts([0, 0, 20, 20], 16, 4, 6, 6));
 });
 
 test('the clock: stops with the last answer, and while paused', () => {

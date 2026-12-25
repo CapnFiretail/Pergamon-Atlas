@@ -10,11 +10,12 @@
 //
 // What it does: finds the boundaries neighbours share; names and ids; joins leased areas
 // to their country; leaves Antarctica out; projects to Mercator; simplifies each shared
-// boundary once, so neighbours always meet; and works out where labels go.
+// boundary once, so neighbours always meet. Where names stand is build-labels.mjs, run last.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildLabels } from './build-labels.mjs';
 
 const [source, client] = process.argv.slice(2);
 if (!source || !client) { console.error('Usage: node tools/build-geography.mjs <Natural Earth folder> <topojson-client folder>'); process.exit(1); }
@@ -149,36 +150,6 @@ shapes.forEach(c => { c.polys = c.arcs.map(p => ({ arcs: p, ring: ringOf(arcs, p
 // Biggest country first, so an enclave is drawn over the country around it, and asked before it.
 shapes.sort((a, b) => b.polys[0].area - a.polys[0].area);
 
-// ── Labels: where a name sits ───────────────────────────────────────────
-// An anchor { x, y, w, h }: a point well inside, and the room for text around it. The
-// first is the best; a big country has more, for when only part of it is in view.
-function anchors(poly) {
-  const rings = poly.arcs.map(r => ringOf(arcs.map((a, i) => coarse[i]), r));
-  const [x0, y0, x1, y1] = poly.box, W = x1 - x0, H = y1 - y0;
-  const inside = (x, y) => { let n = false; rings.forEach(r => { for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) n = !n; } }); return n; };
-  const room = (x, y) => {               // to the nearest edge across and down, over a line's height
-    let l = x - x0, r = x1 - x, u = y - y0, d = y1 - y;
-    rings.forEach(q => { for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i];
-      if ((a[1] > y) !== (b[1] > y)) { const e = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) - x; if (e < 0) l = Math.min(l, -e); else r = Math.min(r, e); }
-      if ((a[0] > x) !== (b[0] > x)) { const e = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) - y; if (e < 0) u = Math.min(u, -e); else d = Math.min(d, e); } } });
-    return { x, y, w: 2 * Math.min(l, r), h: 2 * Math.min(u, d) };
-  };
-  const score = a => Math.min(a.w, a.h * 3.2);
-  const N = 28, all = [];
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + W * (i + 0.5) / N, y = y0 + H * (j + 0.5) / N; if (inside(x, y)) all.push(room(x, y)); }
-  if (!all.length) return [{ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: W, h: H }];
-  all.sort((a, b) => score(b) - score(a));
-  let best = all[0];
-  for (let s = 0.5 / N; s > 0.001; s /= 2) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = best.x + dx * s * W, y = best.y + dy * s * H; if (inside(x, y)) { const r = room(x, y); if (score(r) > score(best)) best = r; } }
-  const out = [best];
-  if (Math.max(W, H) > 0.02) for (const a of all) {
-    if (out.length >= 14 || score(a) < score(best) * 0.22) break;
-    if (out.every(b => Math.hypot(a.x - b.x, a.y - b.y) > Math.max(W, H) * 0.2)) out.push(a);
-  }
-  return out;
-}
-const coarse = arcs.map((_, i) => simplify(i, (1 / 8000) ** 2));
-
 // ── Neighbours never share a tint ───────────────────────────────────────
 const owners = new Map();
 shapes.forEach((c, i) => c.arcs.flat(2).forEach(a => { const k = a < 0 ? ~a : a; if (!owners.has(k)) owners.set(k, new Set()); owners.get(k).add(i); }));
@@ -195,7 +166,7 @@ const countries = shapes.filter(c => c.id).map((c, i) => {
     const b = [p.box[0] + s, p.box[1], p.box[2] + s, p.box[3]];
     if (Math.max(b[0] - main[2], main[0] - b[2], 0) <= reach && Math.max(b[1] - main[3], main[1] - b[3], 0) <= reach * 0.6) { box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); }
   }));
-  const out = { id: c.id, name: c.name, tint: tint[i], area: Number(c.polys.reduce((s, p) => s + p.area, 0).toPrecision(4)), box: box.map(r7), anchors: anchors(c.polys[0]).map(a => [a.x, a.y, a.w, a.h].map(r7)) };
+  const out = { id: c.id, name: c.name, tint: tint[i], area: Number(c.polys.reduce((s, p) => s + p.area, 0).toPrecision(4)), box: box.map(r7) };
   if (LABELS[c.id]) out.label = LABELS[c.id];
   return out;
 });
@@ -212,7 +183,7 @@ const WATERS = [
   ['North Atlantic|Ocean', 60, [[-42, 33], [-40, 45], [-48, 26]], 1], ['South Atlantic|Ocean', 50, [[-15, -27], [-14, -38], [-20, -18]], 1],
   ['Indian|Ocean', 50, [[80, -26], [76, -34], [88, -14]], 1], ['North Pacific|Ocean', 60, [[-148, 31], [-146, 40], [-150, 24], [175, 32]], 1],
   ['South Pacific|Ocean', 60, [[-118, -32], [-112, -20], [-125, -42]], 1], ['Arctic Ocean', 40, [[165, 79], [150, 80]], 1],
-  ['Mediterranean Sea', 15, [[18.6, 34.7], [18.5, 35.6], [5.5, 39]]], ['Black Sea', 8, [[34.6, 43.4]]], ['Caspian|Sea', 4.2, [[50.7, 41.6], [51, 39.5]]],
+  ['Mediterranean Sea', 15, [[18.6, 34.7], [18.5, 35.6], [5, 37.95]]], ['Black Sea', 8, [[34.6, 43.4]]], ['Caspian|Sea', 4.2, [[50.7, 41.6], [51, 39.5]]],
   ['Red|Sea', 3.4, [[38, 20.4]]], ['Arabian|Sea', 14, [[64, 15], [62, 12]]], ['Bay of|Bengal', 9, [[88, 14.5], [88, 11]]], ['South|China Sea', 8, [[114, 13.5], [113.5, 17]]],
   ['Philippine|Sea', 12, [[133, 19], [132, 14]]], ['Coral|Sea', 9, [[154, -17]]], ['Tasman|Sea', 12, [[161, -38]]], ['Caribbean Sea', 14, [[-75, 14.8], [-73, 14]]],
   ['Gulf of|Mexico', 11, [[-91, 25]]], ['Hudson|Bay', 11, [[-86, 59.8]]], ['North|Sea', 6, [[3, 56.4], [3.4, 55]]], ['Norwegian|Sea', 14, [[2, 67.5]]],
@@ -241,3 +212,4 @@ for (const L of LEVELS) {
   const [least, at] = LAKES[L.name], water = lakes.filter(p => p[0].area * at * at >= least).map(p => p.filter((r, i) => i === 0 || r.area * at * at >= least / 4).map(r => code(lighter(r.pts, r.weights, limit))));
   console.log(L.name + '.json', out.length, 'arcs', points, 'points', water.length, 'lakes', write(L.name + '.json', { schema: 2, level: L.name, maxScale: Number.isFinite(L.k) ? L.k : null, grid: L.q, arcs: out, shapes: list, lakes: water }), 'bytes');
 }
+buildLabels();
