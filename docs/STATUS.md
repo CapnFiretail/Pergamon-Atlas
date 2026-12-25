@@ -6,8 +6,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 ## Now
 
 - **Three states, kept apart:**
-  - **Production:** `865357f` (`origin/main`), Meridian's map names, released 2026-12-25 from
-    `cff0f7d`: Meridian's files only, equal to this branch's `d9e0b1f`.
+  - **Production:** `2ab5b6f` (`origin/main`), Meridian's US States Quest, released 2026-12-25
+    from `865357f`: Meridian's files only, equal to this branch's `dfaed1d`.
   - **Staging's source, the development branch:** `development/v1-admin-infrastructure`,
     pushed 2026-12-25 with the merge of `main` (`af17e2f`) and Meridian's leader lines and
     Label Style (`ae9e367`); its newest commit is the deployment (`DEVELOPMENT.md` › Verifying).
@@ -15,9 +15,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
     arcade shell and clock (`3594d16`), and Development Objective 003 (`ac90980`,
     `67780c4`, `fffa3ec`). **The rebuilt games await the founder's acceptance;**
     none of this is approved for release.
-  - **Outstanding: merge `main` (`865357f`) into the development branch,** with the founder's
-    approval, before the next release: until then `main` can't fast-forward to it. The
-    release's code is here already; its documents overlap with these, so keep this branch's.
+  - **Reconciled, 2026-12-25:** `main` (`2ab5b6f`) is merged into this branch, whose documents
+    were kept; the code was here already, so the merge changed none of it.
   - **Reconciled before that:** `af17e2f` brought in everything on `main` up to `cff0f7d`, Meridian's
     Retry fix and production scripts included. The merge was verified: design 169, games 125,
     CMS 213 and 16 browser suites, Meridian's with the exception under Risks; reviewed by
@@ -54,9 +53,9 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   with `fileURLToPath`; no other script had the fault); the local server listens on
   loopback only and draws staging's published homepage (497), never production; Vercel
   read access confirmed.
-- **Production baseline:** `865357f` (Vercel deployment 8849545598), released 2026-12-25.
-  **Rollback:** promote `cff0f7d` (8835171209), Meridian's first release, 2026-12-24; no
-  content or database step. **Before that:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
+- **Production baseline:** `2ab5b6f` (Vercel deployment 8851676048), released 2026-12-25.
+  **Rollback:** promote `865357f` (8849545598), Meridian's map names, the same day; no
+  content or database step. Before it `cff0f7d` (8835171209), Meridian's first release, 2026-12-24. **Before that:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
   2026-12-17: Tic-Tac-Toe (`8fcf1db`) and its built-in record and release notes (`3c2e9e7`).
   **Its own rollback then:** `8fcf1db` (`dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`);
   no schema or content changed with that release. Content before Meridian was as the
@@ -112,8 +111,7 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   **Rollback: never the code alone;** the code before it refuses the published homepage and
   Games page. In order: restore homepage 65 and Games page 58; Meridian Archived and Arcade
   in the library, publish; then promote `3c2e9e7`'s deployment (8622733759). In full, with
-  what to check first: `cms/RELEASE-MERIDIAN.md` on the development branch. **`main` still has
-  the older version, whose rollback lacks the homepage: don't follow that one.**
+  what to check first: `cms/RELEASE-MERIDIAN.md`.
 - **Meridian's map names, approved by the founder and on production since 2026-12-25
   (`865357f`; `cms/RELEASE-MERIDIAN.md` › Update):** new placement
   (`map.js`, positions from `tools/build-labels.mjs`), leader lines, and Label Style in the
@@ -125,9 +123,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   country's name off its land,
   new answers' excepted. Deferred: an arrow key pressed just as a zoom in from the whole world
   starts can be lost.
-- **Meridian, US States Quest: phase 1 (map and transition, `af7f452`) reviewed by the founder;
-  phase 2 (the game) accepted by the founder, 2026-12-25, with a last
-  refinement: a state's name stands in the middle of it. Its release is authorized.** The second mode in Game Modes: the 50 states (`roster.states`), once each in random
+- **Meridian, US States Quest: accepted by the founder and on production since 2026-12-25
+  (`2ab5b6f`; `cms/RELEASE-MERIDIAN.md` › Update).** The second mode in Game Modes: the 50 states (`roster.states`), once each in random
   order, played by the same code as Country Quest (`page.js` `MODES`: only the words and the list
   differ). Washington, D.C., the territories, other countries and the land where Alaska and
   Hawaii really lie are no answers, say so when chosen, and have no dots. Leaving a round with
@@ -154,7 +151,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 
 - **Meridian's `play` checks fail now and then** ("Enter answers" and the three after it): the
   country asked for is random, and for 27 of 197 the middle of the map isn't on it. The test's
-  fault, the same on `main`; not fixed.
+  fault, the same on `main`; not fixed. So does `side` at Label Style, rarely: the view of a
+  random country may hold no name to compare.
 - **Fallback pictures.** The wide pictures of Chess Forge and Connect Four are uploads, which
   the built-in records (`data/entries.js`) can't hold; nothing drawn from them needs these
   yet (`cms/ARCHITECTURE.md` §13).

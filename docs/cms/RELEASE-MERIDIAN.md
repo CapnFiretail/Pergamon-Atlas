@@ -158,3 +158,26 @@ changed. Homepage 86, Games page 69 and the Game Library exactly as before. Six 
 played at 1440px and on an emulated phone, both label styles' fonts loaded, no errors;
 homepage, Games page, Tic-Tac-Toe and Chess Forge draw. Before it, on the release commit:
 unit tests 22/22, Meridian's whole browser suite 192/192, accepted by Codex.
+
+## Update: US States Quest (authorized 2026-12-25)
+
+Code only, from `main` at `865357f`: Meridian's own files as on the development branch at
+`dfaed1d`, accepted by the founder on staging (`918772f`) and with a last refinement of where
+the states' names stand: the map, the page, the states' data (`data/geography/us/`), tests and
+tools. Nothing else from the development branch; no database, content, artwork or availability
+step. Country Quest stays the mode Meridian opens in; its data are unchanged.
+
+**Rollback:** promote the deployment of `865357f` (8849545598). Nothing else to undo: no
+content or kept setting knows of the second mode.
+
+Accepted: on a phone held sideways the game card covers much of the map, as in Country Quest;
+turning or resizing in the flight goes straight to its end. Not verified: a physical phone.
+
+**Result (the agent, as a guest, reads only, 2026-12-25):** `main` at `2ab5b6f`, Vercel
+deployment 8851676048, success. Every site file served exactly (the generated configuration
+and the ignored READMEs aside); of the live files only the release's changed. At 1440px and on
+an emulated phone: opens as Country Quest, six answers; leaving asks; all 50 states played to
+the results; back to Country Quest; both label styles; no errors. Homepage, Games page,
+Tic-Tac-Toe and Chess Forge draw. Before it, on the release commit: unit tests 35/35 and six
+parts of Meridian's browser suite (two needed another run: `../STATUS.md` › Risks); accepted
+by Codex.
