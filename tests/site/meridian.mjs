@@ -222,14 +222,14 @@ if (wants('desktop')) {
   ok(await f.isVisible('[data-action="retry"]') && !await f.isVisible('[data-face="start"]'), 'incomplete data: the same notice, its button in reach');
   await f.unroute(/geography\/countries\.json/); await f.click('[data-action="retry"]'); await f.waitForFunction(() => document.querySelector('[data-notice]').hidden); ok(await f.isVisible('[data-face="start"]'), 'and trying again works there too'); await f.context().close();
 
-  // The names' fonts late, then not at all: no name shows early, and the game goes on without them.
+  // The names' fonts late, then only one of the two: no name shows early, and the game goes on without them.
   const l = await open({ block: /geography\/world\.json/ }); await l.waitForSelector('[data-action="retry"]:not([hidden])'); await l.context().unroute(/geography\/world\.json/);
-  let late = 700; await l.route(/map-fonts/, async r => { await new Promise(f => setTimeout(f, late)); if (late) await r.continue(); else await r.abort(); });
+  let late = 700; await l.route(/map-fonts/, async r => { await new Promise(f => setTimeout(f, late)); if (late || !/italic/.test(r.request().url())) await r.continue(); else await r.abort(); });
   await l.reload({ waitUntil: 'commit' });
   const early = await l.evaluate(async () => { const seen = new Set(); while (!window.PergamonMeridian?.map || !document.querySelector('[data-notice]')?.hidden) { window.PergamonMeridian?.map?.stats().labels.forEach(n => seen.add(n.id)); await new Promise(requestAnimationFrame); } for (let i = 0; i < 20; i++) { PergamonMeridian.map.stats().labels.forEach(n => seen.add(n.id)); await new Promise(requestAnimationFrame); } return [...seen].filter(i => i[0] !== '~'); });
   ok(!early.length && await l.evaluate(() => [...document.fonts].some(f => /alegreya/.test(f.family))), 'late fonts: no country named while they come ' + early.slice(0, 5));
   late = 0; await l.evaluate(() => PergamonMeridian.map.setLettering('modern'));
-  ok(await l.evaluate(async () => { const m = PergamonMeridian.map; m.setState('LU', 'correct'); m.setLabel('LU', true); await new Promise(r => setTimeout(r, 400)); return m.stats().labels.some(n => n.id === 'LU') && ![...document.fonts].some(f => /source-serif/.test(f.family)); }), 'no font: an answer is named all the same'); await l.context().close();
+  ok(await l.evaluate(async () => { const m = PergamonMeridian.map; m.setState('LU', 'correct'); m.setLabel('LU', true); await new Promise(r => setTimeout(r, 400)); return m.stats().labels.some(n => n.id === 'LU') && ![...document.fonts].some(f => /source-serif/.test(f.family)); }), 'half a font: neither half is used, and an answer is named all the same'); await l.context().close();
 }
 
 // A name just asked for is always there, on every screen, with the whole world in view.

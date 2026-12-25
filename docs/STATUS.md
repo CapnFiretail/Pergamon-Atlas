@@ -7,16 +7,19 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 
 - **Three states, kept apart:**
   - **Production:** `cff0f7d` (`origin/main`), Meridian's code, released 2026-12-24.
-  - **Staging's source, the development branch as pushed:** `13f441f` on
-    `development/v1-admin-infrastructure`; Vercel reports that deployment (8844022329)
-    successful. Not on production: Connect Four and Snake (`d402810`), Ember & Tide with the
-    shared arcade shell and clock (`3594d16`), Development Objective 003 (`ac90980`,
-    `67780c4`, `fffa3ec`), and Meridian's new map names with their comparison panel (`13f441f`).
-  - **Merged locally, not pushed:** `main` (`cff0f7d`) into the development branch, 2026-12-25.
-    The branch now contains everything on `main`, Meridian's Retry fix and production scripts
-    included. Neither acceptance of the rebuilt games nor release approval. Verified: design
-    169, games 125, CMS 213 and 16 browser suites, Meridian's with the exception under Risks;
-    reviewed by Codex: nothing lost from either branch.
+  - **Staging's source, the development branch:** `development/v1-admin-infrastructure`,
+    pushed 2026-12-25 with the merge of `main` (`af17e2f`) and Meridian's leader lines and
+    Label Style (`ae9e367`); its newest commit is the deployment (`DEVELOPMENT.md` › Verifying).
+    Not on production: Connect Four and Snake (`d402810`), Ember & Tide with the shared
+    arcade shell and clock (`3594d16`), Development Objective 003 (`ac90980`, `67780c4`,
+    `fffa3ec`), and Meridian's map names (`13f441f`, `ae9e367`), provisionally accepted
+    pending the founder's staging review. **The rebuilt games await the founder's acceptance;**
+    none of this is approved for release.
+  - **Branches reconciled:** the development branch contains everything on `main`, Meridian's
+    Retry fix and production scripts included. The merge was verified: design 169, games 125,
+    CMS 213 and 16 browser suites, Meridian's with the exception under Risks; reviewed by
+    Codex: nothing lost from either branch. Meridian's update after it: every part of its
+    browser suite, its unit tests, and Codex's review of the final corrections.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.
