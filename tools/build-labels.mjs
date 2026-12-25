@@ -31,6 +31,10 @@ function twoLines(text) {
 
 const ROOMY = 0.045;                     // a lettering size (of the world's width) past which more room is worth little
 const PULL = 0.65;                       // how strongly a name is drawn to the middle
+// States lie side by side and are read together, and their names need little of their room:
+// they are drawn harder to the middle, once there is enough. The roomiest place stays the next
+// best, for when the middle is too tight.
+const WEIGHTS = { 'us/': { roomy: 0.003, pull: 3 } };
 const GRID = 34, MOST = 12;
 
 function areaAndMiddle(r) {
@@ -53,6 +57,7 @@ function sizeAt(rings, x, y, W, H, cap = Infinity) {
 
 // folder: '' for the world, or a part of it with files of its own ('us/').
 export function buildLabels(folder = '') {
+  const usual = { roomy: ROOMY, pull: PULL }, own = WEIGHTS[folder];
   const read = name => JSON.parse(readFileSync(new URL(folder + name + '.json', FOLDER), 'utf8'));
   const file = read('countries'), level = G.decode(read('region'));
   const shapes = new Map(level.shapes.filter(s => s.id).map(s => [s.id, s]));
@@ -65,23 +70,25 @@ export function buildLabels(folder = '') {
     polys.filter((p, i) => !i || (i < 4 && p.area > main.area * 0.3)).forEach((p, nth) => {
       const [x0, y0, x1, y1] = p.box, W = x1 - x0, H = y1 - y0, reach = Math.sqrt(p.area) || 1e-9;
       const water = level.lakes.filter(l => l.box[0] < x1 && l.box[2] > x0 && l.box[1] < y1 && l.box[3] > y0 && Math.max(l.box[2] - l.box[0], l.box[3] - l.box[1]) > reach * 0.12).flatMap(l => l.rings);
-      const judge = (x, y, [w, h]) => {
+      const judge = (x, y, [w, h], { roomy, pull }) => {
         if (!G.contains(p.rings, x, y)) return null;
         const size = sizeAt(p.rings, x, y, w, h), dry = water.length ? sizeAt(water, x, y, w, h, size) : size, off = Math.hypot(x - p.x, y - p.y) / reach;
         const use = 0.4 * size + 0.6 * dry;
-        return { x, y, w: size * w, h: size * h, score: use / (1 + use / ROOMY) / (1 + PULL * off * off) };
+        return { x, y, w: size * w, h: size * h, score: use / (1 + use / roomy) / (1 + pull * off * off) };
       };
-      const found = forms.map(f => {
+      const search = by => forms.map(f => {
         const all = [];
-        for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) { const a = judge(x0 + W * (i + 0.5) / GRID, y0 + H * (j + 0.5) / GRID, f); if (a) all.push(a); }
+        for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) { const a = judge(x0 + W * (i + 0.5) / GRID, y0 + H * (j + 0.5) / GRID, f, by); if (a) all.push(a); }
         if (!all.length) return null;
         all.sort((a, b) => b.score - a.score);
         let best = all[0];
-        for (let s = 0.5 / GRID; s > 0.0005; s /= 2) for (let again = true; again;) { again = false; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = judge(best.x + dx * s * W, best.y + dy * s * H, f); if (a && a.score > best.score * 1.0001) { best = a; again = true; } } }
+        for (let s = 0.5 / GRID; s > 0.0005; s /= 2) for (let again = true; again;) { again = false; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = judge(best.x + dx * s * W, best.y + dy * s * H, f, by); if (a && a.score > best.score * 1.0001) { best = a; again = true; } } }
         return { best, all };
       });
+      const found = search(own || usual);
       if (!found[0]) { if (!nth) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: W, h: H }); return; }
       found.forEach(f => f && out.push(f.best));
+      if (own) search(usual).forEach(f => { if (f && out.every(b => Math.hypot(f.best.x - b.x, f.best.y - b.y) > reach * 0.05)) out.push(f.best); });
       if (Math.max(W, H) > 0.02) for (const a of found[0].all.sort((a, b) => b.w - a.w)) {
         if (out.length >= MOST || a.w < found[0].best.w * 0.3) break;
         if (out.every(b => Math.hypot(a.x - b.x, a.y - b.y) > Math.max(W, H) * 0.2)) out.push(a);

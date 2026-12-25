@@ -252,6 +252,17 @@ test('the states’ outline is the country’s, point for point; simplified, nea
   });
 });
 
+test('a state’s name stands in the middle of it, or as near as its shape allows, wholly on its land', () => {
+  let sum = 0;
+  STATES.forEach(c => {
+    const s = inStates[1].shapes.find(s => s.id === c.id), size = r => { let a = 0, x = 0, y = 0; const ox = r[0], oy = r[1]; for (let i = 2; i < r.length; i += 2) { const p = r[i - 2] - ox, q = r[i - 1] - oy, u = r[i] - ox, v = r[i + 1] - oy, d = p * v - u * q; a += d; x += (p + u) * d; y += (q + v) * d; } return [Math.abs(a) / 2, ox + x / 3 / a, oy + y / 3 / a]; };
+    const [area, x, y] = s.polygons.map(p => size(p.rings()[0])).sort((a, b) => b[0] - a[0])[0], [ax, ay, w, h] = c.anchors[0], off = Math.hypot(ax - x, ay - y) / Math.sqrt(area);
+    assert.ok(off < 0.35, `${c.name} ${off.toFixed(2)}`); sum += off;
+    for (const i of [-0.48, 0, 0.48]) for (const j of [-0.48, 0, 0.48]) assert.equal(G.pick(inStates[1], ax + i * w, ay + j * h), c.id, c.name);
+  });
+  assert.ok(sum / 50 < 0.1, `on average ${(sum / 50).toFixed(3)} of its size away`);
+});
+
 test('composed: every index is of the composed level', () => {
   inStates.forEach(L => L.shapes.filter(s => STATES.some(c => c.id === s.id)).forEach(s => {
     const own = new Set(s.polygons.flatMap(p => p.arcs.flat().map(a => (a < 0 ? ~a : a)))), listed = new Set(s.coast.concat(s.border));

@@ -760,6 +760,8 @@
     const openWater = (key, p, w, h) => recall(key + '~', 3, () => [-4, -3, -2, -1, 0, 1, 2, 3, 4].every(i => [-0.5, 0, 0.5].every(j => !G.pick(level(), p.x + i / 8 * w * 1.06 / cam.k, p.y + j * h / cam.k))));
     const FAR = [14, 28, 46, 68, 96];        // how far beyond a country's edge a name at the end of a line stands, px
     const NARROW = 0.152;                   // the size of name a country has room for, to its own size: below this it is too slim
+    // A state's name moves off its middle only as far as it must, to clear a lake or a marker.
+    const NEAR = [[0, 0], ...[0.2, 0.4, 0.6, 0.8, 1].flatMap(d => [[0, -d], [0, d], [d, 0], [-d, 0]])];
     const SLOTS = [[0, 0], [0, -0.6], [0, 0.6], [0.6, 0], [-0.6, 0], [0, -1], [0, 1], [1, 0], [-1, 0]];
     function placeLabels() {
       const placed = [], lines = [], L = level(), ponds = [];
@@ -825,10 +827,10 @@
           const slackX = Math.max(0, room - w - f.size * 0.5) / 2, slackY = Math.max(0, tall - h - f.size * 0.25) / 2, m = must || stays ? 6 : 16;
           const mid = (v, half, edge, slack) => Math.max(-slack, Math.min(slack, Math.max(m + 1 + half - v, Math.min(0, edge - m - 1 - half - v))));
           const cx = sx(ax), cy = sy(ay), bx = mid(cx, w / 2, size.w, slackX), by = mid(cy, h / 2, size.h, slackY);
-          const base = 3.2 * Math.min(1, Math.hypot(ax - hx, ay - hy) / Math.sqrt(c.area)) + j * 0.7 + (tight ? 1 : 0) - (stays ? 1.2 : 0);
-          SLOTS.forEach(([p, q], n) => {
+          const base = 3.2 * Math.min(1, Math.hypot(ax - hx, ay - hy) / Math.sqrt(c.area)) + j * 0.7 + (tight ? 1 : 0) - (stays ? (c.of ? 0.4 : 1.2) : 0);      // a state's goes back to its middle sooner
+          (c.of ? NEAR : SLOTS).forEach(([p, q], n) => {
             const dx = n ? p * slackX : bx, dy = n ? q * slackY : by, x = cx + dx, y = cy + dy, dodge = clear(c, x, y, w, h, 5);
-            const cost = base + (n ? 0.6 + n * 0.12 : 0) - (stays && old.item.slot === n ? 0.5 : 0) + (dodge ? 0 : 4) + (wet(x, y, w, h) ? 1.4 : 0);
+            const cost = base + (!n ? 0 : c.of ? 0.2 + 0.35 * Math.hypot(dx - bx, dy - by) / f.size : 0.6 + n * 0.12) - (stays && old.item.slot === n ? (c.of ? 0.2 : 0.5) : 0) + (dodge ? 0 : 4) + (wet(x, y, w, h) ? 1.4 : 0);
             if (cost >= score || (!dodge && !loose) || !fits(x, y, w, h, m) || !free(x, y, w, h)) return;
             score = cost;
             best = { key, slot: n, c, lines, f, x, y, w, h, world: [ax, ay], dx, dy };

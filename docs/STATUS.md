@@ -126,7 +126,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   new answers' excepted. Deferred: an arrow key pressed just as a zoom in from the whole world
   starts can be lost.
 - **Meridian, US States Quest: phase 1 (map and transition, `af7f452`) reviewed by the founder;
-  phase 2 (the game) on staging, awaiting the founder's acceptance; not released.** The second mode in Game Modes: the 50 states (`roster.states`), once each in random
+  phase 2 (the game) accepted by the founder, 2026-12-25, with a last
+  refinement: a state's name stands in the middle of it. Its release is authorized.** The second mode in Game Modes: the 50 states (`roster.states`), once each in random
   order, played by the same code as Country Quest (`page.js` `MODES`: only the words and the list
   differ). Washington, D.C., the territories, other countries and the land where Alaska and
   Hawaii really lie are no answers, say so when chosen, and have no dots. Leaving a round with
