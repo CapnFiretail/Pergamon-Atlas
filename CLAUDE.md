@@ -1,15 +1,16 @@
 # Pergamon Atlas: agent guide
 
-The shared starting point for every AI agent (Claude, ChatGPT, others).
-Permanent rules and routing only: current state is in `docs/STATUS.md`, facts
-are in the files routed below. Link to them; don't copy them here.
+The shared starting point for every AI agent, from any provider.
+Permanent rules and routing only: roles and how the agents work together are in
+`AGENTS.md`, current state is in `docs/STATUS.md`, facts are in the files routed
+below. Link to them; don't copy them here.
 
 A browser-gaming site: static HTML/CSS/JS in `PergamonAtlas.V1/` (Vercel
 output directory), Supabase for accounts and the homepage CMS.
 
 ## Reading
 
-1. This file, then `docs/STATUS.md`. Nothing else by default.
+1. This file, `AGENTS.md`, then `docs/STATUS.md`. Nothing else by default.
 2. Then only the sections your task routes to. List a document's headings
    (`grep -n "^##" <file>`) and read that section's lines, not the file.
 3. In code, search for the symbol first. The comment at the top of each
@@ -73,11 +74,12 @@ Paths under `scripts/`, `styles/` and `data/` are in `PergamonAtlas.V1/`.
 | Page drawing (every editable page) | Headers of `scripts/page.js`, `page-widgets.js`; `docs/cms/ARCHITECTURE.md` §11 |
 | Make a page editable; page and widget registries | `docs/design/HANDBOOK.md` › Making a page editable; headers of `scripts/cms/pages.js`, `widgets.js` |
 | Game records | Header of `data/entries.js`; `docs/cms/ARCHITECTURE.md` §13 |
-| A game page (layout, heading, a game's code) | Headers of `styles/game-workspace.css` (or `arcade-workspace.css`), `game-elements.css` and `scripts/games/<game>/*.js`; Tic-Tac-Toe is the example. Battleship, Blackjack, Breakout, Chess Forge and Pong are legacy pages |
+| A game page (layout, heading, a game's code) | Headers of the game's layout (`styles/game-workspace.css`, `arcade-workspace.css` with `scripts/games/arcade/`, `dual-workspace.css` or `trio-workspace.css`), `game-elements.css` and `scripts/games/<game>/*.js`; Tic-Tac-Toe is the example |
 | Content document and fields | `docs/cms/ARCHITECTURE.md` §3 (schema 1), §11 (schema 2); `scripts/cms/content.js` |
 | Admin Mode | `docs/cms/ARCHITECTURE.md`: §5a mode, §5b cards, §5c images, §5d publishing, §5e collections and history, §5f navigation, §12 Layout Mode |
 | Database, access, media | `docs/cms/ARCHITECTURE.md` §2–4; the one migration in `supabase/proposed/` |
 | Staging | `docs/cms/STAGING.md` › Keeping production isolated (0016: `STAGING-0016.md`) |
+| Agent roles, independent reviews, session and context procedures | `AGENTS.md`; `docs/DEVELOPMENT.md` › Agent sessions |
 | Workflow, environments, local development server | `docs/DEVELOPMENT.md`; header of `tools/dev-server.mjs` |
 | Colours, spacing, surfaces | `styles/theme.css` (values); `scripts/design/colors.js`, `surfaces.js` (uses) |
 | Look of an editing canvas (either engine) | Header of `styles/canvas-kit.css`; `HANDBOOK.md` › Files |
@@ -94,7 +96,8 @@ Paths under `scripts/`, `styles/` and `data/` are in `PergamonAtlas.V1/`.
 
 ## Finishing a milestone
 
-1. Run the checks the change calls for (`docs/cms/TESTING.md` › Run).
+1. Run the checks the change calls for (`docs/cms/TESTING.md` › Run), then the
+   independent review `AGENTS.md` calls for.
 2. Handbook: every new or changed reusable component, widget, element or design token
    has its entry in the same milestone (live example, inputs, Source paths where they
    apply). Explain any exception in the report.

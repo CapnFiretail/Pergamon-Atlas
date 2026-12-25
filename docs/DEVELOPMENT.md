@@ -19,9 +19,10 @@ approval, which covers the next step only.
 
 1. **Local.** Check the server with `tools\dev-server status`, and `start` it if
    needed. Implement in the working files and run the checks the change calls for
-   (`cms/TESTING.md` › Run).
+   (`cms/TESTING.md` › Run), then the independent review `AGENTS.md` calls for.
    **Stop for local review, before committing:** give the addresses to open.
-2. **Staging.** Commit, and push the development branch. Verify the deployment
+2. **Staging.** Commit, and push the development branch, each with its own approval
+   (`CLAUDE.md` › Rules). Verify the deployment
    (below). **Stop for release approval.**
 3. **Production.** Check that `main` fast-forwards to the approved commit, and
    push it. Verify production against that commit, as a guest, writing nothing.
@@ -42,6 +43,67 @@ Verifying:
 - No temporary review server while the persistent one is available. Automated
   tests may start their own on another port, and must stop it.
 - Checks that already passed on the same code aren't repeated.
+
+## Agent sessions
+
+Roles and rules: `AGENTS.md`. The procedures below hold for any agent; the commands of
+the tools in use now are in one table at the end, to be replaced when a tool is.
+
+**The local session record** keeps what belongs to one computer and changes often, out
+of the public repository: the active review session's id and objective, and the state of
+any service, account or device the agents use. It is a note in the implementer's own
+project memory, outside the repository. The implementer keeps it current, reads it after
+a reset, and gives the session id to the founder in its reports.
+
+**Review sessions**
+
+- **Read-only is set when a review session starts**, by the tool's own restriction, not
+  only by asking for it. It stays a rule for the reviewer whatever the tool allows, and
+  is checked again after the tool is updated.
+- One review session carries on across objectives, kept current by refreshes and by
+  shortening the conversation. It is replaced only when the founder decides; the new id
+  then goes in the local session record.
+- The founder can watch, and type into, the same session.
+- The request, and any code the reviewer reads, go to the reviewer's provider.
+- **An authorized implementation assignment for the reviewer** runs in a separate
+  session, started with the narrowest permissions the founder authorizes for it; the
+  review session continues alongside it. When the assignment ends, the reviewer returns
+  to read-only review.
+
+**Context**
+
+- **Refresh** brings an agent's instructions up to date without losing the conversation:
+  after documentation changes, before a new phase, or when an agent seems to work from an
+  old rule. Say: *"Refresh: re-read AGENTS.md, CLAUDE.md, docs/STATUS.md and the
+  documents your task routes to, then summarize in a few lines what changed for you."*
+  The summary shows it was done. A refresh changes no authorization and keeps the work in
+  progress.
+- **During an objective:** shorten a long conversation; never reset it or start a new
+  review session. After documentation changes, refresh every agent.
+- **Between objectives:** first record progress and decisions (`AGENTS.md` › Context);
+  then the implementer may reset, and refreshes the review session with the new objective.
+- **Resuming an unfinished objective:** the implementer reads `CLAUDE.md`, `AGENTS.md`,
+  `STATUS.md` and the local session record, resumes the review session named there, and
+  opens by naming the objective and asking for the last round reviewed. A mismatch means
+  the wrong session: stop and check, don't start over.
+
+**Commands of the tools in use** (checked 2026-12-17; not part of the agreement)
+
+| Need | Claude Code | Codex CLI |
+|---|---|---|
+| Start a read-only review | | `codex exec -s read-only -C <repository> -`, the request on standard input; prints `session id:` |
+| Send a round | | `codex exec --remote unix:// resume <session id> -o <reply file> -`; without its local service, `codex exec -s read-only -C <repository> resume <session id> -` |
+| Watch and step in | | `codex --remote unix:// resume <session id>` |
+| Find a lost session | `claude --resume` | `codex resume --all --include-non-interactive` |
+| Shorten the conversation | `/compact` | `/compact`, between rounds |
+| Reset | `/clear` | A new review session |
+| Resume | `claude --continue`, `claude --resume <id or name>` | `codex --remote unix:// resume <id>` |
+| How full the context is | `/context` | `/status` |
+| Read at start | `CLAUDE.md` (which sends it to `AGENTS.md`) | `AGENTS.md` (which sends it to `CLAUDE.md`) |
+
+With `--remote`, Codex takes no sandbox option, so a review never starts that way: start it
+with `-s read-only`, then resume it. Requests go on standard input, because PowerShell
+splits a prompt that contains quotation marks.
 
 ## The local server
 
