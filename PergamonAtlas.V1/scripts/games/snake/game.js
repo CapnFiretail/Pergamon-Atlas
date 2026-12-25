@@ -1,7 +1,9 @@
 // Snake page (games/snake/): draws the compact Page Heading from the game's
 // record, runs the game on its clock, draws the field on a canvas and keeps the
 // arcade shell (score, best, pause, settings, cards, instructions) in step.
-// Rules: rules.js. Timing: clock.js. Personal best: best.js. Layout:
+// Rules: rules.js. Timing, personal best and the shell's plumbing (heading,
+// cards, pause, settings, keys, hidden tab, canvas size): the arcade modules
+// (scripts/games/arcade/clock.js, best.js, shell.js). Layout:
 // styles/arcade-workspace.css; the field's colours: styles/games/snake.css.
 //
 //   phases    'ready' (the start card), 'playing', 'paused' (the paused card)
@@ -21,21 +23,22 @@
 //             while a game is being played.
 //   hidden    leaving the tab pauses the game; nothing moves while it is
 //             hidden and nothing is made up on return.
-//   best      kept in this browser (best.js); shown in the bar.
+//   best      kept in this browser under 'sn-hi' (arcade/best.js); shown in
+//             the bar.
 //   access    the canvas is described as an image; the score and best are text;
 //             starting, pausing, resuming and the end of a game are announced.
 //             The game itself needs sight of the field: it is not playable
 //             with a screen reader alone.
 //
 // Needs, loaded before it: data/entries.js (the record), the Page Heading
-// component, rules.js, clock.js, best.js. Markup it fills: [data-game="snake"].
+// component, the arcade modules, rules.js. Markup it fills: [data-game="snake"].
 (function () {
   'use strict';
-  const NS = window.PergamonSnake || {};
-  const R = NS.rules, CL = NS.clock, B = NS.best;
-  const C = window.PergamonComponents;
+  const A = window.PergamonArcade || {};
+  const R = (window.PergamonSnake || {}).rules, CL = A.clock, SH = A.shell;
   const root = document.querySelector('[data-game="snake"]');
-  if (!R || !CL || !B || !root) return;
+  if (!R || !CL || !A.best || !SH || !root) return;
+  const B = A.best.createBest('sn-hi');
 
   const SPEED_NAME = { slow: 'Slow', medium: 'Medium', fast: 'Fast' };
   const KEYS = {
@@ -47,35 +50,16 @@
   const ENDINGS = { wall: 'You hit the wall.', self: 'You ran into yourself.', full: 'You filled the whole field.' };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // ── Heading: the game's record names it ────────────────────────────────
-  const lib = window.PergamonGameLibrary;
-  const record = lib && lib.games && lib.games.snake;
-  const title = (record && record.name) || 'Snake';
-  const slot = root.querySelector('[data-slot="heading"]');
-  if (C && C.pageHeading && slot) {
-    const heading = C.pageHeading({ level: 1, variant: 'compact' });
-    heading.apply({ title, emblem: 'games' });
-    slot.replaceWith(heading.element);
-  }
-
-  // ── Elements ───────────────────────────────────────────────────────────
+  // ── The shell: heading, cards, pause, settings, keys, hidden tab ───────
+  const shell = SH.createShell({ root, id: 'snake', title: 'Snake', phase: () => phase, pause, resume });
+  const title = shell.title;
   const $ = sel => root.querySelector(sel);
-  const shell = $('.arcade-workspace');
-  const field = $('.arcade-field');
+  const field = shell.field;
   const canvas = $('.snake-canvas');
   const g = canvas.getContext('2d');
-  const overlay = $('[data-overlay]');
-  const cardTitle = $('[data-overlay-title]');
-  const cardText = $('[data-overlay-text]');
-  const playBtn = $('[data-action="play"]');
-  const restartBtn = $('[data-action="restart"]');
-  const pauseBtn = $('[data-action="pause"]');
-  const settingsBtn = $('[data-action="settings"]');
-  const popover = $('#snake-settings');
   const speedNote = $('[data-note="speed"]');
   const scoreEl = $('[data-stat="score"]');
   const bestEl = $('[data-stat="best"]');
-  const announcer = $('[data-announce]');
 
   // ── State ──────────────────────────────────────────────────────────────
   let s = R.create();
@@ -104,7 +88,7 @@
     newBest = false;
     phase = 'playing';
     clock.start(R.SPEEDS[speed]);
-    field.focus({ preventScroll: true });
+    shell.focusField();
     announce(`Game started at ${SPEED_NAME[speed].toLowerCase()} speed.`);
     update();
   }
@@ -120,7 +104,7 @@
     closeSettings(false);
     phase = 'playing';
     clock.resume();
-    field.focus({ preventScroll: true });
+    shell.focusField();
     announce('Resumed.');
     update();
   }
@@ -132,7 +116,7 @@
     if (newBest) best = s.score;
     announce(`Game over. ${ENDINGS[s.over] || ''} Score ${s.score}.` + (newBest ? ' A new best.' : ''));
     update();
-    if (shell.contains(document.activeElement) || document.activeElement === document.body) playBtn.focus({ preventScroll: true });
+    shell.focusPlay();
   }
   function steer(dir) { if (phase === 'playing') s = R.steer(s, dir); }
 
@@ -145,49 +129,20 @@
     return { title: won ? 'Field cleared' : 'Game over', text: `${ENDINGS[s.over] || ''} Score ${s.score}${newBest ? '. A new best!' : '.'}`, play: 'Play again', restart: false };
   }
   function update() {
-    const c = card();
-    overlay.hidden = !c;
-    if (c) {
-      cardTitle.textContent = c.title;
-      cardText.textContent = c.text;
-      playBtn.textContent = c.play;
-      restartBtn.hidden = !c.restart;
-    }
+    shell.card(card());
     scoreEl.textContent = String(s.score);
     bestEl.textContent = String(best);
-    pauseBtn.disabled = !inRound();
-    pauseBtn.setAttribute('aria-label', phase === 'paused' ? 'Resume' : 'Pause');
-    pauseBtn.querySelector('[data-icon="pause"]').hidden = phase === 'paused';
-    pauseBtn.querySelector('[data-icon="resume"]').hidden = phase !== 'paused';
-    field.classList.toggle('is-playing', phase === 'playing');
+    shell.sync();
     speedNote.textContent = inRound() && chosen !== speed
       ? `${SPEED_NAME[chosen]} starts with your next game. Restart to use it now.`
       : 'The speed stays the same for the whole game.';
     render();
   }
-  function announce(text) { announcer.textContent = text; }
+  function announce(text) { shell.announce(text); }
+  function closeSettings(returnFocus) { shell.settings.close(returnFocus); }
 
-  function openSettings() {
-    if (phase === 'playing') pause();
-    popover.hidden = false;
-    settingsBtn.setAttribute('aria-expanded', 'true');
-    const checked = popover.querySelector('input:checked');
-    if (checked) checked.focus({ preventScroll: true });
-  }
-  function closeSettings(returnFocus) {
-    if (popover.hidden) return;
-    popover.hidden = true;
-    settingsBtn.setAttribute('aria-expanded', 'false');
-    if (returnFocus) settingsBtn.focus({ preventScroll: true });
-  }
-
-  playBtn.addEventListener('click', () => { if (phase === 'paused') resume(); else start(); });
-  restartBtn.addEventListener('click', start);
-  pauseBtn.addEventListener('click', () => { if (phase === 'playing') pause(); else resume(); });
-  settingsBtn.addEventListener('click', () => { if (popover.hidden) openSettings(); else closeSettings(true); });
-  document.addEventListener('pointerdown', e => {
-    if (!popover.hidden && !popover.contains(e.target) && !settingsBtn.contains(e.target)) closeSettings(false);
-  });
+  shell.onPlay(() => { if (phase === 'paused') resume(); else start(); });
+  shell.onRestart(start);
   root.querySelectorAll('input[name="snake-speed"]').forEach(input => {
     if (input.checked) chosen = speed = input.value;
     input.addEventListener('change', () => {
@@ -198,27 +153,12 @@
     });
   });
 
-  // ── Keyboard ───────────────────────────────────────────────────────────
-  document.addEventListener('keydown', e => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    const t = e.target;
-    const onPage = t === document.body || t === document.documentElement;
-    if (!onPage && !shell.contains(t)) return;              // the site's other controls keep their keys
-    if (popover.contains(t)) {
-      if (e.key === 'Escape') { e.preventDefault(); closeSettings(true); }
-      return;                                               // the speed radios keep their arrows
-    }
-    const control = t !== field && /^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(t.tagName);
+  // ── Keyboard: steering (the shell handles the pause keys) ─────────────
+  shell.keys(e => {
     const dir = KEYS[e.key];
-    if (dir) {
-      if (phase === 'playing') { e.preventDefault(); steer(dir); }
-      return;
-    }
-    const isPause = e.key === ' ' || e.key === 'p' || e.key === 'P';
-    if (e.key === 'Escape' && phase === 'playing') { e.preventDefault(); pause(); return; }
-    if (!isPause || control) return;                        // a focused button answers Space itself
-    if (phase === 'playing') { e.preventDefault(); pause(); }
-    else if (phase === 'paused') { e.preventDefault(); resume(); }
+    if (!dir) return false;
+    if (phase === 'playing') { steer(dir); return true; }
+    return 'pass';                                          // not playing: arrows keep scrolling
   });
 
   // ── Touch: swipes on the field ─────────────────────────────────────────
@@ -236,22 +176,11 @@
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => field.addEventListener(type, () => { origin = null; }));
 
-  // ── Leaving the tab pauses ─────────────────────────────────────────────
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-
   // ── Drawing ────────────────────────────────────────────────────────────
   let W = 0, H = 0, colors = {};
   function readColors() {
-    const cs = getComputedStyle(field);
-    const v = n => cs.getPropertyValue('--snake-' + n).trim();
-    colors = { field: v('field'), grid: v('grid'), head: v('head'), body: v('body'), tail: v('tail'), eye: v('eye'), food: v('food'), shine: v('food-shine'), pulse: v('pulse') };
-  }
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    W = Math.max(1, Math.round(field.clientWidth * dpr));
-    H = Math.max(1, Math.round(field.clientHeight * dpr));
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    render();
+    const c = shell.colors('snake', ['field', 'grid', 'head', 'body', 'tail', 'eye', 'food', 'food-shine', 'pulse']);
+    colors = Object.assign(c, { shine: c.foodShine });
   }
   const hex = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
   function mix(a, b, t) {
@@ -326,10 +255,8 @@
   }
 
   readColors();
-  new MutationObserver(() => { readColors(); render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-palette'] });
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(field);
-  window.addEventListener('resize', resize);
-  resize();
+  shell.onTheme(() => { readColors(); render(); });
+  shell.fit(canvas, (w, h) => { W = w; H = h; render(); });
   update();
 
   // For the browser tests: the state and clock, read-only.

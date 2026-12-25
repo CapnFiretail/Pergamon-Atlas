@@ -1,7 +1,7 @@
-// The arcade games' clock (Snake, Breakout, Pong): one fixed-step loop on
+// The arcade games' clock (Snake, Breakout, Pong, Ember & Tide): one fixed-step loop on
 // animation frames. Knows nothing about the game: it calls onTick once per step
 // and onFrame once per drawn frame. Each page owns one clock for its whole
-// life; the tests (tests/games/arcade.test.mjs, snake.test.mjs) drive it with a
+// life; the tests (tests/games/snake.test.mjs, ember-and-tide.test.mjs) drive it with a
 // fake frame scheduler.
 //
 //   createClock({ onTick, onFrame?, raf?, caf?, maxSteps? })

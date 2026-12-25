@@ -1,4 +1,4 @@
-// The arcade games' shell (Snake, Breakout, Pong): the parts of the page
+// The arcade games' shell (Snake, Breakout, Pong, Ember & Tide): the parts of the page
 // around the game that every arcade game handles the same way, on the arcade
 // workspace's markup (styles/arcade-workspace.css). The game keeps its own
 // phases, rules, drawing and controls; the shell does the plumbing.

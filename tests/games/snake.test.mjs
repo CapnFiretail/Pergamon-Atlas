@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const R = require('../../PergamonAtlas.V1/scripts/games/snake/rules.js');
-const { createClock } = require('../../PergamonAtlas.V1/scripts/games/snake/clock.js');
-const Best = require('../../PergamonAtlas.V1/scripts/games/snake/best.js');
+const { createClock } = require('../../PergamonAtlas.V1/scripts/games/arcade/clock.js');
+const Best = require('../../PergamonAtlas.V1/scripts/games/arcade/best.js').createBest('sn-hi');
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'PergamonAtlas.V1');
 
 const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -266,7 +266,7 @@ test('the personal best uses the existing key, and survives bad or missing stora
 
 // ── The deliberate glitches are gone ───────────────────────────────────────
 test('no trace of the deliberate glitches (commit 4d1a172) in the page or its scripts', () => {
-  const files = ['games/snake/index.html', 'scripts/games/snake/rules.js', 'scripts/games/snake/clock.js', 'scripts/games/snake/game.js', 'scripts/games/snake/best.js'];
+  const files = ['games/snake/index.html', 'scripts/games/snake/rules.js', 'scripts/games/arcade/clock.js', 'scripts/games/snake/game.js', 'scripts/games/arcade/best.js', 'scripts/games/arcade/shell.js'];
   for (const f of files) {
     const src = readFileSync(path.join(SITE, f), 'utf8');
     for (const mark of ['_syncAccum', '_renderDebt', '_prevEatTick', '_tickN', '0xFFFF', 'setInterval']) {
