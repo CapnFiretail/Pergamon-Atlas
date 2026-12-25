@@ -185,7 +185,8 @@
   // has that field (schema v1 cards have no description, so it stays hidden).
   // Limits and rules mirror the server's validate_content (0008), which has
   // the final say.
-  const CATEGORIES = ['Strategy', 'Arcade', 'Classic', 'Card'];
+  // Geography: the server refuses it until supabase/proposed/0017_geography_category.sql.
+  const CATEGORIES = ['Strategy', 'Arcade', 'Classic', 'Card', 'Geography'];
   const TITLE = max => ({ key: 'title', label: 'Title', type: 'text', max: max });
   const DESCRIPTION = { key: 'description', label: 'Description', type: 'textarea', max: 160, ifPresent: true };
   const LINK = (gamesOnly) => ({ key: 'href', label: 'Destination link', type: 'link', gamesOnly: gamesOnly });

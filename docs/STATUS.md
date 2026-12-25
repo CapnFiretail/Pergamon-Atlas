@@ -1,14 +1,20 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-17.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
 
 ## Now
 
-- **Branches:** `main` and `development/v1-admin-infrastructure` are both at `8fcf1db`.
+- **Branches:** production was `3c2e9e7` when Meridian's release was prepared (2026-12-24);
+  `development/v1-admin-infrastructure` is ahead with unreleased games.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.
+- **Meridian** (`/games/meridian/`, first mode Country Quest): **prepared, not released.**
+  Stages (database, code, content), approvals and results: `cms/RELEASE-MERIDIAN.md`. **While it is published, never go
+  back to code before it without that file's rollback.** Map engine and data:
+  `scripts/games/meridian/`, `data/geography/README.md`. `styles/game-elements.css` came with
+  it; only Meridian uses it on `main`. No ads, no homepage card.
 - **Released 2026-12-17, not yet checked as an administrator in production:** Tic-Tac-Toe
   on the design system, playable again: Two Players (default; starters alternate) and
   Atlas AI (local minimax, never beaten; you choose X or O, and X starts every round); easy

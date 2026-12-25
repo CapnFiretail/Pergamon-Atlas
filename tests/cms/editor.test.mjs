@@ -37,7 +37,7 @@ test('limits match the server: titles 60 (cards) / 40 (tiles), button 24, catego
   assert.equal(field('home.featured', 'title').max, 60);
   assert.equal(field('home.carousel.pong', 'title').max, 40);
   assert.equal(field('home.spotlight', 'cta').max, 24);
-  assert.deepEqual(field('home.carousel.pong', 'category').options, ['Strategy', 'Arcade', 'Classic', 'Card']);
+  assert.deepEqual(field('home.carousel.pong', 'category').options, ['Strategy', 'Arcade', 'Classic', 'Card', 'Geography']);
   assert.equal(field('home.carousel.pong', 'href').gamesOnly, true);
   assert.equal(field('home.featured', 'href').gamesOnly, false);
 });

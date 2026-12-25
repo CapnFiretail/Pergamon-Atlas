@@ -106,7 +106,7 @@ silently overwrite each other and two publishes can't both win.
   }
 }
 Card         = { "title": 1–60, "cta": 1–24, "href": Route, "art"?: Art, "style"?: { "rules": boolean } }
-CarouselCard = { "title": 1–40, "category": "Strategy"|"Arcade"|"Classic"|"Card", "href": Route, "art"?: Art|null }
+CarouselCard = { "title": 1–40, "category": "Strategy"|"Arcade"|"Classic"|"Card"|"Geography" (0017), "href": Route, "art"?: Art|null }
 Art          = { "source": { "media": "<uuid>" } | { "static": "/images/featured/<name>.(webp|png|jpg)" },
                  "alt"?: ≤140, "fit"?: "cover"|"height",
                  "focus"?: Point, "focusNarrow"?: Point,           // cover crop (object-position)

@@ -3,7 +3,7 @@
 //
 //   node tests/site/games.mjs [folder for pictures]
 //
-// The eight games with their destinations, artwork and availability, the stored
+// The nine games with their destinations, artwork and availability, the stored
 // visibility overrides, the shared header, sidebar and footer, every width, palette
 // and mode, the floating sidebar's height, keyboard, and that nothing of the old page
 // or of the editor is loaded. (Published content and editing: library.mjs; ads: ads.mjs.)
@@ -12,7 +12,7 @@ import { chromium, context, open, SITE } from './lib.mjs';
 let bad = 0;
 const shots = process.argv[2];
 const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
-const GAMES = [['tic-tac-toe', 'Tic-Tac-Toe', 'Classic'], ['connect-four', 'Connect Four', 'Strategy'], ['chess-forge', 'Chess Forge', 'Strategy'], ['battleship', 'Battleship', 'Strategy'], ['blackjack', 'Blackjack', 'Card'], ['snake', 'Snake', 'Arcade'], ['breakout', 'Breakout', 'Arcade'], ['pong', 'Pong', 'Arcade']];
+const GAMES = [['tic-tac-toe', 'Tic-Tac-Toe', 'Classic'], ['connect-four', 'Connect Four', 'Strategy'], ['chess-forge', 'Chess Forge', 'Strategy'], ['battleship', 'Battleship', 'Strategy'], ['blackjack', 'Blackjack', 'Card'], ['snake', 'Snake', 'Arcade'], ['breakout', 'Breakout', 'Arcade'], ['pong', 'Pong', 'Arcade'], ['meridian', 'Meridian', 'Geography']];
 const nav = { sections: [{ items: [{ id: 'games', label: 'All the games', icon: 'games', href: '/games/', visible: true }] }] };
 const links16 = { sections: [0, 1].map(s => ({ items: Array.from({ length: 8 }, (_, i) => ({ id: `l${s}-${i}`, label: `Link ${s}-${i}`, icon: 'home', href: '/settings/', visible: true })) })) };
 const homeWith = sidebar => ({ page: 'home', version: 3, schema: 1, media: {}, content: { schema: 1, components: { 'site.sidebar': sidebar } } });
@@ -44,9 +44,9 @@ const ALL = GAMES.map(g => g[0]);
 let c = await ctx({ size: [1440, 1000], storage: { paSidebarCollapsed: '0' }, sidebar: nav }), p = await open(c, '/games/', 'guest', 1500);
 await p.evaluate(() => document.querySelectorAll('.card-grid img').forEach(i => { i.loading = 'eager'; })); await p.waitForTimeout(600);
 let s = await see(p);
-ok(got(s) === want(ALL), 'the eight games, in their order, with their destinations and categories');
+ok(got(s) === want(ALL), 'the nine games, in their order, with their destinations and categories');
 ok(s.cards.every(x => x[3] === 640), 'each with its artwork');
-ok(s.count === '8' && s.h1.join() === 'Games', 'the heading is the h1 and counts them');
+ok(s.count === String(ALL.length) && s.h1.join() === 'Games', 'the heading is the h1 and counts them');
 ok(s.inline && s.nav.length === 1 && s.nav[0][0] === 'All the games' && /active/.test(s.nav[0][1]), 'the inline sidebar, with the published Site Navigation, marking this page');
 ok(s.header.some(h => /^\/games\/page/.test(h)) && s.footer, 'the shared header marks Games; the footer is there');
 ok(Math.abs(s.sidebar.y - s.region.y) < 1 && Math.abs(s.sidebar.h - 417.73) < 1 && s.region.h > 600, `the sidebar is a 418px panel at the top (${s.sidebar.h})`);
@@ -75,7 +75,7 @@ c = await ctx(); await c.route(/atlas_visibility_overrides/, r => r.abort()); p 
 ok(got(await see(p)) === want(ALL), 'when they can’t be read, the records decide'); await c.close();
 c = await ctx(); await c.route('**/data/entries.js', async r => { const t = await (await r.fetch()).text(); r.fulfill({ contentType: 'text/javascript', body: t.replace("game('pong', 'Pong', 'Arcade')", "game('pong', 'Pong', 'Arcade', { availability: 'hidden' })").replace("game('snake', 'Snake', 'Arcade')", "game('snake', 'Snake', 'Arcade', { availability: 'archived' })").replace("    game('blackjack', 'Blackjack', 'Card'),\n", '').replace("    game('blackjack', 'Blackjack', 'Card'),\r\n", '') }); });
 p = await open(c, '/games/', 'guest', 1500); s = await see(p);
-ok(got(s) === want(ALL.filter(g => !['pong', 'snake', 'blackjack'].includes(g))) && s.count === '5', 'hidden, archived and missing records leave the rest of the page as it is'); ok(!errs(c).length, 'no errors ' + errs(c)); await c.close();
+ok(got(s) === want(ALL.filter(g => !['pong', 'snake', 'blackjack'].includes(g))) && s.count === String(ALL.length - 3), 'hidden, archived and missing records leave the rest of the page as it is'); ok(!errs(c).length, 'no errors ' + errs(c)); await c.close();
 
 // Widths.
 for (const collapsed of ['0', '1']) {
@@ -83,7 +83,7 @@ for (const collapsed of ['0', '1']) {
   for (const w of [1920, 1440, 1280, 1000, 901, 900, 768, 560, 390, 320]) {
     await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(300); s = await see(p);
     const columns = await p.evaluate(() => getComputedStyle(document.querySelector('.card-grid-list')).gridTemplateColumns.split(' ').length);
-    ok(!s.over && s.last <= s.grid.y + s.grid.h + 1 && s.cards.length === 8 && (w > 900 ? s.state === 'grid' && Math.abs(s.sidebar.h - 417.73) < 1 : true) && (w > 640 || s.state === 'stack') && columns >= (w > 320 ? 2 : 1), `${w}px, sidebar ${collapsed === '1' ? 'collapsed' : 'expanded'}: ${s.state}, ${columns} columns`);
+    ok(!s.over && s.last <= s.grid.y + s.grid.h + 1 && s.cards.length === ALL.length && (w > 900 ? s.state === 'grid' && Math.abs(s.sidebar.h - 417.73) < 1 : true) && (w > 640 || s.state === 'stack') && columns >= (w > 320 ? 2 : 1), `${w}px, sidebar ${collapsed === '1' ? 'collapsed' : 'expanded'}: ${s.state}, ${columns} columns`);
     if (shots && collapsed === '0' && [1000, 768, 390].includes(w)) await p.screenshot({ path: `${shots}/games-${w}.png`, fullPage: true });
   }
   await c.close();
@@ -104,7 +104,7 @@ for (const url of ['/games/', '/']) for (const collapsed of ['0', '1']) {
 // Keyboard.
 c = await ctx({ size: [1440, 1000] }); p = await open(c, '/games/');
 await p.locator('.home-tile').first().focus();
-const order = []; for (let i = 0; i < 8; i++) { order.push(await p.evaluate(() => document.activeElement.getAttribute('href'))); await p.keyboard.press('Tab'); }
+const order = []; for (let i = 0; i < ALL.length; i++) { order.push(await p.evaluate(() => document.activeElement.getAttribute('href'))); await p.keyboard.press('Tab'); }
 ok(order.join() === ALL.map(g => `/games/${g}/`).join(), 'Tab goes through the games in order');
 await c.close();
 await browser.close();
