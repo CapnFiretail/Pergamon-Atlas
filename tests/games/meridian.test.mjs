@@ -213,6 +213,7 @@ test('leader lines: whether they cross, and whether one enters a box', () => {
 
 // ── The United States drawn as its states (data/geography/us/) ──────────
 const us = data('us/countries'), kept = us.countries.filter(c => c.shown), STATES = us.countries.filter(c => c.id.startsWith('US-') && c.id !== 'US-DC');
+const HOME = us.layouts[0].home, MADE = us.layouts[us.layouts.length - 1].frames, movesTo = l => new Map(MADE.map((f, i) => [f.id, [f.box, l.frames[i].box]]));
 const inStates = LEVELS.map((L, i) => G.compose(L, G.decode(data('us/' + ['world', 'region', 'detail'][i])), us.part, kept));
 
 test('the states: 50, each once at every level, with room for a name; D.C. and the true Alaska and Hawaii are none of them', () => {
@@ -229,7 +230,7 @@ test('the states: 50, each once at every level, with room for a name; D.C. and t
 test('the states fill the country exactly, and change nothing around it', () => {
   const box = [0.15, 0.34, 0.316, 0.434];
   inStates.slice(1).forEach((L, i) => { for (let x = box[0]; x < box[2]; x += 0.0011) for (let y = box[1]; y < box[3]; y += 0.0011) {
-    if (us.frames.some(f => x > f.box[0] && x < f.box[2] && y > f.box[1] && y < f.box[3])) continue;
+    if (MADE.some(f => x > f.box[0] && x < f.box[2] && y > f.box[1] && y < f.box[3])) continue;
     const whole = G.pick(LEVELS[i + 1], x, y), id = G.pick(L, x, y);
     if (whole === 'US') assert.match(id || '', /^US-/); else assert.equal(id, whole);
   } });
@@ -259,11 +260,35 @@ test('composed: every index is of the composed level', () => {
   }));
 });
 
-test('the insets: over open water at every level, and their states wholly inside', () => {
-  us.frames.forEach(({ id, box: b }) => {
-    LEVELS.forEach(L => { for (let i = 0; i <= 90; i++) for (let j = 0; j <= 60; j++) assert.equal(G.pick(L, b[0] + (b[2] - b[0]) * i / 90, b[1] + (b[3] - b[1]) * j / 60), null, id); });
-    inStates.forEach(L => L.shapes.find(s => s.id === id).polygons.forEach(p => assert.ok(p.box[0] > b[0] && p.box[1] > b[1] && p.box[2] < b[2] && p.box[3] < b[3], id)));
+test('the insets, in every layout: over open water at every level, apart, in view, and their states wholly inside and chosen there', () => {
+  assert.deepEqual(us.layouts.map(l => l.from), [2.1, 1.25, 0]);
+  us.layouts.forEach(l => {
+    const levels = LEVELS.map((L, i) => G.compose(L, G.arrange(G.decode(data('us/' + ['world', 'region', 'detail'][i])), movesTo(l)), us.part, kept)), [p, q] = l.frames.map(f => f.box);
+    assert.ok(p[2] < q[0] || q[2] < p[0] || p[3] < q[1] || q[3] < p[1], 'apart');
+    l.frames.forEach(({ id, box: b }, n) => {
+      assert.ok(b[0] >= l.home[0] && b[1] >= l.home[1] && b[2] <= l.home[2] && b[3] <= l.home[3]);
+      LEVELS.forEach(L => { for (let i = 0; i <= 90; i++) for (let j = 0; j <= 60; j++) assert.equal(G.pick(L, b[0] + (b[2] - b[0]) * i / 90, b[1] + (b[3] - b[1]) * j / 60), null, id); });
+      const m = [MADE[n].box, b], [x, y] = G.moved(m, ...us.countries.find(c => c.id === id).anchors[0]);
+      levels.forEach(L => { L.shapes.find(s => s.id === id).polygons.forEach(p => assert.ok(p.box[0] > b[0] && p.box[1] > b[1] && p.box[2] < b[2] && p.box[3] < b[3], id)); assert.equal(G.pick(L, x, y), id); });
+    });
+    levels.forEach((L, i) => assert.equal(L.shapes.find(s => s.id === 'US-TX').polygons[0].box.join(), inStates[i].shapes.find(s => s.id === 'US-TX').polygons[0].box.join(), 'the others stay'));
   });
+});
+
+test('approach: scale and place change together, steadily, the same way there and back', () => {
+  for (const s of [size, { w: 358, h: 470 }]) {
+    const world = G.clamp({ x: G.CENTER, y: 0.4, k: 0 }, s), l = us.layouts.find(l => s.w >= s.h * l.from), home = G.fitBox(l.home, s, 12), there = G.approach(world, home, s), back = G.approach(home, world, s);
+    let last = [Infinity, 0];
+    for (let i = 0; i <= 20; i++) {
+      const c = there.at(i / 20), d = back.at(1 - i / 20), off = Math.hypot(home.x - c.x, home.y - c.y) * c.k;
+      assert.ok(off < last[0] && c.k > last[1]); last = [off, c.k];
+      near(off, Math.hypot(home.x - world.x, home.y - world.y) * world.k * (1 - i / 20), 1e-6, 'as far to the middle as to the scale');
+      near(c.x, d.x, 1e-9); near(c.y, d.y, 1e-9); near(c.k, d.k, 1e-6);
+    }
+    // From close up the way out never swings past; from the far side of the world it is a flight.
+    const maine = { x: 0.31, y: 0.35, k: 90000 }, out = G.approach(maine, world, s); for (let i = 1; i <= 20; i++) assert.ok(out.at(i / 20).x >= out.at((i - 1) / 20).x - 1e-12);
+    assert.ok(Math.min(...[0.3, 0.5, 0.7].map(t => G.approach({ x: 0.9, y: 0.6, k: 40000 }, home, s).at(t).k)) < home.k);
+  }
 });
 
 test('neighbouring states never share a tint, nor a state and the country beside it', () => {
@@ -277,16 +302,16 @@ test('neighbouring states never share a tint, nor a state and the country beside
 });
 
 test('bounds: the camera keeps to its part of the world, at any size and scale', () => {
-  for (const s of [size, { w: 358, h: 470 }, { w: 480, h: 280 }]) {
-    const home = G.fitBox(us.home, s, 12), b = { ...s, bounds: { box: us.home, k: home.k * 0.8 } }, mid = { x: (us.home[0] + us.home[2]) / 2, y: (us.home[1] + us.home[3]) / 2 };
+  for (const s of [size, { w: 358, h: 470 }, { w: 700, h: 280 }]) {
+    const l = us.layouts.find(l => s.w >= s.h * l.from), HOME = l.home, moves = movesTo(l), spot = c => { const [x, y] = c.anchors[0]; return moves.has(c.id) ? G.moved(moves.get(c.id), x, y) : [x, y]; }, home = G.fitBox(HOME, s, 12), b = { ...s, bounds: { box: HOME, k: home.k * 0.8 } }, mid = { x: (HOME[0] + HOME[2]) / 2, y: (HOME[1] + HOME[3]) / 2 };
     const kept = G.clamp(home, b); near(kept.x, home.x, 1e-9); near(kept.y, home.y, 1e-9); near(kept.k, home.k, 1e-6, 'the whole view is allowed');
     near(G.clamp({ x: 0.9, y: 0.9, k: 1 }, b).k, home.k * 0.8, 1e-6);
     for (const k of [home.k * 0.8, home.k, home.k * 3, 60000]) for (const [x, y] of [[-3, -3], [0.9, 0.9], [mid.x, 5], [0.02, 0.4]]) {
       const c = G.clamp({ x, y, k }, b), X = c.x - Math.round(c.x - mid.x);
-      assert.ok(X > us.home[0] && X < us.home[2] && c.y > us.home[1] && c.y < us.home[3], 'its middle is always over the country');
+      assert.ok(X > HOME[0] && X < HOME[2] && c.y > HOME[1] && c.y < HOME[3], 'its middle is always over the country');
     }
     // Any state can be brought well into the view.
-    STATES.forEach(st => { const c = G.clamp({ x: st.anchors[0][0], y: st.anchors[0][1], k: home.k * 4 }, b), p = G.toScreen(c, s, { x: st.anchors[0][0], y: st.anchors[0][1] }); assert.ok(p.x > s.w * 0.15 && p.x < s.w * 0.85 && p.y > s.h * 0.15 && p.y < s.h * 0.85, st.name); });
+    STATES.forEach(st => { const [x, y] = spot(st), c = G.clamp({ x, y, k: home.k * 4 }, b), p = G.toScreen(c, s, { x, y }); assert.ok(p.x > s.w * 0.15 && p.x < s.w * 0.85 && p.y > s.h * 0.15 && p.y < s.h * 0.85, st.name); });
   }
 });
 

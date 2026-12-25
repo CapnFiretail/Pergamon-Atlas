@@ -27,9 +27,18 @@ const read = reader(source), write = writer(OUT);
 const place = c => { const m = G.project(c[0], c[1]); return [m.x, m.y]; };
 
 // ── The insets ──────────────────────────────────────────────────────────
-// frame: west, south, east, north on the map, all of it open sea. Alaska in the projection
+// Where they lie depends on the view: one layout for each shape of it, `from` that width to
+// its height. Each inset [x, y, width] on the map, all of it open sea: beside California, or
+// where the view is tall, below Mexico. The shapes are made for the last, the largest; the map
+// moves them (geo.js: arrange).
+const LAYOUTS = [
+  { from: 2.1, insets: { 'US-AK': [0.092, 0.372, 0.056], 'US-HI': [0.1102, 0.411, 0.0378] } },
+  { from: 1.25, insets: { 'US-AK': [0.1255, 0.4045, 0.0428], 'US-HI': [0.1438, 0.4332, 0.0245] } },
+  { from: 0, insets: { 'US-AK': [0.1535, 0.456, 0.0565], 'US-HI': [0.2155, 0.466, 0.0378] } }
+];
+// high: a frame's height to its width. Alaska in the projection
 // its own maps use (Albers' conic, 55° and 65° N about 154° W), without Mercator's stretching;
-// Hawaii as the map has it, at about its true size beside the other states.
+// Hawaii as the map has it, at the scale of the other states or larger.
 const RAD = Math.PI / 180;
 function albers(lon, lat) {
   const s1 = Math.sin(55 * RAD), n = (s1 + Math.sin(65 * RAD)) / 2, c = Math.cos(55 * RAD) ** 2 + 2 * n * s1, rho = f => Math.sqrt(c - 2 * n * Math.sin(f * RAD)) / n;
@@ -37,11 +46,11 @@ function albers(lon, lat) {
   return [r * Math.sin(t), -(rho(50) - r * Math.cos(t))];
 }
 const INSETS = {
-  'US-AK': { frame: [-131.4, 25.3, -119.5, 32], by: ([lon, lat]) => albers(lon, lat), real: 'x-alaska' },
+  'US-AK': { high: 0.6422, by: ([lon, lat]) => albers(lon, lat), real: 'x-alaska' },
   // Its main islands: the long chain of islets to the north-west would leave them no room.
-  'US-HI': { frame: [-125.9, 20.7, -119.5, 24.8], by: place, real: 'x-hawaii', from: -161 }
+  'US-HI': { high: 0.6949, by: place, real: 'x-hawaii', from: -161 }
 };
-const PAD = 0.06;
+const PAD = 0.06, frameOf = (id, l) => { const [x, y, w] = l.insets[id]; return [x, y, x + w, y + w * INSETS[id].high]; };
 
 // ── Shapes ──────────────────────────────────────────────────────────────
 // Canada and Mexico only to know where the states border on them.
@@ -62,7 +71,7 @@ const outer = new Map(), key = c => Math.round(c[0] * 1e6) + ',' + Math.round(c[
 const groups = topo.objects.countries.geometries, arcs = topo.arcs.map(a => a.map(place)), index = a => (a < 0 ? ~a : a);
 const abroad = new Set(groups.filter(g => NEIGHBOURS.includes(g.iso)).flatMap(g => g.arcs.flat(2).map(index)));
 const own = arcs.length;                 // after these, the insets' arcs
-const land = new Set(), shapes = [], frames = [], moves = {};
+const land = new Set(), shapes = [], moves = {};
 const lon = a => topo.arcs[index(a)][0][0];
 groups.filter(g => !NEIGHBOURS.includes(g.iso)).forEach(g => {
   if (!/^US-[A-Z]{2}$/.test(g.iso)) throw new Error('No code for: ' + g.name);
@@ -70,13 +79,12 @@ groups.filter(g => !NEIGHBOURS.includes(g.iso)).forEach(g => {
   const inset = INSETS[g.iso];
   if (!inset) { shapes.push({ id: g.iso, name: NAMES[g.iso] || g.name, arcs: g.arcs }); return; }
   const parts = inset.from ? g.arcs.filter(p => lon(p[0][0]) > inset.from) : g.arcs, used = [...new Set(parts.flat(2).map(index))];
-  const [w, s, e, n] = inset.frame, a = place([w, n]), b = place([e, s]), box = boxOf(used.flatMap(i => topo.arcs[i].map(inset.by)));
+  const f = frameOf(g.iso, LAYOUTS[LAYOUTS.length - 1]), a = [f[0], f[1]], b = [f[2], f[3]], box = boxOf(used.flatMap(i => topo.arcs[i].map(inset.by)));
   const W = b[0] - a[0], H = b[1] - a[1], scale = Math.min(W * (1 - 2 * PAD) / (box[2] - box[0]), H * (1 - 2 * PAD) / (box[3] - box[1]));
   const move = c => { const [x, y] = inset.by(c); return [(a[0] + b[0]) / 2 + (x - (box[0] + box[2]) / 2) * scale, (a[1] + b[1]) / 2 + (y - (box[1] + box[3]) / 2) * scale]; };
   const moved = new Map(used.map(i => { const at = arcs.push(topo.arcs[i].map(move)) - 1; if (abroad.has(i)) land.add(at); return [i, at]; }));
   shapes.push({ id: g.iso, name: g.name, inset: true, arcs: parts.map(p => p.map(r => r.map(i => (i < 0 ? ~moved.get(~i) : moved.get(i))))) });
   shapes.push({ id: inset.real, name: g.name, shown: g.iso, arcs: g.arcs });
-  frames.push({ id: g.iso, box: [...a, ...b].map(r7) });
   moves[g.iso] = move;
   console.log(g.iso, 'inset at', (scale / (inset.by === place ? 1 : 1 / (2 * Math.PI))).toFixed(2), 'of the scale at the equator');
 });
@@ -103,15 +111,18 @@ const states = shapes.map(c => {
   const box = boxOf(c.polys.flatMap(p => p.ring));
   return { id: c.id, name: c.name, tint: tint.get(c.id), area: Number(c.polys.reduce((s, p) => s + p.area, 0).toPrecision(4)), box: box.map(r7), ...(c.inset && { inset: true }), ...(c.shown && { shown: c.shown }) };
 });
-// What the view shows by itself: the states beside one another, and the insets.
-const home = boxOf([...states.filter(c => !c.shown).map(c => c.box), ...frames.map(f => f.box)].flatMap(b => [[b[0], b[1]], [b[2], b[3]]]));
+// home: what the view shows by itself: the states beside one another, and the insets.
+const layouts = LAYOUTS.map(l => {
+  const frames = Object.keys(INSETS).map(id => ({ id, box: frameOf(id, l).map(r7) }));
+  return { from: l.from, home: boxOf([...states.filter(c => !c.shown && !c.inset).map(c => c.box), ...frames.map(f => f.box)].flatMap(b => [[b[0], b[1]], [b[2], b[3]]])).map(r7), frames };
+});
 
 // The lakes of what was moved; the others are in ../'s files.
 const outline = new Map(Object.keys(INSETS).map(id => [id, polygonsOf(read('ne_10m_admin_1_states_provinces').find(f => f.properties.iso_3166_2 === id))]));
 const lakes = lakesOf(read('ne_10m_lakes').flatMap(polygonsOf).flatMap(p => { const id = Object.keys(INSETS).find(id => outline.get(id).some(q => G.contains([Float64Array.from(q[0].flat())], ...p[0][0]))); return id ? [p.map(r => r.map(moves[id]))] : []; }));
 
 mkdirSync(OUT, { recursive: true });
-console.log('countries.json', states.length, 'places', write('countries.json', { schema: 1, part: 'US', home: home.map(r7), frames, countries: states }), 'bytes');
+console.log('countries.json', states.length, 'places', write('countries.json', { schema: 1, part: 'US', layouts, countries: states }), 'bytes');
 const inner = new Set([...users].filter(([, who]) => who.size > 1 && ![...who].some(id => NEIGHBOURS.includes(id))).map(([a]) => a));
 const weights = arcs.map((a, i) => { const w = weigh(a); if (i < own && !inner.has(i)) topo.arcs[i].forEach((c, j) => { if (j && j < a.length - 1 && outer.has(key(c))) w[j] = outer.get(key(c)); }); return w; });
 writeLevels(write, { shapes: shapes.filter(c => !c.shown), arcs, weights, lakes, land });

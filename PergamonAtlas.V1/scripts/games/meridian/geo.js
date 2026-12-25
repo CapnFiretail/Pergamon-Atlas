@@ -23,6 +23,10 @@
 //   fitBox(box, size, pad, maxK) the camera showing a box [x0, y0, x1, y1]
 //   flight(a, b, size)       { length, at(t) }: a path from camera a to b that zooms
 //                            out and in over long distances (van Wijk and Nuij, 2003)
+//   approach(a, b, size)     the same, for places not too far apart (else it is flight): the
+//                            scale and the place change together all the way, so that what
+//                            it flies to moves steadily to the middle as it grows; the way
+//                            back is the same path. It may show what lies beyond the edges
 //   decode(level, scale?)    a level's file, ready to draw and to ask (scale: a lighter
 //                            one, for scales up to that):
 //                            { shapes: [{ id, polygons: [{ box, arcs, rings() }], coast,
@@ -32,6 +36,9 @@
 //   compose(level, part, id, kept)   the level with one country drawn as its parts: `part`,
 //                            a level of its own, in place of the country `id`. kept: [{ id,
 //                            box }], what stays of its land, as places of their own
+//   arrange(level, moves)    the level with some shapes elsewhere and of another size. moves:
+//                            id → [from, to], two boxes of the same proportions; lakes in them too
+//   moved([from, to], x, y)  where that takes a point
 //   contains(rings, x, y)    even-odd, so a hole (an enclave) is outside
 //   distance(rings, x, y)    to the nearest edge
 //   pick(level, x, y, { reach, dots })   the country's id at a world point, or null:
@@ -94,6 +101,15 @@
     return { length: S, at: t => (t >= 1 ? { x: bx, y: b.y, k: b.k } : { x: a.x + dx * u(t), y: a.y + dy * u(t), k: size.w / w(t) }) };
   }
 
+  function approach(a, b, size) {
+    const bx = nearestX(b.x, a.x), B = { x: bx, y: b.y, k: b.k }, out = a.k <= b.k, p = out ? a : B, q = out ? B : a, dx = p.x - q.x, dy = p.y - q.y;      // p: the farther out
+    if (Math.hypot(dx, dy) * p.k > Math.max(size.w, size.h)) return flight(a, b, size);
+    return {
+      length: Math.log(q.k / p.k),
+      at(t) { if (t >= 1) return B; const s = out ? t : 1 - t, k = p.k * Math.pow(q.k / p.k, s), f = (1 - s) * p.k / k; return { x: q.x + dx * f, y: q.y + dy * f, k }; }
+    };
+  }
+
   // ── Data ────────────────────────────────────────────────────────────────
   // Leaves out points nearer than `gap` to the last one kept. Ends stay, so shapes still meet.
   function thin(p, gap) {
@@ -102,6 +118,18 @@
     if (out.length < 8 && n >= 8) return p;               // too small to lose any
     out.push(p[n - 2], p[n - 1]);
     return Float64Array.from(out);
+  }
+  function joined(arcs, list) {
+    let n = 0;
+    list.forEach(a => { n += arcs[a < 0 ? ~a : a].points.length - 2; });
+    const out = new Float64Array(n + 2);
+    let at = 0;
+    list.forEach((a, j) => {
+      const p = arcs[a < 0 ? ~a : a].points;
+      if (a >= 0) for (let i = j ? 2 : 0; i < p.length; i += 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
+      else for (let i = p.length - (j ? 4 : 2); i >= 0; i -= 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
+    });
+    return out;
   }
   function decode(level, scale) {
     const q = level.grid;
@@ -118,18 +146,6 @@
     });
     const uses = new Uint8Array(arcs.length), land = new Set(level.land), coastal = a => uses[a] === 1 && !land.has(a);
     level.shapes.forEach(s => s.polygons.forEach(p => p.forEach(r => r.forEach(a => { uses[a < 0 ? ~a : a]++; }))));
-    function ring(list) {
-      let n = 0;
-      list.forEach(a => { n += arcs[a < 0 ? ~a : a].points.length - 2; });
-      const out = new Float64Array(n + 2);
-      let at = 0;
-      list.forEach((a, j) => {
-        const p = arcs[a < 0 ? ~a : a].points;
-        if (a >= 0) for (let i = j ? 2 : 0; i < p.length; i += 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
-        else for (let i = p.length - (j ? 4 : 2); i >= 0; i -= 2) { out[at++] = p[i]; out[at++] = p[i + 1]; }
-      });
-      return out;
-    }
     const shapes = level.shapes.map(s => {
       const own = [...new Set(s.polygons.flat(2).map(a => (a < 0 ? ~a : a)))];
       return {
@@ -140,7 +156,7 @@
           const box = [Infinity, Infinity, -Infinity, -Infinity];
           p[0].forEach(a => { const b = arcs[a < 0 ? ~a : a].box; box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); });
           let rings = null;                // put together when first needed
-          return { box, arcs: p, rings: () => rings || (rings = p.map(ring)) };
+          return { box, arcs: p, rings: () => rings || (rings = p.map(r => joined(arcs, r))) };
         })
       };
     });
@@ -156,6 +172,19 @@
       return { box, rings };
     });
     return { name: level.level, maxScale: scale || level.maxScale || Infinity, shapes, arcs, coast: all.filter(coastal), border: all.filter(a => !coastal(a)), lakes };
+  }
+  const moved = ([a, b], x, y) => [b[0] + (x - a[0]) * (b[2] - b[0]) / (a[2] - a[0]), b[1] + (y - a[1]) * (b[3] - b[1]) / (a[3] - a[1])];
+  function arrange(level, moves) {
+    const each = (m, p) => { const out = new Float64Array(p.length); for (let i = 0; i < p.length; i += 2) [out[i], out[i + 1]] = moved(m, p[i], p[i + 1]); return out; };
+    const box = (m, b) => [...moved(m, b[0], b[1]), ...moved(m, b[2], b[3])], arcs = level.arcs.slice();
+    const shapes = level.shapes.map(s => {
+      const m = moves.get(s.id);
+      if (!m) return s;
+      s.coast.concat(s.border).forEach(a => { arcs[a] = { points: each(m, level.arcs[a].points), box: box(m, level.arcs[a].box) }; });
+      return Object.assign({}, s, { polygons: s.polygons.map(p => { let rings = null; return { box: box(m, p.box), arcs: p.arcs, rings: () => rings || (rings = p.arcs.map(r => joined(arcs, r))) }; }) });
+    });
+    const lakes = level.lakes.map(l => { const m = [...moves.values()].find(([a]) => l.box[0] >= a[0] && l.box[1] >= a[1] && l.box[2] <= a[2] && l.box[3] <= a[3]); return m ? { box: box(m, l.box), rings: l.rings.map(r => each(m, r)) } : l; });
+    return Object.assign({}, level, { arcs, shapes, lakes });
   }
   function compose(level, part, id, kept) {
     const n = level.arcs.length, whole = level.shapes.find(s => s.id === id), own = a => (a < 0 ? ~a : a), on = a => a + n;
@@ -242,7 +271,7 @@
     return new Set(shown);
   }
 
-  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, compose, contains, distance, pick, cross, cuts, place };
+  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, approach, decode, arrange, moved, compose, contains, distance, pick, cross, cuts, place };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.PergamonMeridian = root.PergamonMeridian || {}; root.PergamonMeridian.geo = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

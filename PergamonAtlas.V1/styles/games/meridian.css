@@ -30,6 +30,7 @@
   --mr-label: #FFFFFF;
   --mr-ink: #0E151B;
   --mr-sea-label: color-mix(in srgb, var(--mr-ocean) 30%, #9CC6D8);
+  --mr-beyond: #0B1015;                  /* what the land about the United States leans to */
   --mr-halo: var(--mr-ocean);
   --mr-focus: var(--color-focus);
 }
@@ -52,6 +53,7 @@
   --mr-label: #1C262E;
   --mr-ink: #FFFFFF;
   --mr-sea-label: #143F54;
+  --mr-beyond: #46545E;
 }
 
 /* ── Treatments: data-treatment, on the same element ───────────────────── */
