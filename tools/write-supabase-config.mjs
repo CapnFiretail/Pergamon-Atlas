@@ -2,11 +2,11 @@
 // Writes PergamonAtlas.V1/operation/scripts/auth/supabase-config.js for the
 // deployment being built, from explicit per-environment variables.
 //
-// PREPARED, NOT YET ACTIVE. To activate (once the staging project exists):
-//   vercel.json  "buildCommand": "node tools/write-supabase-config.mjs"
-//   Vercel env   Production scope: PERGAMON_SUPABASE_URL / PERGAMON_SUPABASE_PUBLISHABLE_KEY = production values
-//                Preview scope:    the same names = STAGING values
-//                Development:      staging values (for `vercel dev` / local)
+// Active: vercel.json runs it as the build command. The values come from Vercel's
+// environment variables:
+//   Production scope: PERGAMON_SUPABASE_URL / PERGAMON_SUPABASE_PUBLISHABLE_KEY = production values
+//   Preview scope:    the same names = STAGING values
+//   Development:      staging values (for `vercel dev` / local)
 // Vercel sets VERCEL_ENV to production | preview | development.
 //
 // Safety rules (the build fails rather than ship a risky config):

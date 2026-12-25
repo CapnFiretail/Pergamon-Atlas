@@ -1,4 +1,4 @@
-// Advertising on the nine pages that have it (scripts/ads.js). Needs the local
+// Advertising on the ten pages that have it (scripts/ads.js). Needs the local
 // development server; the database and sign-in are stand-ins (lib.mjs), and the ad
 // script itself never loads (the server's policy): what is checked is whether a page
 // asks for it.

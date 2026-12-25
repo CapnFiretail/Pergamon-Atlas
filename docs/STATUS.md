@@ -1,17 +1,29 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-22.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
 
 ## Now
 
-- **Staging:** Connect Four and Snake at d402810 await founder review. The push freeze remains in effect.
-- **Ember & Tide:** local candidate at `/games/ember-and-tide/` with the shared arcade shell and clock.
-  Homepage placement requires a Game Library reference and route registration
-  (`supabase/proposed/ember_and_tide_route.sql`). Neither is needed for direct play.
+- **Three states, kept apart:**
+  - **Production:** `cff0f7d` (`origin/main`), Meridian's code, released 2026-12-24.
+  - **Development branch as pushed (staging's source):** `6af530d` on
+    `development/v1-admin-infrastructure`, pushed 2026-12-24: Connect Four and Snake
+    (`d402810`), Ember & Tide with the shared arcade shell and clock (`3594d16`), then
+    Meridian (`f9fa674`, `cead1a0`, `9cb8d77`, `6af530d`). Vercel reports that deployment successful.
+  - **Committed locally to preserve the work, not pushed:** Development Objective 003
+    (below), the agent agreement and Meridian's release records. Neither acceptance nor
+    release approval.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.
+- **Ember & Tide** at `/games/ember-and-tide/`: implemented by Codex as an authorized
+  local prototype; pushed in `3594d16`, not on production; awaiting the founder's review.
+  Chromium completed the Moonwell with all twelve gems and both doors from a simulated
+  homepage reference (`tests/site/ember-and-tide.mjs`). New-player timing unmeasured.
+  Its route is registered on staging (`cms/STAGING-0017.md`), not on production. The
+  homepage needs a Game Library reference in Admin Mode (`cms/ARCHITECTURE.md` §13). Its
+  built-in document remains unchanged.
 - **Released 2026-12-17, not yet checked as an administrator in production:** Tic-Tac-Toe
   on the design system, playable again: Two Players (default; starters alternate) and
   Atlas AI (local minimax, never beaten; you choose X or O, and X starts every round); easy
@@ -33,10 +45,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-22.
   with `fileURLToPath`; no other script had the fault); the local server listens on
   loopback only and draws staging's published homepage (497), never production; Vercel
   read access confirmed.
-- **Production baseline:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
+- **Production baseline:** `cff0f7d` (Vercel deployment 8835171209), released 2026-12-24:
+  Meridian, above. **Before it:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
   2026-12-17: Tic-Tac-Toe (`8fcf1db`) and its built-in record and release notes (`3c2e9e7`).
-  **Previous production, the rollback:** `8fcf1db` (`dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`);
-  no schema or content changed, so promoting it is all a rollback needs. Content is as the
+  **Its own rollback then:** `8fcf1db` (`dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`);
+  no schema or content changed with that release. Content before Meridian was as the
   user published it 2026-11-25 (Games page 58, Game Library 63, homepage 65; P1's rollback
   chain: `cms/RELEASE-P1.md`). **Leave 0015 and 0016 in place**: 0015's rollback deletes the
   saved documents (`design/STUDIO.md` › Saved documents); 0016's recovery has ended.
@@ -49,21 +62,64 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-22.
 - **Migrations, production and staging:** 0001–0006, 0008–0016. 0007 (optional) not
   confirmed. Run by the user: 0015 (all 8 rows of `verify_0015.sql` true in both) and 0016
   (`cms/STAGING-0016.md`, `cms/RELEASE-P1.md`).
-- **Active milestone: Development Objective 002, Connect Four and Snake modernization.
-  Local review candidate, uncommitted, not released.** On the development branch's
-  working tree only (nothing committed, pushed or deployed; no database writes):
+  0017, run by the user 2026-12-24, both. **Staging only:** `ember_and_tide_route.sql`
+  (`cms/STAGING-0017.md`).
+- **Pushed (`d402810`), awaiting the founder's review: Development Objective 002.**
   Connect Four on the split game workspace (Two Players; Atlas AI as gold or silver at
-  Easy, Medium or Hard, local search) and Snake on the new arcade workspace
-  (`styles/arcade-workspace.css`; classic rules, Slow/Medium/Fast, one clock, best in
-  `sn-hi`); Tic-Tac-Toe's side-panel elements extracted to `styles/game-elements.css`
-  (Tic-Tac-Toe looks the same); Handbook › Library › Elements built (the game elements)
-  and Layouts › Arcade Workspace. Verified locally: `tests/games` 30/30,
-  `tests/site/connect-four.mjs`, `snake.mjs`, `tic-tac-toe.mjs` all passed, design tests.
-  Next: the founder's review on the local server, then commit, staging and production,
-  each with approval. Tic-Tac-Toe's availability to visitors is still the user's Game
-  Library decision. P1, Games catalog on the shared page architecture,
-  is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`); its retrospective is still
-  to be discussed. Atlas Worker V0.4 is deferred.
+  Easy, Medium or Hard, local search) and Snake on the arcade workspace
+  (`styles/arcade-workspace.css`; classic rules, Slow/Medium/Fast, best in `sn-hi`);
+  Tic-Tac-Toe's side-panel elements extracted to `styles/game-elements.css` (Tic-Tac-Toe
+  looks the same); Handbook › Library › Elements and Layouts › Arcade Workspace. Staging
+  answers with Vercel's sign-in, so the pages were not opened by Claude; checking them
+  is the founder's. Then production, with approval. Tic-Tac-Toe's availability to
+  visitors is still the user's Game Library decision.
+- **Active milestone: Development Objective 003, five games rebuilt. Awaiting founder
+  acceptance; not approved for release** (not pushed; no database writes). Blackjack (split workspace), Breakout and Pong (arcade workspace),
+  Battleship (new dual-board workspace, `styles/dual-workspace.css`) and Chess Forge (new
+  three-column workspace, `styles/trio-workspace.css`) on the design system: compact
+  heading, game elements, rules apart from the page (`scripts/games/<game>/rules.js`),
+  no inline styles or scripts. The arcade games share `scripts/games/arcade/` (shell,
+  clock, best score; Snake moved onto it). Chess Forge: full rules (perft-verified),
+  the local engine in a Web Worker (no CSP change: same origin), an original piece set
+  replacing the hot-linked Lichess pieces (GPLv2+), clocks by elapsed time, review,
+  claims. Retired: the legacy game typography (Game title, legacy; the legacy serif),
+  `operation/styles/main.css` and `styles/legacy-frame.css` (no page loaded them).
+  Colour exceptions registered for each game's board. Routes, ids, records and
+  availability unchanged. Verified locally 2026-12-24: `tests/games` 104/104, design
+  169/169, CMS 211/211, both generated files current; browser suites one at a time, all
+  passed: blackjack 168, breakout 205, pong 170, battleship 187, chess-forge 183,
+  tic-tac-toe 224, connect-four 183, snake 233, ember-and-tide, games 54, header 28,
+  ads 59, widgets 61, library 104.
+  Next: the founder's acceptance on the local server, then push, staging and production,
+  each with approval. P1 is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`);
+  its retrospective is still to be discussed. Atlas Worker V0.4 is deferred.
+- **Meridian (`/games/meridian/`), first mode Country Quest: released on production, closed by
+  the founder 2026-12-24.** Code `cff0f7d` (accepted by Codex), 0017, Game Library 89, Games
+  page 69, homepage 86 (Meridian featured, and in the carousel). The map engine
+  (`scripts/games/meridian/`: `geo.js`, `map.js`) knows nothing of the game: the countries
+  asked for (`roster.js`), its rules (`locate.js`) and its page (`page.js`). Data:
+  `data/geography/README.md`. No ads. **Approved, not a defect:** its live record has no
+  description; don't "correct" it from the built-in one.
+  **Rollback: never the code alone;** the code before it refuses the published homepage and
+  Games page. In order: restore homepage 65 and Games page 58; Meridian Archived and Arcade
+  in the library, publish; then promote `3c2e9e7`'s deployment (8622733759). In full, with
+  what to check first: `cms/RELEASE-MERIDIAN.md` on this branch. **`main` still has the older
+  version, whose rollback lacks the homepage: don't follow that one.**
+  **Outstanding, with approval:** merging `main` into the development branch, which lacks the
+  Retry fix (`page.js`) and the production scripts that file names (`*_0017_production.sql`,
+  `verify_meridian_publication.sql`). In that merge keep this branch's `RELEASE-MERIDIAN.md`,
+  and `main`'s `page.js` and `0017_geography_category.sql`.
+- **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
+  user; `cms/STAGING-0017.md`): both routes and the category Geography; verification 4/4,
+  all six baseline values as before. The founder also confirmed that both games appear in
+  staging's Game Library and launch, that Geography can be chosen, and that both are
+  reachable in Admin Mode. **Not done: an actual Admin Mode save or publish** of either
+  record. Production has 0017 but not Ember & Tide's route, which needs
+  its own approval before that game is saved in its library.
+- **Agents:** the operating agreement (`AGENTS.md`) was accepted 2026-12-17 and put in terms
+  of roles 2026-12-24; the reviewer is read-only (`DEVELOPMENT.md` › Agent sessions). Objective 003's Codex review found Chess Forge's Resign and New game
+  confirmations surviving a move or the end of a game; fixed, and accepted. Session ids
+  and this machine's service state: the local session record, not this file.
 - **Standing:** Starting the local server at sign-in is not installed
   (`tools\dev-server install`). Studio sections other than Connections, Ideas,
   Environments and Monitoring are placeholders; S3's visual design is provisional (Next).
@@ -77,8 +133,9 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-22.
   for the ad script (guests): check what is shown, and as an administrator that nothing is.
   The tag is no longer in the HTML (AdSense's site check: `ads.txt`).
 - Local `main` may be behind `origin/main`; compare with `origin/main`.
-- Untracked and deliberately left: `supabase/proposed/production-h53/` (release
-  SQL kit), 0012 diagnostics, `review/`, `PergamonAtlas.Legacy/`, `-w`.
+- Not in this workspace (checked 2026-12-24), once kept untracked: `production-h53/`
+  (release SQL kit), 0012 diagnostics, `review/`, `PergamonAtlas.Legacy/`. They may be on
+  another computer; the legacy site itself is in git (`README.md` › History).
 
 ## Next
 
