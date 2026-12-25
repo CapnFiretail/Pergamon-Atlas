@@ -136,3 +136,25 @@ same versions, nine games with Meridian last, its picture loads, no errors.
   `verify_meridian_final.sql` was written afterwards; its first row expects the description.
 
 First published as Arcade, the default for a new game; corrected before closing.
+
+## Update: the map's names (approved 2026-12-25)
+
+Code only, from `main` at `cff0f7d`: Meridian's own files as approved on staging (`d9e0b1f`),
+its two map fonts, label positions, tests and tools. No database, content, artwork or
+availability step, and nothing else from the development branch.
+
+**Rollback:** promote the deployment of `cff0f7d` (8835171209). It knows Geography, so the
+published pages and Game Library stay as they are; the rollback above isn't needed. The
+Label Style kept in a visitor's browser is then ignored.
+
+Accepted: in a very tight spot, a hovered name's line may cross something; an arrow key
+pressed just as a zoom in from the whole world starts can be lost. Not verified: a physical
+phone.
+
+**Result (the agent, as a guest, reads only, 2026-12-25):** `main` at `865357f`, Vercel
+deployment 8849545598, success. 181 of 185 site files served exactly (the generated
+configuration and three ignored READMEs aside); of the live files only the release's
+changed. Homepage 86, Games page 69 and the Game Library exactly as before. Six answers
+played at 1440px and on an emulated phone, both label styles' fonts loaded, no errors;
+homepage, Games page, Tic-Tac-Toe and Chess Forge draw. Before it, on the release commit:
+unit tests 22/22, Meridian's whole browser suite 192/192, accepted by Codex.

@@ -6,16 +6,19 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 ## Now
 
 - **Three states, kept apart:**
-  - **Production:** `cff0f7d` (`origin/main`), Meridian's code, released 2026-12-24.
+  - **Production:** `865357f` (`origin/main`), Meridian's map names, released 2026-12-25 from
+    `cff0f7d`: Meridian's files only, equal to this branch's `d9e0b1f`.
   - **Staging's source, the development branch:** `development/v1-admin-infrastructure`,
     pushed 2026-12-25 with the merge of `main` (`af17e2f`) and Meridian's leader lines and
     Label Style (`ae9e367`); its newest commit is the deployment (`DEVELOPMENT.md` › Verifying).
     Not on production: Connect Four and Snake (`d402810`), Ember & Tide with the shared
-    arcade shell and clock (`3594d16`), Development Objective 003 (`ac90980`, `67780c4`,
-    `fffa3ec`), and Meridian's map names (`13f441f`, `ae9e367`), provisionally accepted
-    pending the founder's staging review. **The rebuilt games await the founder's acceptance;**
+    arcade shell and clock (`3594d16`), and Development Objective 003 (`ac90980`,
+    `67780c4`, `fffa3ec`). **The rebuilt games await the founder's acceptance;**
     none of this is approved for release.
-  - **Branches reconciled:** the development branch contains everything on `main`, Meridian's
+  - **Outstanding: merge `main` (`865357f`) into the development branch,** with the founder's
+    approval, before the next release: until then `main` can't fast-forward to it. The
+    release's code is here already; its documents overlap with these, so keep this branch's.
+  - **Reconciled before that:** `af17e2f` brought in everything on `main` up to `cff0f7d`, Meridian's
     Retry fix and production scripts included. The merge was verified: design 169, games 125,
     CMS 213 and 16 browser suites, Meridian's with the exception under Risks; reviewed by
     Codex: nothing lost from either branch. Meridian's update after it: every part of its
@@ -51,8 +54,9 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   with `fileURLToPath`; no other script had the fault); the local server listens on
   loopback only and draws staging's published homepage (497), never production; Vercel
   read access confirmed.
-- **Production baseline:** `cff0f7d` (Vercel deployment 8835171209), released 2026-12-24:
-  Meridian, above. **Before it:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
+- **Production baseline:** `865357f` (Vercel deployment 8849545598), released 2026-12-25.
+  **Rollback:** promote `cff0f7d` (8835171209), Meridian's first release, 2026-12-24; no
+  content or database step. **Before that:** `3c2e9e7` (Vercel `dpl_8WfSVunevGxUvxqSytU2UZnYrxPt`), released
   2026-12-17: Tic-Tac-Toe (`8fcf1db`) and its built-in record and release notes (`3c2e9e7`).
   **Its own rollback then:** `8fcf1db` (`dpl_5revjFHfeUjTXSTSx5Kd9Ama1zTY`);
   no schema or content changed with that release. Content before Meridian was as the
@@ -110,14 +114,15 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   in the library, publish; then promote `3c2e9e7`'s deployment (8622733759). In full, with
   what to check first: `cms/RELEASE-MERIDIAN.md` on the development branch. **`main` still has
   the older version, whose rollback lacks the homepage: don't follow that one.**
-- **Meridian's map names, on this branch for staging review, not released:** new placement
+- **Meridian's map names, approved by the founder and on production since 2026-12-25
+  (`865357f`; `cms/RELEASE-MERIDIAN.md` › Update):** new placement
   (`map.js`, positions from `tools/build-labels.mjs`), leader lines, and Label Style in the
   game's settings: Classic (the default) or Modern, kept in the browser. Their fonts are in
   `vendor/map-fonts/`.
-  **Approved by the founder on staging, 2026-12-25 (`e467a13`):** every country's name in one
+  With them: every country's name in one
   size (`map.js`, `NAME`), shorter and clearer leader lines, no dots for territories in
-  Country Quest (`setMarked`), and zooming while the map flies. **After it, on
-  staging for the founder's review:** a leader line for every country's name off its land,
+  Country Quest (`setMarked`), zooming while the map flies, and a leader line for every
+  country's name off its land,
   new answers' excepted. Deferred: an arrow key pressed just as a zoom in from the whole world
   starts can be lost.
 - **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
