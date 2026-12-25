@@ -320,7 +320,8 @@ if (wants('side')) {
   ok(await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return Math.abs(b('.mr-target').top - b('.mr-gear').bottom - (b('.mr-bar').top - b('.mr-target').bottom)) < 1; }), 'and leaves no gap');
   await p.click('[data-action="settings"]'); await p.waitForTimeout(70); const t1 = await tops(); await settle(); const t2 = await tops();
   ok(t1[0] > t0[0] && t1[0] < t2[0] && t2[0] - t0[0] > 36 && close(t2[1] - t0[1], t2[0] - t0[0], 0.6) && t2[2] === t0[2], `the gear unfolds it, moving, and what follows goes down ${Math.round(t2[0] - t0[0])}px; the map stays`);
-  ok(await p.evaluate(() => { const s = document.querySelector('.mr-look').getBoundingClientRect(), h = document.querySelector('.mr-scope').getBoundingClientRect(), g = document.querySelector('.mr-target').getBoundingClientRect(), c = document.querySelector('.mr-hud').getBoundingClientRect(); return s.top >= h.bottom && s.bottom <= g.top && s.left >= c.left && s.right <= c.right && document.querySelector('.mr-look input:checked').value === 'tonal' && [...document.querySelectorAll('.mr-look label')].every(l => l.scrollWidth <= l.clientWidth); }), 'under the top bar, inside the card, at Tonal');
+  ok(await p.evaluate(() => { const s = document.querySelector('.mr-look').getBoundingClientRect(), h = document.querySelector('.mr-scope').getBoundingClientRect(), g = document.querySelector('.mr-target').getBoundingClientRect(), c = document.querySelector('.mr-hud').getBoundingClientRect(); return s.top >= h.bottom && s.bottom <= g.top && s.left >= c.left && s.right <= c.right && document.querySelector('.mr-look input:checked').value === 'tonal' && [...document.querySelectorAll('.mr-look label')].every(l => l.scrollWidth <= l.clientWidth); }), 'under the top bar, inside the card, at Shaded');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.mr-look label')].map(l => l.querySelector('input').value + ':' + l.textContent.trim()).join()) === 'neutral:Classic,tonal:Shaded,political:Colorful', 'named Classic, Shaded and Colorful');
   await p.locator('label:has(input[value="tonal"])').click(); await p.keyboard.press('ArrowRight'); ok(await p.evaluate(() => document.querySelector('[data-game]').dataset.treatment) === 'political', 'chosen by keyboard'); await p.locator('label:has(input[value="tonal"])').click();
   await p.click('.mr-scope'); await settle(); ok((await tops()).join() === t0.join() && await p.evaluate(() => document.querySelector('[data-action="settings"]').getAttribute('aria-expanded')) === 'false', 'the top bar folds it again, all back in place');
   await p.click('.mr-scope'); await settle(); ok((await tops()).join() === t2.join(), 'and unfolds it');
@@ -429,7 +430,7 @@ if (wants('look')) {
     await p.context().close();
   }
   const p = await open({ motion: 'reduce' });
-  ok(await p.evaluate(() => document.querySelector('[data-game="meridian"]').dataset.treatment === 'tonal' && document.querySelector('input[name="mr-treatment"]:checked').value === 'tonal'), 'Tonal to begin with');
+  ok(await p.evaluate(() => document.querySelector('[data-game="meridian"]').dataset.treatment === 'tonal' && document.querySelector('input[name="mr-treatment"]:checked').value === 'tonal'), 'Shaded to begin with');
   const lands = {};
   for (const treatment of ['neutral', 'tonal', 'political']) {
     const before = await p.evaluate(() => m.stats().frames);

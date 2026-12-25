@@ -59,13 +59,13 @@
  * data's own colouring). Greens, reds and strong golds are kept for answers and choice.
  * The palette tints the land through its surface, never its accent, which would muddy it. */
 
-/* Neutral: one land, countries told apart by line and shading. */
+/* neutral, shown to players as Classic: one land, countries told apart by line and shading. */
 [data-game="meridian"][data-treatment="neutral"] {
   --mr-land-0: color-mix(in srgb, #4C5864 90%, var(--color-surface)); --mr-land-1: var(--mr-land-0); --mr-land-2: var(--mr-land-0); --mr-land-3: var(--mr-land-0); --mr-land-4: var(--mr-land-0);
 }
 :root[data-mode="light"] [data-game="meridian"][data-treatment="neutral"] { --mr-land-0: color-mix(in srgb, #FCFAF5 80%, var(--color-surface)); }
 
-/* Tonal, the default: five shades of one stone, from cool to warm. */
+/* tonal, shown as Shaded, the default: five shades of one stone, from cool to warm. */
 [data-game="meridian"][data-treatment="tonal"] {
   --mr-land-0: color-mix(in srgb, #3B4753 92%, var(--color-surface));
   --mr-land-1: color-mix(in srgb, #64717E 92%, var(--color-surface));
@@ -81,7 +81,7 @@
   --mr-land-4: color-mix(in srgb, #CAD0D3 92%, var(--color-background));
 }
 
-/* Political: a colour for each country among its neighbours. */
+/* political, shown as Colorful: a colour for each country among its neighbours. */
 [data-game="meridian"][data-treatment="political"] {
   --mr-land-0: color-mix(in srgb, #786B50 94%, var(--color-surface));
   --mr-land-1: color-mix(in srgb, #41686C 94%, var(--color-surface));
