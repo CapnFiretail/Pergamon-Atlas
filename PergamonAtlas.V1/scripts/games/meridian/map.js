@@ -32,12 +32,25 @@
 //   map.zoomBy(factor), map.resetView(), map.inView(id)
 //   map.flyTo(id | [ids], { out })     out: no closer than now, if the first can be seen so
 //   map.reset()                        states, labels and view as at the start
+//   map.prepare(part)                  a promise: a country drawn as its own parts can be gone
+//                                      to. part: its folder in `data` ('us/'); null: the world.
+//                                      Rejects if it can't be loaded; the map stays as it is
+//   map.travel(part, { ids, label })   goes there, prepared: a flight that nothing interrupts,
+//                                      on which the parts appear (or, back, fade); a promise of
+//                                      the arrival. The states are cleared. ids: named first,
+//                                      choosable and marked. Then countries(), country() and the
+//                                      rest are about what is there: the parts and the world
+//                                      about them; the whole view is that country, and the map
+//                                      keeps near it
 //   map.view(), map.stats(), map.destroy()
 //
 // Choosing: a press that doesn't move. Dragging, pinching, or catching the map while it
 // glides never chooses. A zoom or an arrow key while it flies somewhere counts from where it
 // is going, and a press that doesn't move lets it fly on. A country too small to see is a dot, and the dot is easier to
 // hit than it looks (REACH); so are small islands.
+// A country drawn as its parts (its states) is the same map: in each level its shape gives way
+// to theirs (geo.js: compose), and everything here draws, asks and names them as it does
+// countries. Insets are shapes that the data places in open water, each in a frame.
 // Drawing: only when something changes (nothing runs while the map is still), and in
 // small steps; see Drawing below. Three files of detail: the world first, the others
 // when they are needed.
@@ -61,7 +74,8 @@
   const LOOK = {
     border: 1.15, borderMin: 0.92, coast: 1.05, coastMin: 0.55,
     water: [[30, 'band-1'], [16, 'band-2'], [6, 'band-3']],     // the coasts' glow, widest first
-    shade: { width: 9, dark: 0.36, light: 0.2 }                 // along the borders: its width, its strength in each mode
+    shade: { width: 9, dark: 0.36, light: 0.2 },                // along the borders: its width, its strength in each mode
+    about: 0.34                                                 // how far the land about a country drawn as its parts leans to the sea's colour
   };
   // Lettering: every country's name the same size, a new answer's a little larger; how big a
   // country is shows in how soon it is named. The territories are a weight lighter; the seas
@@ -100,7 +114,10 @@
     const emit = (type, e) => listeners[type].forEach(fn => fn(e));
 
     let size = { w: 1, h: 1 }, dpr = 1, cam = { x: 0.5, y: 0.4, k: 1 }, home = true;
-    let countries = new Map(), waters = [], levels = {}, loading = {}, dead = false;
+    // What the map can be of: the world, or it with one country in parts. levels: by file.
+    const WORLD = { folder: '', levels: {}, loading: {}, places: new Map(), first: o.first && new Set(o.first), frames: [] }, parts = new Map();
+    let now = WORLD, countries = WORLD.places, waters = [], dead = false;
+    let shown = null, passing = null;    // the parts that are to be seen, or were until the flight ends; that flight: { done }
     let color = {}, font = 'sans-serif', style = STYLES[o.lettering] || STYLES.classic, wanted = style, lift = 0;
     let frame = 0, last = 0, dirty = true, motion = null, frames = 0, spent = 0;
     let hovered = null, pointer = null, byKeyboard = false;
@@ -124,10 +141,11 @@
       });
       ground.stale = soft.stale = true;
       [job, strips].forEach(j => { if (j && !j.done) j.steps.return(); });
-      job = strips = far = null;
+      job = strips = null; far.clear(); themes++;
+      if (passing && shown) drawVeil(shown);       // the old one is seen until the new one is painted
       font = getComputedStyle(host).fontFamily;
       seaOf.clear(); labels.clear(); names.clear();
-      countries.forEach(c => { c.fill = goal(c).slice(); });
+      [WORLD, ...parts.values()].forEach(s => s.places.forEach(c => { c.fill = goal(c).slice(); }));
       if (countries.size) makeFar();
       invalidate();
     }
@@ -137,42 +155,68 @@
     const goal = c => { const base = c.state ? color[c.state] : land(c); return c.id === hovered ? mix(base, color.hover, c.state ? 0.25 : 1) : base; };
 
     // ── Data ──────────────────────────────────────────────────────────────
-    const get = name => fetch(`${o.data}${name}.json`).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
-    function load(name) {
+    // A country's parts are waited for, so not for ever.
+    const get = name => fetch(`${o.data}${name}.json`, name.includes('/') ? { signal: AbortSignal.timeout(20000) } : {}).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); });
+    function load(name, set = WORLD) {
+      const { levels, loading, folder } = set;
       if (loading[name]) return loading[name];
-      return (loading[name] = get(name).then(raw => {
+      return (loading[name] = Promise.all([get(folder + name), set !== WORLD && load(name)]).then(([raw]) => {
         if (dead) return;
-        levels[name] = FILES.find(f => f.name === name).scales.map(k => {
-          const L = G.decode(raw, Number.isFinite(k) && k !== raw.maxScale ? k : 0);
+        levels[name] = FILES.find(f => f.name === name).scales.map((k, i) => {
+          let L = G.decode(raw, Number.isFinite(k) && k !== raw.maxScale ? k : 0);
+          if (set !== WORLD) L = G.compose(WORLD.levels[name][i], L, set.part, set.kept);
           L.byId = new Map(L.shapes.filter(s => s.id).map(s => [s.id, s]));
           return L;
         });
         invalidate();
       }).catch(e => { delete loading[name]; throw e; }));
     }
-    const quietly = name => { if (!loading[name]) load(name).catch(() => {}); };   // a coarser level stays; asked again when next needed
+    const quietly = (name, set) => { if (!set.loading[name]) load(name, set).catch(() => {}); };   // a coarser level stays; asked again when next needed
+    const placeOf = (x, set) => { const s = set.levels.world[FILES[0].scales.length - 1].byId.get(x.id), text = x.label || x.name; return Object.assign(x, { label: text, two: twoLines(text), main: s.polygons[0].box, island: s.island, width: new Map(), state: null, flat: false, rest: null, show: null, fill: [0, 0, 0], line: 0, lineOf: null, mark: 0, hot: 0 }); };
     const ready = Promise.all([get('countries'), load('world')]).then(([c]) => {
       if (dead) return;
       waters = c.waters;
-      c.countries.forEach(x => {
-        const poly = levels.world[levels.world.length - 1].byId.get(x.id).polygons[0].box;
-        countries.set(x.id, Object.assign(x, { label: x.label || x.name, two: twoLines(x.label || x.name), main: poly, island: levels.world[levels.world.length - 1].byId.get(x.id).island, width: new Map(), state: null, flat: false, rest: null, show: null, fill: [0, 0, 0], line: 0, lineOf: null, mark: 0, hot: 0 }));
-      });
+      c.countries.forEach(x => { WORLD.places.set(x.id, placeOf(x, WORLD)); });
       readTheme();
       resize();
-      idle(() => { if (!dead) quietly('region'); });
+      idle(() => { if (!dead) quietly('region', WORLD); });
     });
+    // A country's parts: { part: its id, home: the box to show, frames: [{ id, box }], countries }.
+    async function loadParts(folder) {
+      if (!parts.has(folder)) parts.set(folder, { folder, levels: {}, loading: {}, places: new Map(), first: null, frames: [] });
+      const set = parts.get(folder);
+      if (!set.places.size) {
+        const c = await get(folder + 'countries');
+        Object.assign(set, { part: c.part, home: c.home, frames: c.frames, kept: c.countries.filter(x => x.shown) });
+        await load('world', set);
+        if (set.places.size || dead) return set;                       // asked for twice at once
+        WORLD.places.forEach((c, id) => { if (id !== set.part) set.places.set(id, c); });
+        c.countries.forEach(x => { set.places.set(x.id, Object.assign(placeOf(x, set), { of: set.part, anchors: x.anchors || [[(x.box[0] + x.box[2]) / 2, (x.box[1] + x.box[3]) / 2, 0, 0]] })); set.places.get(x.id).fill = land(x).slice(); });
+      }
+      // The finer level it will be shown at, unless that takes too long: a coarser one does till then.
+      const k = homeOf(set).k * (dpr > 1 ? 1.4 : 1), finer = FILES.filter(f => f.from && FILES[0].scales[3] < k && f.from < k).map(f => load(f.name, set).catch(() => {}));
+      await Promise.race([Promise.all(finer), new Promise(r => setTimeout(r, 5000))]);
+      return set;
+    }
     // The level to draw at a scale, of those loaded; level(): at the view's, which also
     // asks for the files that are wanted there.
-    function fit(k) {
+    function fit(k, set) {
       k *= dpr > 1 ? 1.4 : 1;
-      const all = FILES.flatMap(f => levels[f.name] || []);
+      const all = FILES.flatMap(f => set.levels[f.name] || []);
       return all.find(L => k <= L.maxScale) || all[all.length - 1];
     }
     function level() {
-      FILES.forEach(f => { if (f.from && cam.k > f.from) quietly(f.name); });
-      return fit(cam.k);
+      FILES.forEach(f => { if (f.from && cam.k > f.from) quietly(f.name, now); });
+      return fit(cam.k, now);
     }
+    // How much of the parts is to be seen: all of it, but on the way there and back, when it
+    // goes with the scale, from the world's to theirs.
+    function emerged(k) {
+      if (!shown || !passing) return shown ? 1 : 0;
+      const from = Math.log(G.minScale({ w: size.w, h: size.h }) * 1.25), to = Math.log(homeOf(shown).k * 0.9), t = Math.min(1, Math.max(0, (Math.log(k) - from) / (to - from)));
+      return t * t * (3 - 2 * t);
+    }
+    const painted = (k = cam.k) => (shown && emerged(k) === 1 ? shown : WORLD);      // what the ground is painted from; in between, the veil lies over it
 
     // ── Paths, made once and kept ─────────────────────────────────────────
     function trace(path, p) { path.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]); }
@@ -198,28 +242,31 @@
     //   back      the next ground, painted a few milliseconds a frame (a job) while the old
     //             one is still shown, and swapped in when it is done
     //   far       the whole world, small: what shows where a fast zoom outruns the ground
+    //   veil      a country's parts as they will be seen on arrival, cut out along its outline:
+    //             laid over the ground on the way there and back, the more the nearer
     // What changes by itself (raised countries, dots, labels) is drawn over them every time;
     // a flat state is painted into them (pic.states; pic.v: which version of `bakes`). At rest the ground is exactly at the view's scale and nothing runs. The pictures
     // are in ordinary memory (willReadFrequently): graphics processors are slower at
     // outlines this detailed.
     const MARGIN = 0.12, STEP = 40, SOFT = 3, SLICE = [3, 7], REST_SLICE = 10;   // STEP: px dragged before a strip is painted; slices: ms a frame, the lesser when frames come late
     const picture = alpha => document.createElement('canvas').getContext('2d', { alpha: !!alpha, willReadFrequently: true });
-    const softOf = () => ({ water: picture(), shade: picture(true), k: 0, x: 0, y: 0, ox: 0, W: 0, H: 0, stale: true });
-    let soft = softOf(), ground = { g: picture(), cam: null, stale: true, states: new Map(), v: 0 }, back = { g: picture(), cam: null }, job = null, strips = null, slice = SLICE[1], far = null, farJob = 0;
+    const softOf = () => ({ water: picture(), shade: picture(true), k: 0, x: 0, y: 0, ox: 0, W: 0, H: 0, stale: true, set: null });
+    let soft = softOf(), ground = { g: picture(), cam: null, stale: true, states: new Map(), v: 0, set: WORLD, mute: 0 }, back = { g: picture(), cam: null }, job = null, strips = null, slice = SLICE[1], farJob = 0, veil = null, themes = 0;
+    const far = new Map();               // of the world, and of the parts being seen
     const dark = () => light(color.ocean) < 0.2;
     // Is the whole world narrower than the view? Then it is drawn once, not repeated.
     const once = k => k < size.w - 0.5;
     const ease = k => Math.min(1.5, Math.max(0.5, 0.55 + 0.26 * Math.log2(k / 1100)));   // soft edges: narrower from afar
 
     // What of a level lies in a part of the world, copy by copy.
-    function within(L, k, left, top, right, bottom, pad, single) {
+    function within(L, k, left, top, right, bottom, pad, single, places) {
       const mid = G.nearestX(G.CENTER, (left + right) / 2), out = { polygons: [], coast: [], border: [], lakes: [], copies: [] };
       const seen = (b, n) => b[2] + n > left - pad && b[0] + n < right + pad && b[3] > top - pad && b[1] < bottom + pad && (!single || Math.abs((b[0] + b[2]) / 2 + n - mid) <= 0.5);
       const big = (b, px) => Math.max(b[2] - b[0], b[3] - b[1]) * k > px;
       for (let n = Math.floor(left) - 1; n <= Math.ceil(right); n++) {
         if (1.05 + n < left - pad || n - 0.05 > right + pad) continue;
         out.copies.push(n);
-        L.shapes.forEach(q => { const c = countries.get(q.id); q.polygons.forEach(p => { if (big(p.box, 0.7) && seen(p.box, n)) out.polygons.push([n, p, c]); }); });
+        L.shapes.forEach(q => { const c = places.get(q.id); q.polygons.forEach(p => { if (big(p.box, 0.7) && seen(p.box, n)) out.polygons.push([n, p, c]); }); });
         L.coast.forEach(a => { const l = L.arcs[a]; if (big(l.box, 0.7) && seen(l.box, n)) out.coast.push([n, l]); });
         L.border.forEach(a => { const l = L.arcs[a]; if (seen(l.box, n)) out.border.push([n, l]); });
         L.lakes.forEach(l => { if (big(l.box, 2.5) && seen(l.box, n)) out.lakes.push([n, l]); });
@@ -236,7 +283,7 @@
 
     function* paintSoft(s, x, y, W, H, single) {
       if (W <= 0 || H <= 0) return;
-      const k = s.k / SOFT, L = fit(s.k / 2), left = (s.x + x) / k + s.ox, top = (s.y + y) / k, v = within(L, s.k, left, top, left + W / k, top + H / k, 40 / s.k, single), f = ease(s.k);
+      const k = s.k / SOFT, L = fit(s.k / 2, s.set), left = (s.x + x) / k + s.ox, top = (s.y + y) / k, v = within(L, s.k, left, top, left + W / k, top + H / k, 40 / s.k, single, s.set.places), f = ease(s.k);
       const { water: q, shade: h } = s, at = (c, n, dx = 0, dy = 0) => c.setTransform(k, 0, 0, k, (n - s.ox) * k - s.x + dx / SOFT, -s.y + dy / SOFT);
       [q, h].forEach(c => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(x, y, W, H); c.clip(); c.lineJoin = c.lineCap = 'round'; });
       try {
@@ -253,9 +300,9 @@
       } finally { q.restore(); h.restore(); }
     }
     // The soft picture under a part of the world, moved or made again when it doesn't reach.
-    function* readySoft(s, c, left, top, w, h, loose, single) {
+    function* readySoft(s, c, left, top, w, h, loose, single, set) {
       const r = c.k / s.k;
-      if (!s.stale && (loose ? r > 0.7 && r < 1.45 : r === 1)) {
+      if (!s.stale && s.set === set && (loose ? r > 0.7 && r < 1.45 : r === 1)) {
         const k = s.k / SOFT;
         s.ox += Math.round(left + w / 2 - (s.ox + (s.x + s.W / 2) / k));
         const x = (left - s.ox) * k - s.x, y = top * k - s.y, X = x + w * k, Y = y + h * k;
@@ -274,7 +321,7 @@
       }
       const k = c.k / SOFT, pad = 26;
       s.stale = true;
-      s.k = c.k; s.ox = 0; s.x = Math.floor(left * k) - pad; s.y = Math.floor(top * k) - pad; s.W = Math.ceil(w * k) + 2 * pad + 1; s.H = Math.ceil(h * k) + 2 * pad + 1;
+      s.set = set; s.k = c.k; s.ox = 0; s.x = Math.floor(left * k) - pad; s.y = Math.floor(top * k) - pad; s.W = Math.ceil(w * k) + 2 * pad + 1; s.H = Math.ceil(h * k) + 2 * pad + 1;
       [s.water, s.shade].forEach(q => { if (q.canvas.width !== s.W || q.canvas.height !== s.H) { q.canvas.width = s.W; q.canvas.height = s.H; } });
       yield* paintSoft(s, 0, 0, s.W, s.H, single);
       s.stale = false;
@@ -282,9 +329,9 @@
 
     // A part (px, from its corner) of a picture { g, cam, w, h, res, L }.
     function* paint(pic, part, s = soft) {
-      const { g, cam: c, w, h, res, L, single } = pic, k = c.k, px = 1 / k, left = c.x + (part.x - w / 2) / k, top = c.y + (part.y - h / 2) / k, right = left + part.w / k, bottom = top + part.h / k;
-      yield* readySoft(s, c, left, top, right - left, bottom - top, pic.quick, single);
-      const v = within(L, k, left, top, right, bottom, 6 * px, single);
+      const { g, cam: c, w, h, res, L, single, set, mute } = pic, k = c.k, px = 1 / k, left = c.x + (part.x - w / 2) / k, top = c.y + (part.y - h / 2) / k, right = left + part.w / k, bottom = top + part.h / k;
+      yield* readySoft(s, c, left, top, right - left, bottom - top, pic.quick, single, set);
+      const v = within(L, k, left, top, right, bottom, 6 * px, single, set.places);
       const at = (n, d = 0) => g.setTransform(res * k, 0, 0, res * k, res * (w / 2 + (n - c.x) * k + d), res * (h / 2 - c.y * k + d));
       const flat = () => g.setTransform(res, 0, 0, res, 0, 0), X = x => (x - c.x) * k + w / 2, Y = y => (y - c.y) * k + h / 2;
       function* lay(q, a) {                  // the soft picture, enlarged, a band at a time
@@ -305,13 +352,15 @@
         g.lineJoin = 'bevel'; g.lineCap = 'butt';
         for (const d of off ? [-off, off] : [0]) for (const [n, l] of list) { at(n, d + shift); g.lineWidth = Math.min(W, 1) / (res * k); g.stroke(lineOf(l)); if (heavy(l.points.length)) yield g; }
       }
-      const tone = q => rgb(!q ? color['land-0'] : pic.states.has(q.id) ? color[pic.states.get(q.id)] : land(q));
+      const about = shown && LOOK.about * mute, native = q => !!q && (!!q.of || q.id === shown.part);
+      const base = q => (q ? land(q) : color['land-0']), tone = q => rgb(q && pic.states.has(q.id) ? color[pic.states.get(q.id)] : about && !native(q) ? mix(base(q), color.ocean, about) : base(q));
+      const frames = set.frames.map(f => { const x = X(G.nearestX(f.box[0], c.x)), y = Y(f.box[1]); return [x, y, (f.box[2] - f.box[0]) * k, (f.box[3] - f.box[1]) * k]; });
       const fine = Math.min(1, 0.5 + k / 9000);      // finer from afar, or the Arctic islands turn to ink
       g.save();
       try {
         flat(); g.beginPath(); g.rect(part.x, part.y, part.w, part.h); g.clip();
         yield* lay(s.water, 1);
-        flat(); graticule(g, { k, left, right, top, bottom, x: X, y: Y }, part, res);
+        flat(); graticule(g, { k, left, right, top, bottom, x: X, y: Y }, part, res, frames);
         g.strokeStyle = rgb(color.edge); yield* stroke(v.coast, 1, -0.7);    // the land's lit edge
         for (const [n, p, q] of v.polygons) { at(n); g.fillStyle = tone(q); g.fill(fillOf(p), 'evenodd'); if (heavy(p.rings()[0].length)) yield g; }
         v.copies.forEach(n => { at(n); seam(g, L, px, v.seen, n, null, tone); });
@@ -320,11 +369,15 @@
         const e = Math.max(LOOK.coastMin, fine);
         g.strokeStyle = rgb(color.coast, 0.35 + 0.65 * e); yield* stroke(v.coast, LOOK.coast * e);
         yield* lakes(g, v.lakes, at, res * k);
+        flat(); g.strokeStyle = rgb(color.coast, 0.6); g.lineWidth = 1;
+        frames.forEach(f => { g.beginPath(); corners(g, ...f); g.stroke(); });
       } finally { g.restore(); }
     }
+    const all = id => WORLD.places.get(id) || (shown && shown.places.get(id));
+    const corners = (g, x, y, w, h) => { if (g.roundRect) g.roundRect(x, y, w, h, 4); else g.rect(x, y, w, h); };
     function seam(g, L, px, seen, n, id, tone) {
       g.lineCap = 'butt'; g.lineWidth = 1.5 * px;
-      seams(L).forEach(m => { if ((id && m.id !== id) || !seen(m.box, n)) return; g.strokeStyle = tone(countries.get(m.id)); g.beginPath(); g.moveTo(m.box[0], m.box[1]); g.lineTo(m.box[0], m.box[3]); g.stroke(); });
+      seams(L).forEach(m => { if ((id && m.id !== id) || !seen(m.box, n)) return; g.strokeStyle = tone(all(m.id)); g.beginPath(); g.moveTo(m.box[0], m.box[1]); g.lineTo(m.box[0], m.box[3]); g.stroke(); });
     }
     function* lakes(g, list, at, scale) {
       g.fillStyle = rgb(mix(color.ocean, color['band-3'], 0.6)); g.strokeStyle = rgb(color.coast, 0.7);
@@ -335,8 +388,10 @@
       }
     }
     const stepOf = k => [30, 15, 10, 5, 2, 1, 0.5].find(d => d / 360 * k < 190) || 0.5;
-    function graticule(g, s, part, res) {
+    function graticule(g, s, part, res, frames) {
       const step = stepOf(s.k), crisp = v => (Math.round(v * res) + 0.5) / res;
+      g.save();
+      if (frames.length) { g.beginPath(); g.rect(part.x, part.y, part.w, part.h); frames.forEach(f => corners(g, ...f)); g.clip('evenodd'); }      // an inset has a scale of its own
       g.strokeStyle = rgb(color.line, 0.5);
       g.lineWidth = 1 / res;
       g.beginPath();
@@ -344,6 +399,7 @@
       const n = Math.min(85, G.unproject(0, s.top).lat), b = Math.max(-85, G.unproject(0, s.bottom).lat);
       for (let d = Math.ceil(b / step) * step; d <= n; d += step) { const y = crisp(s.y(G.project(0, d).y)); g.moveTo(part.x, y); g.lineTo(part.x + part.w, y); }
       g.stroke();
+      g.restore();
     }
 
     const drain = steps => { while (!steps.next().done); };
@@ -354,18 +410,19 @@
       return true;
     }
     // The flat states, as they are to be painted.
-    const resting = () => new Map([...countries.values()].filter(c => c.rest).map(c => [c.id, c.rest]));
+    const resting = set => new Map([...set.places.values()].filter(c => c.rest).map(c => [c.id, c.rest]));
     function begin(c, quick) {
       if (strips) { drain(strips.steps); strips = null; }
       if (job && !job.done) job.steps.return();
       const m = quick ? (c.k > cam.k ? 0.06 : 0.14) : MARGIN, res = quick ? Math.min(dpr, 1.25) : dpr, W = Math.round(Math.ceil(size.w * (1 + 2 * m)) * res), H = Math.round(Math.ceil(size.h * (1 + 2 * m)) * res);
       if (back.g.canvas.width !== W || back.g.canvas.height !== H) { back.g.canvas.width = W; back.g.canvas.height = H; }
-      Object.assign(back, { cam: { x: c.x, y: c.y, k: c.k }, w: W / res, h: H / res, res, quick, L: fit(c.k), single: once(c.k), stale: false, states: resting(), v: bakes });
+      const set = painted(c.k);
+      Object.assign(back, { cam: { x: c.x, y: c.y, k: c.k }, w: W / res, h: H / res, res, quick, set, mute: emerged(c.k), L: fit(c.k, set), single: once(c.k), stale: false, states: resting(set), v: bakes });
       job = { steps: paint(back, { x: 0, y: 0, w: back.w, h: back.h }), done: false };
     }
     function swap() {
       const was = ground; ground = back; back = was; job = null;
-      if (ground.v !== was.v) { dirty = true; if (!far || far.v !== bakes) makeFar(); }    // once more, without what is now in it
+      if (ground.v !== was.v) { dirty = true; makeFar(); }    // once more, without what is now in it
     }
     // How the view lies on a picture: its scale beside the picture's, how far it is off the
     // middle, and whether it reaches past the edge.
@@ -408,49 +465,75 @@
       if (moving && strips) { drain(strips.steps); strips = null; }
       if (moving) {
         if (job && run(job, slice)) { const n = lie(back); if (!n.out || (o.out && n.r < 1)) swap(); else if (n.r < 0.5 || n.r > 2) job = null; }
-        else if (!job && (o.out || o.r < 0.9 || o.r > 1.2)) { const a = ahead(now); begin(a.c, !a.end); run(job, slice); }
+        else if (!job && (o.out || o.r < 0.9 || o.r > 1.2 || ground.set !== painted())) { const a = ahead(now); begin(a.c, !a.end); run(job, slice); }
         return !!job && !job.done;
       }
       // A drag goes on with the picture it has.
       const dragged = (!!press && press.moved) || !!motion;
-      if (o.r === 1 && !ground.quick && ground.res === dpr && (dragged || (ground.v === bakes && ground.L === fit(cam.k)))) {
+      const same = pic => pic.L === fit(cam.k, painted()) && pic.mute === emerged(cam.k);
+      if (o.r === 1 && !ground.quick && ground.res === dpr && (dragged || (ground.v === bakes && same(ground)))) {
         if (job) { if (!job.done) job.steps.return(); job = null; }
         reached();
         if (strips && run(strips, slice)) strips = null;
         if (!strips && (o.out || o.by > STEP) && !slide()) { begin(cam, false); drain(job.steps); swap(); }     // thrown clear of it
         return !!strips;
       }
-      if (!job || back.cam.k !== cam.k || back.quick || back.v !== bakes || back.L !== fit(cam.k) || lie(back).out) begin(cam, false);
+      if (!job || back.cam.k !== cam.k || back.quick || back.v !== bakes || !same(back) || lie(back).out) begin(cam, false);
       if (!run(job, REST_SLICE)) return true;
       swap();
       return false;
     }
-    // The whole world, made when there is time.
+    // The whole world, made when there is time: as it is seen now, and without a country's parts,
+    // for the way back.
     const idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 1500 }) : fn => setTimeout(fn, 60);
     function makeFar() {
-      const turn = ++farJob, k = 1500, g = picture(), h = Math.ceil(k * (G.BOTTOM - G.TOP));
+      const turn = ++farJob, set = [painted(), WORLD].find((s, i) => { const f = far.get(s); return !f || (!i && f.v !== bakes); });
+      if (!set) return;
+      const k = 1500, g = picture(), h = Math.ceil(k * (G.BOTTOM - G.TOP));
       g.canvas.width = k; g.canvas.height = h;
-      const pic = { g, cam: { x: G.CENTER, y: (G.TOP + G.BOTTOM) / 2, k }, w: k, h, res: 1, quick: false, L: fit(k), single: false, states: resting(), v: bakes }, steps = paint(pic, { x: 0, y: 0, w: k, h }, softOf());
+      const pic = { g, cam: { x: G.CENTER, y: (G.TOP + G.BOTTOM) / 2, k }, w: k, h, res: 1, quick: false, L: fit(k, set), single: false, set, mute: set === WORLD ? 0 : 1, states: resting(set), v: bakes }, steps = paint(pic, { x: 0, y: 0, w: k, h }, softOf());
       const go = () => {
         if (dead || turn !== farJob) { steps.return(); return; }
         const end = performance.now() + 6;
-        if (!frame) while (performance.now() < end) if (settled(steps.next())) { far = pic; return; }
+        if (!frame) while (performance.now() < end) if (settled(steps.next())) { far.set(set, pic); makeFar(); return; }
         idle(go);
       };
       idle(go);
     }
+    // The parts, painted as at the end of the flight, and only the country itself and the insets.
+    async function drawVeil(set) {
+      const stamp = () => [set.folder, size.w, size.h, dpr, themes].join();
+      while (!dead && !(veil && veil.stamp === stamp())) {
+        const is = stamp(), c = homeOf(set), res = Math.min(dpr, 2), g = picture(true), W = g.canvas.width = Math.ceil(size.w * res), H = g.canvas.height = Math.ceil(size.h * res), was = shown;
+        const pic = { g, cam: c, w: W / res, h: H / res, res, quick: false, L: fit(c.k, set), single: once(c.k), set, mute: 0, states: new Map() }, steps = paint(pic, { x: 0, y: 0, w: pic.w, h: pic.h }, softOf());
+        for (let done = false; !done;) { const end = performance.now() + REST_SLICE; while (!(done = settled(steps.next())) && performance.now() < end); if (!done) await new Promise(r => setTimeout(r)); if (dead || is !== stamp()) { steps.return(); break; } }
+        if (dead || is !== stamp()) continue;
+        const cut = picture(true), q = cut.canvas.getContext('2d'), L = fit(c.k, WORLD), whole = L.byId.get(set.part), x = v => (v - c.x) * c.k * res + W / 2, y = v => (v - c.y) * c.k * res + H / 2;
+        q.canvas.width = W; q.canvas.height = H;
+        q.fillStyle = q.strokeStyle = '#000'; q.lineJoin = 'round';
+        q.setTransform(c.k * res, 0, 0, c.k * res, x(0), y(0)); q.lineWidth = 1.2 / c.k;
+        whole.polygons.forEach(p => { if (set.kept.some(({ box: b }) => p.box[1] >= b[1] - 1e-3 && p.box[3] <= b[3] + 1e-3)) return; q.fill(fillOf(p), 'evenodd'); q.stroke(fillOf(p)); });
+        q.setTransform(res, 0, 0, res, 0, 0);
+        set.frames.forEach(({ box: b }) => { q.beginPath(); corners(q, x(b[0]) / res, y(b[1]) / res, (b[2] - b[0]) * c.k, (b[3] - b[1]) * c.k); q.lineWidth = 1; q.fill(); q.stroke(); });
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(q.canvas, 0, 0); g.globalCompositeOperation = 'source-over';
+        // Copied to a canvas the graphics processor may keep: it is drawn at every frame.
+        const kept = document.createElement('canvas'); kept.width = W; kept.height = H; kept.getContext('2d').drawImage(g.canvas, 0, 0);
+        veil = { canvas: kept, cam: c, w: pic.w, h: pic.h, stamp: is };
+      }
+    }
     function backdrop() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = rgb(color.ocean); g.fillRect(0, 0, size.w, size.h);
-      if (!far) return;
-      const z = cam.k / far.cam.k, left = cam.x - size.w / 2 / cam.k;
+      const pic = far.get(painted()) || far.get(WORLD);
+      if (!pic) return;
+      const z = cam.k / pic.cam.k, left = cam.x - size.w / 2 / cam.k;
       for (let n = Math.floor(left - G.CENTER + 0.5); ; n++) {
         const x = (G.CENTER - 0.5 + n - cam.x) * cam.k + size.w / 2, y = (G.TOP - cam.y) * cam.k + size.h / 2;
         if (x > size.w) break;
         if (once(cam.k) && n !== Math.round(cam.x - G.CENTER)) continue;
         // Only what is in view: enlarged whole, the picture would be immense.
-        const a = Math.max(0, -x / z), b = Math.max(0, -y / z), W = Math.min(far.w, (size.w - x) / z) - a, H = Math.min(far.h, (size.h - y) / z) - b;
-        if (W > 0 && H > 0) g.drawImage(far.g.canvas, a, b, W, H, x + a * z, y + b * z, W * z, H * z);
+        const a = Math.max(0, -x / z), b = Math.max(0, -y / z), W = Math.min(pic.w, (size.w - x) / z) - a, H = Math.min(pic.h, (size.h - y) / z) - b;
+        if (W > 0 && H > 0) g.drawImage(pic.g.canvas, a, b, W, H, x + a * z, y + b * z, W * z, H * z);
       }
     }
     function draw(now) {
@@ -461,6 +544,12 @@
       const snap = v => (r === 1 && ground.res === dpr ? Math.round(v) : v);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(ground.g.canvas, snap(dpr * (size.w / 2 + (G.nearestX(b.x, cam.x) - cam.x) * cam.k - ground.w * r / 2)), snap(dpr * (size.h / 2 + (b.y - cam.y) * cam.k - ground.h * r / 2)), ground.w * r * dpr, ground.h * r * dpr);
+      if (shown && veil && ground.set === WORLD && emerged(cam.k) > 0) {
+        const z = cam.k / veil.cam.k;
+        g.globalAlpha = emerged(cam.k);
+        g.drawImage(veil.canvas, dpr * (size.w / 2 + (G.nearestX(veil.cam.x, cam.x) - cam.x) * cam.k - veil.w * z / 2), dpr * (size.h / 2 + (veil.cam.y - cam.y) * cam.k - veil.h * z / 2), veil.w * z * dpr, veil.h * z * dpr);
+        g.globalAlpha = 1;
+      }
       drawStates();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawLeaders();
@@ -478,7 +567,7 @@
     function drawStates() {
       const lively = [...countries.values()].filter(c => c.live);
       if (!lively.length) return;
-      const L = fit(cam.k), px = 1 / cam.k, w = size.w, h = size.h, left = cam.x - w / 2 * px, top = cam.y - h / 2 * px, right = left + w * px, bottom = top + h * px, mid = G.nearestX(G.CENTER, cam.x), single = once(cam.k);
+      const L = fit(cam.k, now), px = 1 / cam.k, w = size.w, h = size.h, left = cam.x - w / 2 * px, top = cam.y - h / 2 * px, right = left + w * px, bottom = top + h * px, mid = G.nearestX(G.CENTER, cam.x), single = once(cam.k);
       const seen = (b, n) => b[2] + n > left - 20 * px && b[0] + n < right + 20 * px && b[3] > top - 20 * px && b[1] < bottom + 20 * px && (!single || Math.abs((b[0] + b[2]) / 2 + n - mid) <= 0.5);
       const up = c => -2.2 * Math.max(c.line, 0.5 * c.hot);
       const parts = [];
@@ -486,7 +575,7 @@
       if (!parts.length) return;
       const at = (n, y = 0) => g.setTransform(dpr * cam.k, 0, 0, dpr * cam.k, dpr * (w / 2 + (n - cam.x) * cam.k), dpr * (h / 2 - cam.y * cam.k + y));
       // The shadow: the shapes drawn at a quarter of the size, a few times about their place.
-      const F = 4, S = fit(cam.k / 2), cast = parts.filter(({ c }) => Math.max(c.line, 0.5 * c.hot) > 0.01);
+      const F = 4, S = fit(cam.k / 2, now), cast = parts.filter(({ c }) => Math.max(c.line, 0.5 * c.hot) > 0.01);
       if (cast.length) {
         const W = Math.ceil(w / F), H = Math.ceil(h / F), q = shadow;
         q.setTransform(1, 0, 0, 1, 0, 0);
@@ -527,6 +616,7 @@
       countries.forEach(c => {
         const b = c.main, x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
         c.dot = c.unseen = false;
+        if (passing && c.of) return;       // not yet there to be found
         if (Math.max(b[2] - b[0], b[3] - b[1]) * cam.k >= DOT) return;
         if (marked && !marked.has(c.id)) { c.unseen = true; return; }
         const wx = once(cam.k) ? G.nearestX(x, mid) : G.nearestX(x, cam.x), p = G.toScreen(cam, size, { x: wx, y });
@@ -601,7 +691,7 @@
     // one, but a new answer's, which may stand against its coast.
     // First the names that must be there, then the others as they fit: the countries asked
     // for before the territories, the larger before the smaller, and the seas among them.
-    const leading = o.first && new Set(o.first), first = c => !leading || leading.has(c.id);
+    const first = c => !now.first || now.first.has(c.id);
     //
     // What lies under a name is asked again at each step of scale, a few milliseconds a frame:
     // until its turn the last answer stands, or null if there is none. urgent: at once.
@@ -645,7 +735,10 @@
     function placeLabels() {
       const placed = [], lines = [], L = level(), ponds = [];
       let early = 0;                       // lines for countries not yet due a name beside them
-      const fits = (x, y, w, h, m = 5) => x - w / 2 > m && x + w / 2 < size.w - m && y - h / 2 > m && y + h / 2 < size.h - m &&
+      // An inset's frame: nothing across it, and nothing in it but its own name.
+      let whose = null;
+      const framed = (x, y, w, h) => boxes.every(f => x + w / 2 < f.l - 2 || x - w / 2 > f.r + 2 || y + h / 2 < f.t - 2 || y - h / 2 > f.b + 2 || (f.id === whose && x - w / 2 > f.l + 2 && x + w / 2 < f.r - 2 && y - h / 2 > f.t + 1 && y + h / 2 < f.b - 1));
+      const fits = (x, y, w, h, m = 5) => framed(x, y, w, h) && x - w / 2 > m && x + w / 2 < size.w - m && y - h / 2 > m && y + h / 2 < size.h - m &&
         covered.every(b => x + w / 2 < b.x || x - w / 2 > b.x + b.w || y + h / 2 < b.y || y - h / 2 > b.y + b.h);
       const wet = (x, y, w, h) => ponds.some(b => b[2] > x - w / 2 && b[0] < x + w / 2 && b[3] > y - h / 2 && b[1] < y + h / 2);
       const free = (x, y, w, h, pad = 3) => placed.every(p => Math.abs(p.x - x) * 2 >= p.w + w + 2 * pad || Math.abs(p.y - y) * 2 >= p.h + h + 2 * pad) && lines.every(l => !G.cuts(l, x, y, w + 4, h + 2));
@@ -655,6 +748,7 @@
       const open = (l, c) => placed.every(p => !G.cuts(l, p.x, p.y, p.w + 4, p.h + 2)) && lines.every(q => !G.cross(l, q)) && dots.every(d => d.c === c || !G.cuts(l, d.x, d.y, 11, 11));
       const clear = (c, x, y, w, h, gap) => dots.every(d => d.c === c || Math.abs(d.x - x) > w / 2 + gap || Math.abs(d.y - y) > h / 2 + gap * 0.6);
       const sx = x => (G.nearestX(x, cam.x) - cam.x) * cam.k + size.w / 2, sy = y => (y - cam.y) * cam.k + size.h / 2;
+      const boxes = now.frames.map(({ id, box: b }) => { const l = sx((b[0] + b[2]) / 2) - (b[2] - b[0]) * cam.k / 2, t = sy(b[1]); return { id, l, t, r: l + (b[2] - b[0]) * cam.k, b: t + (b[3] - b[1]) * cam.k }; });
       L.lakes.forEach(({ box: b }) => { if (Math.max(b[2] - b[0], b[3] - b[1]) * cam.k < 10) return; const l = sx(b[0]), t = sy(b[1]); if (l < size.w && t < size.h && l + (b[2] - b[0]) * cam.k > 0 && t + (b[3] - b[1]) * cam.k > 0) ponds.push([l, t, l + (b[2] - b[0]) * cam.k, t + (b[3] - b[1]) * cam.k]); });
       const before = new Map();            // country → its name as it is now
       asking = 0; scale = Math.log2(cam.k); detail = L.name;
@@ -685,7 +779,7 @@
       // On its land. loose: a name that must be there may be a little too big for it, and
       // cover other countries' dots.
       function inside(c, must, loose) {
-        c.fit = 0;
+        c.fit = 0; whose = c.id;
         if (c.dot) return false;
         const f = lettering(c), [px, py] = pad(c), old = before.get(c.id), two = c.two, [hx, hy] = c.anchors[0];
         let best = null, score = Infinity;
@@ -717,6 +811,7 @@
       function beside(c, must, loose) {
         const b = c.main, W = (b[2] - b[0]) * cam.k, H = (b[3] - b[1]) * cam.k, big = Math.max(W, H), old = before.get(c.id), had = !!old && !!old.item.out, k = cam.k * (had ? 1.1 : 1), mine = first(c), wx = G.nearestX((b[0] + b[2]) / 2, cam.x), wy = (b[1] + b[3]) / 2, tiny = c.dot || big < 40;
         let due = must;
+        whose = c.id;
         if (!must) {
           // When: sooner in open water than among neighbours, and the territories later. A
           // bigger one only if its shape is too narrow for its name, or close up; else that waits for its room.
@@ -801,6 +896,7 @@
       }
       // Somewhere, whatever it covers: over the country, or as near as the view allows.
       function anyway(c) {
+        whose = c.id;
         const f = lettering(c), [px, py] = pad(c), w = wide([c.label], f) + 2 * px, h = f.size * 1.2 + 2 * py;
         let [ax, ay] = c.anchors[0], x0 = sx(ax), y0 = sy(ay);
         if (x0 < 0 || y0 < 0 || x0 > size.w || y0 > size.h) {      // its middle is elsewhere: by what can be seen of it
@@ -824,7 +920,7 @@
 
       const inView = c => { const x = sx((c.main[0] + c.main[2]) / 2), y = sy((c.main[1] + c.main[3]) / 2), w = (c.main[2] - c.main[0]) * cam.k / 2 + 9, h = (c.main[3] - c.main[1]) * cam.k / 2 + 9; return x + w > 0 && x - w < size.w && y + h > 0 && y - h < size.h; };
       const needed = c => c.show === true || (c.show === null && !!c.state && !c.flat);
-      const list = [...countries.values()].filter(c => (c.show === null ? labelsOn : c.show) && (!c.unseen || needed(c)) && (c.anchors.length > 2 || needed(c) || inView(c))).sort((a, b) => first(b) - first(a) || b.area - a.area);
+      const list = [...countries.values()].filter(c => !c.shown && (c.show === null ? labelsOn : c.show) && (!c.unseen || needed(c)) && (c.anchors.length > 2 || needed(c) || inView(c))).sort((a, b) => first(b) - first(a) || b.area - a.area);
       urgent = true;
       list.filter(needed).forEach(c => inside(c, false, false) || beside(c, true, false) || inside(c, true, true) || beside(c, true, true) || anyway(c));
       urgent = false;
@@ -834,6 +930,7 @@
       // The oceans before the lines, which find room elsewhere; the smaller seas after.
       const seas = big => seasOn && waters.forEach(({ name, span, at: spots, ocean }, i) => {
         if (!!ocean !== big) return;
+        whose = null;
         const roomy = span / 360 * cam.k;
         if (ocean ? cam.k > 6500 : cam.k < 2300) return;
         const size0 = (ocean ? Math.min(17, 10 + cam.k / 420) : Math.min(16, 10.5 + 1.6 * Math.log2(Math.max(1, roomy / 90)))) * 1.08, f = Object.assign({}, SEA, { size: size0 });
@@ -924,7 +1021,7 @@
     }
 
     // ── Time ──────────────────────────────────────────────────────────────
-    function invalidate() { dirty = true; if (!frame && !dead && levels.world && countries.size) { last = 0; frame = requestAnimationFrame(tick); } }
+    function invalidate() { dirty = true; if (!frame && !dead && WORLD.levels.world && countries.size) { last = 0; frame = requestAnimationFrame(tick); } }
     const still = () => reduce.matches;
     function setCam(c) {
       const n = G.clamp(c, size);
@@ -948,7 +1045,7 @@
         if (m.start === null) m.start = now;
         const t = Math.min(1, (now - m.start) / m.ms), n = m.ease(t);
         setCam(m.path.at(n));
-        if (t >= 1) { motion = null; home = !!m.home; }
+        if (t >= 1) { motion = null; home = !!m.home; if (passing) arrive(); }
       }
       if (!motion) { cam.x -= Math.floor(cam.x); dirty = true; }     // one more, sharp
     }
@@ -1035,7 +1132,7 @@
     const stop = () => { const moving = !!motion && (motion.kind !== 'glide' || Math.hypot(motion.vx, motion.vy) > 0.15); motion = null; return moving; };
     const held = () => { const [a, b] = [...down.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) }; };
     function onDown(e) {
-      if (e.button !== 0 && e.button !== 1) return;
+      if (passing || (e.button !== 0 && e.button !== 1)) return;
       if (e.button === 1) e.preventDefault();
       byKeyboard = false;
       const p = local(e), flight = motion && motion.kind === 'fly' ? motion : null, caught = stop();
@@ -1110,6 +1207,7 @@
     }
     const onLeave = () => { if (!down.size) { pointer = null; hover(null); } };
     function zoomTo(k, p) {
+      if (passing) return;
       k = Math.min(G.MAX_K, Math.max(G.minScale(size), k));
       if (bound()) { redirect(G.zoomAt(motion.to, size, k, p)); return; }
       home = false;
@@ -1129,7 +1227,7 @@
     }
     const MOVES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     function onKey(e) {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (passing || e.altKey || e.ctrlKey || e.metaKey) return;
       const m = MOVES[e.key];
       if (m && bound()) { const by = e.shiftKey ? 160 : 48, t = motion.to; redirect(G.clamp({ x: t.x + m[0] * by / t.k, y: t.y + m[1] * by / t.k, k: t.k }, size)); }
       else if (m) { const by = (e.shiftKey ? 160 : 48) / aimed(); if (motion && motion.kind !== 'zoom') motion = null; home = false; setCam({ x: cam.x + m[0] * by, y: cam.y + m[1] * by, k: cam.k }); }
@@ -1148,19 +1246,21 @@
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     // ── Size ──────────────────────────────────────────────────────────────
-    const start = () => G.clamp({ x: G.CENTER, y: 0.4, k: G.minScale(size) }, size);     // the whole world
+    // The whole view of what the map is of; a country's: its box, and how far from it one can go.
+    const homeOf = set => { const s = { w: size.w, h: size.h }; return set === WORLD ? G.clamp({ x: G.CENTER, y: 0.4, k: G.minScale(s) }, s) : G.fitBox(set.home, s, Math.max(6, Math.min(size.w, size.h) * 0.03)); };
+    const start = () => homeOf(now), bounds = () => (now === WORLD || passing ? null : { box: now.home, k: homeOf(now).k * 0.8 });
     function resize() {
       const w = host.clientWidth, h = host.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3);
       if (!w || !h) return;
-      size = { w, h }; dpr = d;
+      size = { w, h }; dpr = d; size.bounds = bounds();
       const at = host.getBoundingClientRect();
       covered = (o.over || []).map(n => { const b = n.getBoundingClientRect(); return { x: b.left - at.left, y: b.top - at.top, w: b.width, h: b.height }; });
       const W = Math.round(w * d), H = Math.round(h * d);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       ground.stale = true;
-      if (motion && motion.kind === 'fly') { const m = motion; motion = null; home = !!m.home; cam = m.to; }
+      if (motion && motion.kind === 'fly') { const m = motion; motion = null; home = !!m.home; cam = m.to; if (passing) arrive(); }
       cam = home ? start() : G.clamp(cam, size);
-      if (levels.world && countries.size) { cancelAnimationFrame(frame); frame = 0; tick(performance.now()); emit('view', view()); }   // at once: a resized canvas is blank
+      if (WORLD.levels.world && countries.size) { cancelAnimationFrame(frame); frame = 0; tick(performance.now()); emit('view', view()); }   // at once: a resized canvas is blank
     }
     const ro = new ResizeObserver(resize);
     ro.observe(host);
@@ -1180,14 +1280,48 @@
     function view() { const min = G.minScale(size); return { x: cam.x - Math.floor(cam.x), y: cam.y, k: cam.k, zoom: cam.k / min, atMin: cam.k <= min * 1.001, atMax: cam.k >= G.MAX_K * 0.999 }; }
     // hurried: already moving, so it doesn't start slowly again.
     function fly(to, isHome, hurried) {
-      if (still()) { motion = null; cam = to; home = !!isHome; emit('view', view()); invalidate(); return; }
+      if (still()) { motion = null; cam = to; home = !!isHome; if (passing) arrive(); emit('view', view()); invalidate(); return; }
       const path = G.flight(cam, to, size);
-      motion = { kind: 'fly', path, to, home: isHome, start: null, ease: hurried ? t => 1 - Math.pow(1 - t, 3) : smooth, ms: Math.min(hurried ? 700 : 1400, Math.max(280, path.length * (hurried ? 300 : 420))) };
+      motion = { kind: 'fly', path, to, home: isHome, start: null, ease: hurried ? t => 1 - Math.pow(1 - t, 3) : smooth, ms: passing ? 1700 : Math.min(hurried ? 700 : 1400, Math.max(280, path.length * (hurried ? 300 : 420))) };
       home = false;
       invalidate();
     }
     const zoomBy = f => zoomTo(aimed() * f, { x: size.w / 2, y: size.h / 2 });
-    const resetView = () => { if (!bound() || !motion.home) fly(start(), true); };
+    const resetView = () => { if (!passing && (!bound() || !motion.home)) fly(start(), true); };
+
+    // ── From the world to a country's parts, and back ─────────────────────
+    function wipe() {
+      countries.forEach(c => { if (c.rest) { c.fill = land(c).slice(); c.mark = 0; ground.stale = true; } c.state = null; c.flat = false; });
+      if (ground.stale) { [job, strips].forEach(j => { if (j && !j.done) j.steps.return(); }); job = strips = null; far.forEach((f, s) => { if (f.states.size) far.delete(s); }); }
+    }
+    function travel(part, { ids, label } = {}) {
+      const to = part ? parts.get(part) : WORLD;
+      if (passing || !to || !to.places.size) return Promise.reject(new Error('Not prepared: ' + part));
+      wipe();
+      countries.forEach(c => { c.show = null; });
+      hover(null);
+      down.clear(); press = pinch = chosen = null; motion = null;
+      canvas.classList.remove('is-dragging');
+      now = to; countries = to.places; seaOf.clear();
+      if (ids) { to.first = can = marked = new Set(ids); }
+      if (label) canvas.setAttribute('aria-label', label);
+      if (to !== WORLD) shown = to;
+      const arrived = new Promise(done => { passing = { done }; });
+      size.bounds = null;
+      fly(start(), true);
+      return arrived;
+    }
+    function arrive() {
+      const { done } = passing;
+      passing = null;
+      shown = now === WORLD ? null : now;
+      size.bounds = bounds();
+      if (!shown) veil = null;
+      makeFar();
+      invalidate();
+      emit('view', view());
+      done();
+    }
     const known = id => { const c = countries.get(id); if (!c) throw new Error('No such country: ' + id); return c; };
     const map = {
       ready: Promise.all([ready, Promise.race([lettered, new Promise(r => setTimeout(r, 2500))])]).then(() => {}),
@@ -1196,19 +1330,17 @@
       country: id => publicOf(countries.get(id)),
       setState(id, s, { flat } = {}) { if (s && !['selected', 'correct', 'incorrect'].includes(s)) throw new Error('No such state: ' + s); const c = known(id); c.state = s || null; c.flat = !!s && !!flat; invalidate(); },
       state: id => known(id).state,
-      clearStates() {
-        countries.forEach(c => { if (c.rest) { c.fill = land(c).slice(); c.mark = 0; ground.stale = true; } c.state = null; c.flat = false; });
-        if (ground.stale) { [job, strips].forEach(j => { if (j && !j.done) j.steps.return(); }); job = strips = far = null; }
-        invalidate();
-      },
+      clearStates() { wipe(); invalidate(); },
       setLabels(on) { labelsOn = !!on && on !== 'seas'; seasOn = !!on; invalidate(); },
       setLabel(id, on) { known(id).show = on === null || on === undefined ? null : on === 'room' ? on : !!on; invalidate(); },
       setLettering,
       setMarked(ids) { marked = ids ? new Set(ids) : null; invalidate(); },
       setChoosable(ids) { can = ids ? new Set([...ids].map(id => known(id).id)) : null; if (hovered) hover(hovered); invalidate(); },
-      zoomBy, resetView,
+      zoomBy, resetView, travel,
+      prepare: async part => { const set = part ? await loadParts(part) : shown; if (set && !still()) await drawVeil(set); },
       inView: id => clearOf(known(id), cam),
       flyTo(ids, { out } = {}) {
+        if (passing) return;
         const list = [].concat(ids).map(known), to = (some, near, most) => {
           const box = [Infinity, Infinity, -Infinity, -Infinity];
           some.forEach(c => { const by = G.nearestX(c.box[0], near) - c.box[0]; box[0] = Math.min(box[0], c.box[0] + by); box[1] = Math.min(box[1], c.box[1]); box[2] = Math.max(box[2], c.box[2] + by); box[3] = Math.max(box[3], c.box[3]); });
@@ -1224,7 +1356,7 @@
       reset() { map.clearStates(); labelsOn = seasOn = true; countries.forEach(c => { c.show = null; }); resetView(); },
       view,
       // For tests and measuring: what is drawn, and what it cost.
-      stats: () => ({ frames, ms: spent, moving: !!frame, level: levels.world ? level().name : null, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, gx: l.gx, gy: l.gy, alpha: l.alpha, size: l.item.f.size, lit: l.lit, beside: !!l.item.out, line: l.item.at || null })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
+      stats: () => ({ frames, ms: spent, moving: !!frame, level: WORLD.levels.world ? level().name : null, part: now.part || null, passing: !!passing, emerged: emerged(cam.k), painted: ground.set.folder, labels: [...labels.values()].filter(l => l.on).map(l => ({ id: l.item.c ? l.item.c.id : '~' + l.item.lines.join(' '), x: l.item.x, y: l.item.y, w: l.item.w, h: l.item.h, gx: l.gx, gy: l.gy, alpha: l.alpha, size: l.item.f.size, lit: l.lit, beside: !!l.item.out, line: l.item.at || null })), raised: [...countries.values()].filter(c => c.live).map(c => c.id), dots: dots.map(d => ({ id: d.c.id, x: d.x, y: d.y })), hovered }),
       screen: (lon, lat) => { const p = G.project(lon, lat); return G.toScreen(cam, size, { x: G.nearestX(p.x, cam.x), y: p.y }); },
       destroy() {
         dead = true;

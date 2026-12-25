@@ -15,6 +15,9 @@
 //   clamp(camera, size)      inside the edges and the scales. The world can be turned
 //                            freely once it is twice as wide as the view; before that it
 //                            is drawn towards its middle, and whole it stays there
+//                            size: { w, h }; and bounds, to keep to a part of the world:
+//                            { box, k }: k the smallest scale; the box can be moved about,
+//                            its edge a little way into the view, and no further
 //   toScreen(camera, size, p), toWorld(camera, size, p)
 //   zoomAt(camera, size, k, p)   to scale k, keeping what is at screen point p there
 //   fitBox(box, size, pad, maxK) the camera showing a box [x0, y0, x1, y1]
@@ -25,6 +28,10 @@
 //                            { shapes: [{ id, polygons: [{ box, arcs, rings() }], coast,
 //                            border, island }], arcs: [{ points, box }], coast, border,
 //                            lakes: [{ box, rings }] }
+//                            land (in the file): arcs that border on land it hasn't got
+//   compose(level, part, id, kept)   the level with one country drawn as its parts: `part`,
+//                            a level of its own, in place of the country `id`. kept: [{ id,
+//                            box }], what stays of its land, as places of their own
 //   contains(rings, x, y)    even-odd, so a hole (an enclave) is outside
 //   distance(rings, x, y)    to the nearest edge
 //   pick(level, x, y, { reach, dots })   the country's id at a world point, or null:
@@ -46,8 +53,14 @@
   const TOP = project(0, 84).y, BOTTOM = project(0, -60).y, CENTER = project(11.5, 0).x;
 
   // ── Camera ──────────────────────────────────────────────────────────────
-  const minScale = size => Math.min(size.w, size.h / (BOTTOM - TOP));
+  const minScale = size => (size.bounds ? size.bounds.k : Math.min(size.w, size.h / (BOTTOM - TOP)));
+  const BEYOND = 0.45;                  // how much of half the view may lie past the bounds
   function clamp(c, size) {
+    if (size.bounds) {
+      const b = size.bounds.box, k = limit(c.k, size.bounds.k, MAX_K), turn = nearestX((b[0] + b[2]) / 2, c.x) - (b[0] + b[2]) / 2;
+      const within = (v, from, to, half) => { const lo = from + half * (1 - BEYOND), hi = to - half * (1 - BEYOND); return lo < hi ? limit(v, lo, hi) : (from + to) / 2; };
+      return { x: within(c.x - turn, b[0], b[2], size.w / 2 / k) + turn, y: within(c.y, b[1], b[3], size.h / 2 / k), k };
+    }
     const k = limit(c.k, minScale(size), MAX_K), half = size.h / 2 / k, middle = nearestX(CENTER, c.x), free = limit((k - size.w) / size.w / 2, 0, 0.5);
     return { x: limit(c.x, middle - free, middle + free), y: 2 * half >= BOTTOM - TOP ? (TOP + BOTTOM) / 2 : limit(c.y, TOP + half, BOTTOM - half), k };
   }
@@ -103,7 +116,7 @@
       if (scale) p = thin(p, 0.8 / scale);
       return { points: p, box: [x0, y0, x1, y1] };
     });
-    const uses = new Uint8Array(arcs.length);
+    const uses = new Uint8Array(arcs.length), land = new Set(level.land), coastal = a => uses[a] === 1 && !land.has(a);
     level.shapes.forEach(s => s.polygons.forEach(p => p.forEach(r => r.forEach(a => { uses[a < 0 ? ~a : a]++; }))));
     function ring(list) {
       let n = 0;
@@ -121,8 +134,8 @@
       const own = [...new Set(s.polygons.flat(2).map(a => (a < 0 ? ~a : a)))];
       return {
         id: s.id,
-        coast: own.filter(a => uses[a] === 1), border: own.filter(a => uses[a] > 1),
-        island: own.every(a => uses[a] === 1),
+        coast: own.filter(coastal), border: own.filter(a => !coastal(a)),
+        island: own.every(coastal),
         polygons: s.polygons.map(p => {
           const box = [Infinity, Infinity, -Infinity, -Infinity];
           p[0].forEach(a => { const b = arcs[a < 0 ? ~a : a].box; box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); });
@@ -142,7 +155,20 @@
       });
       return { box, rings };
     });
-    return { name: level.level, maxScale: scale || level.maxScale || Infinity, shapes, arcs, coast: all.filter(a => uses[a] === 1), border: all.filter(a => uses[a] > 1), lakes };
+    return { name: level.level, maxScale: scale || level.maxScale || Infinity, shapes, arcs, coast: all.filter(coastal), border: all.filter(a => !coastal(a)), lakes };
+  }
+  function compose(level, part, id, kept) {
+    const n = level.arcs.length, whole = level.shapes.find(s => s.id === id), own = a => (a < 0 ? ~a : a), on = a => a + n;
+    const rest = kept.map(({ id, box: b }) => {
+      const polygons = whole.polygons.filter(({ box: p }) => p[0] >= b[0] - 1e-3 && p[1] >= b[1] - 1e-3 && p[2] <= b[2] + 1e-3 && p[3] <= b[3] + 1e-3), used = new Set(polygons.flatMap(p => p.arcs.flat().map(own)));
+      return { id, coast: whole.coast.filter(a => used.has(a)), border: whole.border.filter(a => used.has(a)), island: false, polygons };
+    });
+    const stay = new Set(rest.flatMap(s => s.coast.concat(s.border))), gone = new Set(whole.coast.concat(whole.border).filter(a => !stay.has(a))), left = list => list.filter(a => !gone.has(a));
+    return {
+      name: level.name, maxScale: level.maxScale, arcs: level.arcs.concat(part.arcs), lakes: level.lakes.concat(part.lakes),
+      shapes: level.shapes.filter(s => s !== whole).concat(rest, part.shapes.map(s => Object.assign({}, s, { coast: s.coast.map(on), border: s.border.map(on), polygons: s.polygons.map(p => Object.assign({}, p, { arcs: p.arcs.map(r => r.map(a => (a < 0 ? a - n : a + n))) })) }))),
+      coast: left(level.coast).concat(part.coast.map(on)), border: left(level.border).concat(part.border.map(on))
+    };
   }
 
   // ── Asking ──────────────────────────────────────────────────────────────
@@ -216,7 +242,7 @@
     return new Set(shown);
   }
 
-  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, contains, distance, pick, cross, cuts, place };
+  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, decode, compose, contains, distance, pick, cross, cuts, place };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.PergamonMeridian = root.PergamonMeridian || {}; root.PergamonMeridian.geo = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

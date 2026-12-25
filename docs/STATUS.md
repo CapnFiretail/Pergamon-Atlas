@@ -125,6 +125,15 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   country's name off its land,
   new answers' excepted. Deferred: an arrow key pressed just as a zoom in from the whole world
   starts can be lost.
+- **Meridian, US States Quest, phase 1 (map and transition): on staging, awaiting the founder's
+  visual approval; not released.** The second mode in Game Modes is so far only its map: `data/geography/us/`
+  (Natural Earth's states), drawn by the same `map.js` (`prepare`, `travel`; `geo.js`
+  `compose`, bounds), modes in `page.js` (`MODES`). **Approved for the gameplay, not built:**
+  all 50 states (`roster.states`) in random order; Washington, D.C. and the territories
+  excluded, saying so when chosen, with no dots; the scoring, timer, accuracy, streaks and
+  results there are; leaving a round with answers asks first, otherwise at once; Country
+  Quest stays the mode Meridian opens in. Before it can be released: its text in Game Modes
+  and the help for the keyboard still speak of a preview and of countries.
 - **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
   user; `cms/STAGING-0017.md`): both routes and the category Geography; verification 4/4,
   all six baseline values as before. The founder also confirmed that both games appear in

@@ -211,6 +211,85 @@ test('leader lines: whether they cross, and whether one enters a box', () => {
   assert.ok(!G.cuts([0, 0, 20, 0], 10, 5, 4, 4) && !G.cuts([0, 0, 5, 0], 10, 0, 4, 4) && !G.cuts([0, 0, 20, 20], 16, 4, 6, 6));
 });
 
+// ── The United States drawn as its states (data/geography/us/) ──────────
+const us = data('us/countries'), kept = us.countries.filter(c => c.shown), STATES = us.countries.filter(c => c.id.startsWith('US-') && c.id !== 'US-DC');
+const inStates = LEVELS.map((L, i) => G.compose(L, G.decode(data('us/' + ['world', 'region', 'detail'][i])), us.part, kept));
+
+test('the states: 50, each once at every level, with room for a name; D.C. and the true Alaska and Hawaii are none of them', () => {
+  assert.deepEqual(STATES.map(c => c.id).sort(), [...roster.states].sort());
+  assert.equal(new Set(roster.states).size, 50);
+  assert.deepEqual(us.countries.filter(c => !STATES.includes(c)).map(c => c.id).sort(), ['US-DC', 'x-alaska', 'x-hawaii']);
+  inStates.forEach(L => {
+    assert.equal(new Set(L.shapes.filter(s => s.id).map(s => s.id)).size, L.shapes.filter(s => s.id).length, 'no id twice');
+    assert.ok(!L.shapes.some(s => s.id === 'US'), 'the country itself gives way');
+    STATES.forEach(c => assert.equal(G.pick(L, c.anchors[0][0], c.anchors[0][1]), c.id, c.name));
+  });
+});
+
+test('the states fill the country exactly, and change nothing around it', () => {
+  const box = [0.15, 0.34, 0.316, 0.434];
+  inStates.slice(1).forEach((L, i) => { for (let x = box[0]; x < box[2]; x += 0.0011) for (let y = box[1]; y < box[3]; y += 0.0011) {
+    if (us.frames.some(f => x > f.box[0] && x < f.box[2] && y > f.box[1] && y < f.box[3])) continue;
+    const whole = G.pick(LEVELS[i + 1], x, y), id = G.pick(L, x, y);
+    if (whole === 'US') assert.match(id || '', /^US-/); else assert.equal(id, whole);
+  } });
+  for (const [n, lon, lat, id] of [['Denver', -105, 39.7, 'US-CO'], ['Upper Michigan', -87.4, 46.5, 'US-MI'], ['Long Island', -73, 40.85, 'US-NY'], ['Capitol', -77.009, 38.89, 'US-DC'], ['Eastern Shore', -75.8, 37.5, 'US-VA'], ['Toronto', -79.6, 43.8, 'CA'], ['Juárez', -106.45, 31.6, 'MX'], ['Fairbanks', -147.7, 64.8, 'x-alaska'], ['Honolulu', -157.95, 21.45, 'x-hawaii'], ['Puerto Rico', -66.4, 18.2, 'PR']]) assert.equal(at(inStates[2], lon, lat), id, n);
+});
+
+// Simplified, small islands and spits that a state's border divides may lose a point or go.
+test('the states’ outline is the country’s, point for point; simplified, nearly so', () => {
+  LEVELS.forEach((L, i) => {
+    const whole = L.shapes.find(s => s.id === 'US'), D = G.decode(data('us/' + ['world', 'region', 'detail'][i])), key = (p, j) => p[j].toFixed(9) + ',' + p[j + 1].toFixed(9);
+    const ends = new Set(), mine = new Set(), theirs = new Set(), south = p => p[1] > 0.336 && !(p[0] < 0.1);
+    D.arcs.forEach(a => { ends.add(key(a.points, 0)); ends.add(key(a.points, a.points.length - 2)); for (let j = 0; j < a.points.length; j += 2) theirs.add(key(a.points, j)); });
+    whole.coast.concat(whole.border).forEach(a => { const p = L.arcs[a].points; if (south(L.arcs[a].box)) for (let j = 0; j < p.length; j += 2) mine.add(key(p, j)); });
+    assert.ok(mine.size > 1000); const lost = [...mine].filter(k => !theirs.has(k)).length;
+    assert.ok(lost <= [10, 4, 0][i], `${lost} of ${mine.size} points of the country’s aren’t the states’`);
+    const users = new Map(); D.shapes.forEach(s => s.coast.concat(s.border).forEach(a => users.set(a, (users.get(a) || 0) + 1)));
+    const extra = []; D.shapes.filter(s => !/AK|HI/.test(s.id)).forEach(s => s.coast.concat(s.border).forEach(a => { if (users.get(a) === 1) for (let p = D.arcs[a].points, j = 0; j < p.length; j += 2) if (!mine.has(key(p, j)) && !ends.has(key(p, j))) extra.push(key(p, j)); }));
+    assert.ok(extra.length < 12, `${extra.length} others`);
+  });
+});
+
+test('composed: every index is of the composed level', () => {
+  inStates.forEach(L => L.shapes.filter(s => STATES.some(c => c.id === s.id)).forEach(s => {
+    const own = new Set(s.polygons.flatMap(p => p.arcs.flat().map(a => (a < 0 ? ~a : a)))), listed = new Set(s.coast.concat(s.border));
+    assert.deepEqual([...own].sort(), [...listed].sort(), s.id);
+    s.polygons.forEach(p => { const b = p.box; p.arcs[0].forEach(a => { const c = L.arcs[a < 0 ? ~a : a].box; assert.ok(c[0] >= b[0] && c[1] >= b[1] && c[2] <= b[2] && c[3] <= b[3], s.id); }); });
+  }));
+});
+
+test('the insets: over open water at every level, and their states wholly inside', () => {
+  us.frames.forEach(({ id, box: b }) => {
+    LEVELS.forEach(L => { for (let i = 0; i <= 90; i++) for (let j = 0; j <= 60; j++) assert.equal(G.pick(L, b[0] + (b[2] - b[0]) * i / 90, b[1] + (b[3] - b[1]) * j / 60), null, id); });
+    inStates.forEach(L => L.shapes.find(s => s.id === id).polygons.forEach(p => assert.ok(p.box[0] > b[0] && p.box[1] > b[1] && p.box[2] < b[2] && p.box[3] < b[3], id)));
+  });
+});
+
+test('neighbouring states never share a tint, nor a state and the country beside it', () => {
+  const L = inStates[2], tint = new Map([...countries, ...us.countries].map(c => [c.id, c.tint])), users = new Map();
+  G.decode(data('us/detail')).shapes.forEach(s => s.border.forEach(a => users.set(a, [...(users.get(a) || []), s.id])));
+  let pairs = 0;
+  users.forEach(ids => { if (ids.length === 2) { pairs++; assert.notEqual(tint.get(ids[0]), tint.get(ids[1]), ids.join()); } });
+  assert.ok(pairs > 100 && L.border.length > pairs);
+  ['WA', 'ID', 'MT', 'ND', 'MN', 'MI', 'NY', 'VT', 'NH', 'ME'].forEach(s => assert.notEqual(tint.get('US-' + s), tint.get('CA'), s));
+  ['CA', 'AZ', 'NM', 'TX'].forEach(s => assert.notEqual(tint.get('US-' + s), tint.get('MX'), s));
+});
+
+test('bounds: the camera keeps to its part of the world, at any size and scale', () => {
+  for (const s of [size, { w: 358, h: 470 }, { w: 480, h: 280 }]) {
+    const home = G.fitBox(us.home, s, 12), b = { ...s, bounds: { box: us.home, k: home.k * 0.8 } }, mid = { x: (us.home[0] + us.home[2]) / 2, y: (us.home[1] + us.home[3]) / 2 };
+    const kept = G.clamp(home, b); near(kept.x, home.x, 1e-9); near(kept.y, home.y, 1e-9); near(kept.k, home.k, 1e-6, 'the whole view is allowed');
+    near(G.clamp({ x: 0.9, y: 0.9, k: 1 }, b).k, home.k * 0.8, 1e-6);
+    for (const k of [home.k * 0.8, home.k, home.k * 3, 60000]) for (const [x, y] of [[-3, -3], [0.9, 0.9], [mid.x, 5], [0.02, 0.4]]) {
+      const c = G.clamp({ x, y, k }, b), X = c.x - Math.round(c.x - mid.x);
+      assert.ok(X > us.home[0] && X < us.home[2] && c.y > us.home[1] && c.y < us.home[3], 'its middle is always over the country');
+    }
+    // Any state can be brought well into the view.
+    STATES.forEach(st => { const c = G.clamp({ x: st.anchors[0][0], y: st.anchors[0][1], k: home.k * 4 }, b), p = G.toScreen(c, s, { x: st.anchors[0][0], y: st.anchors[0][1] }); assert.ok(p.x > s.w * 0.15 && p.x < s.w * 0.85 && p.y > s.h * 0.15 && p.y < s.h * 0.85, st.name); });
+  }
+});
+
 test('the clock: stops with the last answer, and while paused', () => {
   const r = Locate.createRound(['A', 'B'], { now: 1000, random: () => 0.999 });
   assert.equal(r.elapsed(3000), 2000);

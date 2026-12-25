@@ -2,7 +2,7 @@
 // layout and themes.
 // Needs the local development server and an installed Playwright (lib.mjs).
 //
-//   node tests/site/meridian.mjs [part …]     desktop, fly, named, touch, play, side, round, taps, look (all by default)
+//   node tests/site/meridian.mjs [part …]     desktop, fly, named, touch, play, side, round, taps, look, states (all by default)
 //
 // Touch is Chromium's emulation of real touch events: not a physical device.
 import { createRequire } from 'node:module';
@@ -442,9 +442,9 @@ if (wants('side')) {
   await p.focus('.mr-look input:checked'); await p.keyboard.press('Escape'); await settle(); ok((await tops()).join() === t0.join() && await p.evaluate(() => document.activeElement.dataset.action) === 'settings', 'so does Escape');
   ok(await state() === was, 'the round is as it was');
   // Modes.
-  for (const [how, close] of [['Close', () => p.click('[data-dialog="modes"] [data-action="close"]')], ['choosing the mode', () => p.click('[data-action="mode"]')], ['Escape', () => p.keyboard.press('Escape')], ['a press beside it', () => p.mouse.click(300, 700)]]) {
-    await p.click('[data-action="modes"]'); const on = await p.isVisible('[data-dialog="modes"]') && await p.locator('[data-dialog="modes"] .mr-mode').count() === 1; await close(); await p.waitForTimeout(80);
-    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: Country Quest only; ${how} puts it away, and the round is as it was`);
+  for (const [how, close] of [['Close', () => p.click('[data-dialog="modes"] [data-action="close"]')], ['choosing the mode', () => p.click('[data-mode="countries"]')], ['Escape', () => p.keyboard.press('Escape')], ['a press beside it', () => p.mouse.click(300, 700)]]) {
+    await p.click('[data-action="modes"]'); const on = await p.isVisible('[data-dialog="modes"]') && await p.locator('[data-dialog="modes"] .mr-mode').count() === 2; await close(); await p.waitForTimeout(80);
+    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: the two; ${how} puts it away, and the round is as it was`);
   }
   await right(); ok((await game(p)).done === 7, 'and goes on'); await p.context().close();
   const q = await open({ game: true, motion: 'reduce' }); await begin(q); await press(q, (await game(q)).target);
@@ -571,6 +571,95 @@ if (wants('look')) {
   ok(['obsidian', 'sapphire', 'emerald', 'copper'].every(a => ['dark', 'light'].every(b => new Set(['neutral', 'tonal', 'political'].map(t => lands[`${t} ${a} ${b}`])).size === 3)), 'each treatment has its own land in every palette and mode');
   ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1));
   await p.context().close();
+}
+
+// The United States as its states: the way there and back, and the map itself.
+if (wants('states')) {
+  const S = JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/us/countries.json', import.meta.url), 'utf8')), HOME = S.home, REAL = S.countries.filter(c => c.id.startsWith('US-') && c.id !== 'US-DC');
+  const press = async (p, to) => { await p.locator('[data-action="modes"]').click(); await p.locator(`[data-mode="${to}"]`).click(); };
+  const there = async (p, part) => { await p.waitForFunction(x => (m.stats().part || null) === x && !m.stats().passing, part); await still(p); await p.waitForTimeout(300); await still(p); };
+  const at = (p, x, y) => p.evaluate(([x, y]) => m.screen(x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI), [x, y]).then(s => [p.rect.x + s.x, p.rect.y + s.y]);
+  const note = p => p.locator('[data-note]').textContent(), inside = p => view(p).then(v => v.x > HOME[0] && v.x < HOME[2] && v.y > HOME[1] && v.y < HOME[3]);
+
+  const p = await open({ game: true }), asked = [];
+  p.on('request', r => { if (/geography\/us\//.test(r.url())) asked.push(r.url()); });
+  await p.waitForTimeout(500);
+  ok(!asked.length && await p.locator('[data-scope]').textContent() === 'World' && await p.locator('[data-mode="countries"]').getAttribute('aria-current') === 'true', 'opens as Country Quest, and nothing of the states is loaded');
+  const world = await view(p);
+  await press(p, 'states');
+  await p.waitForFunction(() => m.stats().passing);
+  await p.evaluate(() => { window.seen = []; const f = () => { const s = m.stats(); seen.push([s.emerged, m.view().k]); if (s.passing) requestAnimationFrame(f); }; f(); });
+  await p.mouse.move(p.rect.x + 300, p.rect.y + 300); await p.mouse.wheel(0, 900); await p.mouse.down(); await p.mouse.move(p.rect.x + 500, p.rect.y + 380); await p.mouse.up();
+  await there(p, 'US');
+  const seen = await p.evaluate(() => seen), usual = await view(p);
+  ok(seen.length > 15 && seen[0][0] < 0.05 && seen.some(([e]) => e > 0.2 && e < 0.8) && seen.every((s, i) => !i || s[0] >= seen[i - 1][0] - 1e-6), 'the states appear on the way, never less than before');
+  ok(close(usual.x, (HOME[0] + HOME[2]) / 2, 1e-6) && close(usual.y, (HOME[1] + HOME[3]) / 2, 1e-6), 'nothing pressed on the way changes where it ends');
+  ok(await p.evaluate(() => m.stats().painted === 'us/' && m.stats().labels.length > 30), 'then the states are the map, with their names');
+
+  // One place to choose each state, on its land or in its inset.
+  const slips = [];
+  for (const c of REAL) { await p.evaluate(i => m.flyTo(i), c.id); await still(p); await p.mouse.click(...await at(p, ...c.anchors[0])); const got = await picks(p); if (got.join() !== c.id || await note(p) !== c.name) slips.push(`${c.name}: ${got}`); }
+  ok(REAL.length === 50 && !slips.length, 'each of the 50 states is chosen by a click ' + slips.join(', '));
+  await p.evaluate(() => m.flyTo('US-DC')); await still(p); await p.mouse.click(...await at(p, ...S.countries.find(c => c.id === 'US-DC').anchors[0]));
+  ok(/^Washington, D\.C\. isn’t one of the 50 states/.test(await note(p)) && !(await p.evaluate(() => { m.resetView(); return m.stats().dots.map(d => d.id); })).includes('US-DC'), 'D.C. says that it isn’t one, and has no dot');
+  await still(p);
+
+  // Bounds.
+  await p.evaluate(() => m.zoomBy(0.01)); await still(p);
+  const least = await view(p);
+  ok(least.atMin && least.k > world.k * 2 && close(least.k, usual.k * 0.8, 1), 'zooming out stops near the country');
+  const bad_ = [];
+  for (const z of [1, 4]) { await p.evaluate(z => { m.resetView(); }, z); await still(p); await p.evaluate(z => m.zoomBy(z), z); await still(p); for (const [dx, dy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { for (let i = 0; i < 5; i++) { await p.mouse.move(p.rect.x + 540 - dx * 300, p.rect.y + 300 - dy * 200); await p.mouse.down(); await p.mouse.move(p.rect.x + 540 + dx * 300, p.rect.y + 300 + dy * 200, { steps: 4 }); await p.mouse.up(); } await still(p); if (!await inside(p)) bad_.push([z, dx, dy].join()); } }
+  await p.locator('.mr-canvas').focus(); for (let i = 0; i < 40; i++) await p.keyboard.press('Shift+ArrowLeft'); await still(p); if (!await inside(p)) bad_.push('keys');
+  ok(!bad_.length, 'dragged or by arrow keys, the view keeps over the country ' + bad_.join(' '));
+  await p.locator('[data-action="home"]').click(); await still(p);
+  const again = await view(p); ok(close(again.k, usual.k, 0.01) && close(again.x, usual.x, 1e-6), 'the globe goes to the usual view of the country');
+  await p.setViewportSize({ width: 1100, height: 800 }); await still(p); await p.waitForTimeout(200);
+  ok(close((await view(p)).x, usual.x, 1e-6), 'and stays there when the window changes'); await p.setViewportSize({ width: 1440, height: 900 }); await still(p);
+  ok(!await p.evaluate(() => { const s = m.stats(), box = l => [l.x - l.w / 2, l.y - l.h / 2, l.x + l.w / 2, l.y + l.h / 2], L = s.labels.map(box); return L.some((a, i) => L.some((b, j) => j > i && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3])) || s.labels.some(l => l.beside && !l.line); }), 'names: none touching, and a line for each off its land');
+
+  await press(p, 'countries'); await there(p, null); const back = await view(p);
+  ok(close(back.k, world.k, 1e-6) && close(back.x, world.x, 1e-6) && await p.evaluate(() => m.stats().painted === '' && !m.country('US-TX') && m.country('US').name === 'United States') && await p.locator('[data-face="start"]').isVisible(), 'back: the world, whole, and Country Quest’s card');
+
+  // A round: without answers it is left at once, with answers only when that is confirmed.
+  const begin = async () => { await p.locator('[data-face="start"] [data-action="start"]').click(); await p.waitForTimeout(700); await still(p); };
+  await begin(); await press(p, 'states'); await there(p, 'US'); ok(await p.evaluate(() => PergamonMeridian.game.round === null), 'a round without answers is left at once');
+  await press(p, 'countries'); await there(p, null); await begin();
+  const t = await p.evaluate(() => PergamonMeridian.game.round.target); await p.evaluate(i => m.flyTo(i), t); await still(p); const c = JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/countries.json', import.meta.url), 'utf8')).countries.find(c => c.id === t);
+  await p.mouse.click(...await at(p, ...c.anchors[0])); await p.waitForFunction(() => PergamonMeridian.game.round.results.size === 1);
+  await press(p, 'states'); const asks = await p.locator('[data-dialog="leave"]').isVisible(); await p.locator('[data-dialog="leave"] [data-action="close"]').click();
+  ok(asks && await p.evaluate(() => !m.stats().part && PergamonMeridian.game.round.results.size === 1), 'one with an answer asks first, and goes on if kept');
+  await press(p, 'states'); await p.locator('[data-action="leave"]').click(); await there(p, 'US'); await press(p, 'countries'); await there(p, null); await begin();
+  ok(await p.evaluate(() => PergamonMeridian.game.round.results.size === 0 && !m.countries().some(c => m.state(c.id)) && m.stats().raised.length === 0) && await p.locator('[data-stat="question"]').textContent() === 'Question 1 of 197', 'or is cleared: the next one starts clean');
+  ok(!p.errs.length && !p.outside.length, 'no errors ' + p.errs.concat(p.outside).slice(0, 2)); await p.context().close();
+
+  // An answer given while the states are on their way isn't lost unasked; a new theme in the flight.
+  const l = await open({ game: true }); let let_ = null; const held = new Promise(r => { let_ = r; }); await l.context().route('**/geography/us/world.json', async r => { await held; await r.continue(); });
+  await l.locator('[data-face="start"] [data-action="start"]').click(); await l.waitForTimeout(700); await still(l); await press(l, 'states'); await l.waitForTimeout(500); const waits = await note(l);
+  await l.mouse.click(...await at(l, ...[G.project(-50, -10)].map(q => [q.x, q.y])[0])); await l.waitForFunction(() => PergamonMeridian.game.round.results.size === 1); let_();
+  await l.locator('[data-dialog="leave"]').waitFor({ state: 'visible' });
+  ok(/Loading/.test(waits) && await l.evaluate(() => !m.stats().part && PergamonMeridian.game.round.results.size === 1), 'an answer given while the states load is asked about, not lost');
+  await l.locator('[data-action="leave"]').click(); await l.waitForFunction(() => m.stats().emerged > 0.3 && m.stats().emerged < 0.95);
+  const lit = () => l.evaluate(() => { const s = m.screen(-109, 41), c = document.querySelector('.mr-canvas'), g = document.createElement('canvas').getContext('2d'); g.canvas.width = 40; g.canvas.height = 40; g.drawImage(c, s.x - 20, s.y - 20, 40, 40, 0, 0, 40, 40); const d = g.getImageData(0, 0, 40, 40).data; return new Set(Array.from({ length: 1600 }, (_, i) => d[i * 4] >> 3)).size; });
+  await l.evaluate(() => { document.documentElement.dataset.mode = 'light'; }); await l.waitForTimeout(60); const mid = await l.evaluate(() => m.stats().passing), many = await lit();
+  ok(!mid || many > 3, 'a new theme in the flight leaves the states in view ' + many); await there(l, 'US');
+  ok(await l.locator('.mr-bar').getAttribute('aria-valuemax') === '50' && await l.locator('.mr-bar').getAttribute('aria-label') === 'States answered' && !l.errs.length, 'the bar is told as the states’ ' + l.errs.slice(0, 1)); await l.context().close();
+
+  // Reduced motion; a phone; a map that can't be loaded.
+  const q = await open({ game: true, motion: 'reduce' }); await press(q, 'states'); await q.waitForFunction(() => m.stats().part === 'US');
+  ok(await q.evaluate(() => !m.stats().passing && m.stats().emerged === 1) && close((await view(q)).k, usual.k, 0.01), 'reduced motion: there at once'); await press(q, 'countries'); await there(q, null); ok(close((await view(q)).k, world.k, 0.01) && !q.errs.length, 'and back ' + q.errs.slice(0, 1)); await q.context().close();
+  const f = await open({ game: true, size: [390, 844], touch: true, dpr: 2 });
+  await press(f, 'states'); await there(f, 'US'); f.rect = await f.locator('.mr-canvas').boundingBox();
+  const [ax, ay] = await at(f, ...REAL.find(c => c.id === 'US-AK').anchors[0]); await f.touchscreen.tap(ax, ay); const first = await picks(f);
+  const real = await at(f, ...(() => { const q = G.project(-134.4, 58.3); return [q.x, q.y]; })()); await f.touchscreen.tap(...real);
+  ok(first.join() === 'US-AK' && /Alaska is in the inset/.test(await note(f)) && !f.errs.length, 'a phone: Alaska is tapped in its inset; where it really is, the note says so ' + first); await f.context().close();
+  for (const file of ['countries', 'world']) {
+    const e = await open({ game: true }); await e.context().route(`**/geography/us/${file}.json`, r => r.abort());
+    await e.locator('[data-face="start"] [data-action="start"]').click(); await e.waitForTimeout(600); const target = await e.evaluate(() => PergamonMeridian.game.round.target);
+    await press(e, 'states'); await e.waitForFunction(() => /couldn’t be loaded/.test(document.querySelector('[data-note]').textContent));
+    ok(await e.evaluate(t => !m.stats().part && PergamonMeridian.game.round.target === t && document.querySelector('[data-scope]').textContent === 'World', target), `without us/${file}.json: it says so, and the round goes on`);
+    await e.context().unroute(`**/geography/us/${file}.json`); await press(e, 'states'); await there(e, 'US'); ok(!e.errs.length, 'and a second try works ' + e.errs.slice(0, 1)); await e.context().close();
+  }
 }
 
 await browser.close();

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Works out where Meridian's country names stand, from the shapes already in
 // PergamonAtlas.V1/data/geography/, and writes them into its countries.json (`anchors`).
-// build-geography.mjs runs it last; by itself it needs no source files:
+// build-geography.mjs and build-states.mjs run it last; by itself it needs no source files:
 //
-//   node tools/build-labels.mjs
+//   node tools/build-labels.mjs [us/]
 //
 // An anchor [x, y, w, h] is a box in the proportions of the country's own name, on one line
 // or two, with a little air, as large as fits inside the country about that point: a name
@@ -15,7 +15,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const G = createRequire(import.meta.url)('../PergamonAtlas.V1/scripts/games/meridian/geo.js');
 const FOLDER = new URL('../PergamonAtlas.V1/data/geography/', import.meta.url);
-const read = name => JSON.parse(readFileSync(new URL(name + '.json', FOLDER), 'utf8'));
 
 // The lettering's widths (Manrope 600, in hundredths of its size). The map measures for
 // itself; here they only give a name its proportions.
@@ -52,11 +51,14 @@ function sizeAt(rings, x, y, W, H, cap = Infinity) {
   return 2 * m;
 }
 
-export function buildLabels() {
+// folder: '' for the world, or a part of it with files of its own ('us/').
+export function buildLabels(folder = '') {
+  const read = name => JSON.parse(readFileSync(new URL(folder + name + '.json', FOLDER), 'utf8'));
   const file = read('countries'), level = G.decode(read('region'));
   const shapes = new Map(level.shapes.filter(s => s.id).map(s => [s.id, s]));
   const r7 = n => Math.round(n * 1e7) / 1e7;
   file.countries.forEach(c => {
+    if (!shapes.has(c.id)) return;        // land shown elsewhere: never named
     const polys = shapes.get(c.id).polygons.map(p => ({ box: p.box, rings: p.rings(), ...areaAndMiddle(p.rings()[0]) })).sort((a, b) => b.area - a.area);
     const text = c.label || c.name, two = twoLines(text), forms = [boxFor([text]), ...(two ? [boxFor(two)] : [])];
     const main = polys[0], out = [];
@@ -88,7 +90,7 @@ export function buildLabels() {
     c.anchors = out.map(a => [a.x, a.y, a.w, a.h].map(r7));
   });
   const s = JSON.stringify(file) + '\n';
-  writeFileSync(new URL('countries.json', FOLDER), s);
-  console.log('countries.json', file.countries.reduce((n, c) => n + c.anchors.length, 0), 'places for names', s.length, 'bytes');
+  writeFileSync(new URL(folder + 'countries.json', FOLDER), s);
+  console.log('countries.json', file.countries.reduce((n, c) => n + (c.anchors || []).length, 0), 'places for names', s.length, 'bytes');
 }
-if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) buildLabels();
+if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) buildLabels(process.argv[2]);

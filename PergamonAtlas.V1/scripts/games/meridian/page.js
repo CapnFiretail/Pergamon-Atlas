@@ -15,8 +15,12 @@
 //   clock     from Start to the last answer; it doesn't run while the page is hidden.
 //   streaks   right answers in a row, and the most in the round.
 //   restart   asks first once something has been answered.
-//   settings  the map's appearance and its label style, folded into the card; modes: the one
-//             there is. None touches the round. The label style is remembered in this browser.
+//   settings  the map's appearance and its label style, folded into the card. Neither touches
+//             the round. The label style is remembered in this browser.
+//   modes     MODES, below: Country Quest, always the first, and US States Quest: so far only
+//             its map, to look at (the states named; no round). The map flies from one to the
+//             other; leaving a round with answers asks first. If the states can't be loaded,
+//             everything stays as it was.
 //   end       the results, on a card that can be put away to look at the map, fully named.
 //
 // Needs, loaded before it: the Page Heading component, geo.js, map.js, roster.js,
@@ -44,6 +48,14 @@
   let map = null, round = null, timers = [], ticking = 0, asked = 0, pressed = 0, over = null, named = null;
   const nameOf = id => map.country(id).name;
 
+  // part: the country drawn as its parts (map.js), or null; ids: the places asked for.
+  const MODES = {
+    countries: { name: 'Country Quest', scope: 'World', label: 'World map', part: null, ids: M.roster.world },
+    states: { name: 'US States Quest', scope: 'United States', label: 'Map of the United States', part: 'us/', ids: M.roster.states }
+  };
+  let mode = 'countries', going = false;   // going: on the way to another
+  const quest = () => mode === 'countries';
+
   // The style of the map's names: one of map.js's STYLES.
   const STYLE_KEY = 'pergamon-meridian-labels', styles = [...root.querySelectorAll('input[name="mr-labels"]')];
   let style = 'classic';
@@ -52,8 +64,8 @@
 
   // ── What the page shows ─────────────────────────────────────────────────
   function count() {
-    const total = M.roster.world.length, done = round ? round.results.size : 0;
-    stat('question', round ? `Question ${round.number} of ${total}` : `${total} countries`);
+    const total = MODES[mode].ids.length, done = round ? round.results.size : 0;
+    stat('question', round ? `Question ${round.number} of ${total}` : `${total} ${mode}`);
     stat('complete', Math.floor(done / total * 100) + '%');
     stat('streak', String(round ? round.streak : 0));
     $('[data-streak]').toggleAttribute('data-lit', !!round && round.streak > 0);
@@ -61,6 +73,8 @@
     stat('correct', String(round ? round.correct : 0));
     stat('incorrect', String(round ? round.incorrect : 0));
     stat('accuracy', M.locate.formatAccuracy(round ? round.accuracy : null));
+    bar.setAttribute('aria-label', quest() ? 'Countries answered' : 'States answered');
+    bar.setAttribute('aria-valuemax', total);
     bar.setAttribute('aria-valuenow', done);
     bar.setAttribute('aria-valuetext', `${done} of ${total}: ${round ? round.correct : 0} correct, ${round ? round.incorrect : 0} incorrect`);
     [['correct', round ? round.correct : 0], ['incorrect', round ? round.incorrect : 0], ['left', total - done]].forEach(([n, v]) => { $(`[data-part="${n}"]`).style.flexGrow = v; });
@@ -80,6 +94,8 @@
     for (let px = parseFloat(s.fontSize); px > 11 && (targetEl.scrollWidth > targetEl.clientWidth || targetEl.offsetHeight > room);) targetEl.style.fontSize = --px + 'px';
   }
   const tell = text => { note.textContent = text; };
+  let news = null;                         // { text, until }: something said that the round's own words don't replace at once
+  const fresh = () => (news && clock() < news.until ? news.text : ''), hush = () => tell(fresh());
   function closeDialogs() { root.querySelectorAll('dialog[open]').forEach(d => d.close()); }
   function openSettings(on) { settings.inert = !on; button('settings').setAttribute('aria-expanded', String(on)); }
   // A new longest streak: once more from the start if one is still running.
@@ -113,9 +129,9 @@
   function ask() {
     asked = clock();
     headline('Find Country', nameOf(round.target));
-    tell('');
+    hush();
     count();
-    say.textContent = `Find ${nameOf(round.target)}.`;
+    say.textContent = `${fresh()} Find ${nameOf(round.target)}.`.trim();
   }
   function answer(id) {
     if (!round || round.phase !== 'asking' || pressed < asked) return;
@@ -127,7 +143,7 @@
     const name = nameOf(a.target);
     if (a.correct) {
       headline('Correct', name, 'correct');
-      tell('');
+      hush();
       say.textContent = `Correct: ${name}.`;
       reveal(a.target, 'correct');
       later(() => next(a.target), PACE.right);
@@ -195,7 +211,7 @@
     M.map = map;                           // for the tests and the console
     map.setLabels('seas');                 // from the first: no name shows while the fonts are fetched
     map.setMarked(M.roster.world);         // no dot for what can't be an answer
-    map.on('select', e => answer(e.country && e.country.id));
+    map.on('select', e => { if (quest()) answer(e.country && e.country.id); else look(e.country); });
     map.on('hover', hovered);
     map.on('view', view);
     map.ready.then(() => {
@@ -213,7 +229,52 @@
   }
   M.game = { get round() { return round; }, pace: PACE, headline };  // likewise
 
-  const ready = fn => () => { if (map && notice.hidden) fn(); };
+  // ── From one mode to another ────────────────────────────────────────────
+  const answered = () => !!round && round.phase !== 'done' && round.results.size > 0;
+  // agreed: to lose the round's answers.
+  async function go(to, agreed) {
+    closeDialogs();
+    if (going || to === mode || !MODES[to]) return;
+    going = true;
+    const { part, ids, label, name, scope } = MODES[to], slow = setTimeout(() => tell('Loading the map…'), 300);
+    try { await map.prepare(part); } catch (e) {
+      going = false;
+      news = { text: 'That map couldn’t be loaded. Try again in a moment.', until: clock() + 6000 };
+      say.textContent = news.text;
+      hush();
+      return;
+    } finally { clearTimeout(slow); }
+    // Answered meanwhile: asked after all.
+    if (!agreed && answered()) { going = false; hush(); wanted = to; dialog('leave').showModal(); return; }
+    // Only now, when nothing can fail any more, does the round end.
+    news = null;
+    quiet();
+    round = named = null;
+    mode = to;
+    tell('');
+    showCard(null);
+    longest.classList.remove('is-new');
+    button('restart').disabled = true;
+    map.setLabels('seas');
+    const arrived = map.travel(part, { ids, label });
+    $('[data-scope]').textContent = scope;
+    $('.mr-workspace').setAttribute('aria-label', name);
+    root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-current', String(b.dataset.mode === to)));
+    count();
+    headline(quest() ? 'Find Country' : 'Map preview', quest() ? 'Ready?' : name);
+    say.textContent = `${name}.`;
+    $('.mr-canvas').focus({ preventScroll: true });
+    await arrived;
+    going = false;
+    if (quest()) showCard('start'); else map.setLabels(true);
+  }
+  // The preview of the states' map: what was chosen, by name.
+  function look(c) {
+    if (!c) { tell(''); return; }
+    tell(MODES[mode].ids.includes(c.id) ? c.name : c.id.startsWith('x-') ? `${c.name} is in the inset off California.` : `${c.name} isn’t one of the 50 states.`);
+  }
+
+  const ready = fn => () => { if (map && notice.hidden && !going) fn(); };
   // When the press that answers began, before the map hears of it. A key held down is one press.
   ['pointerdown', 'keydown'].forEach(n => $('[data-map]').addEventListener(n, e => { if (!e.repeat) pressed = clock(); }, true));
   button('in').addEventListener('click', ready(() => map.zoomBy(2)));
@@ -228,8 +289,15 @@
     dialog('restart').showModal();
   }));
   button('modes').addEventListener('click', () => dialog('modes').showModal());
-  // The mode chosen is the one being played: nothing changes.
-  root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"], [data-action="mode"]')) d.close(); }));
+  let wanted = null;                        // the mode asked for, while its question is open
+  root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', ready(() => {
+    dialog('modes').close();
+    wanted = b.dataset.mode;
+    if (wanted !== mode && answered()) { dialog('leave').showModal(); return; }
+    go(wanted);
+  })));
+  button('leave').addEventListener('click', ready(() => go(wanted, true)));
+  root.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-action="close"]')) d.close(); }));
   // The card's top bar, for the mouse; the gear for the keyboard too.
   [button('settings'), $('[data-toggle]')].forEach(b => b.addEventListener('click', () => openSettings(settings.inert)));
   settings.addEventListener('keydown', e => { if (e.key === 'Escape') { button('settings').focus({ preventScroll: true }); openSettings(false); } });

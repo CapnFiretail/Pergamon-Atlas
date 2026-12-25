@@ -28,7 +28,7 @@
 
         <section class="mr-workspace" aria-label="Country Quest">
           <div class="mr-hud">
-            <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg>World</p>
+            <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span data-scope>World</span></p>
             <button type="button" class="mr-icon mr-gear" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="mr-settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
             <div class="mr-settings" id="mr-settings" inert>
               <div class="mr-choices">
@@ -117,8 +117,17 @@
 
           <dialog class="mr-dialog" data-dialog="modes" aria-labelledby="mr-modes">
             <h2 class="mr-card-title" id="mr-modes">Game Modes</h2>
-            <button type="button" class="mr-mode" data-action="mode" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
+            <button type="button" class="mr-mode" data-mode="countries" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
+            <button type="button" class="mr-mode" data-mode="states" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5h12l1.5 1.5 4.5-1.5-1 5-2.5 3 .5 3.5-2.5-2-3 .5-2 2-2-2.5-3.5-.5L3 11z"/><path d="M9 6.5v8M14 6.5v9"/></svg><span class="mr-mode-name">US States Quest</span><span class="mr-stat-name mr-mode-text">A first look at the map of the 50 states</span></button>
             <button type="button" class="game-button" data-action="close">Close</button>
+          </dialog>
+          <dialog class="mr-dialog" data-dialog="leave" aria-labelledby="mr-leave">
+            <h2 class="mr-card-title" id="mr-leave">Leave this round?</h2>
+            <p class="mr-card-text">Your answers and streaks will be cleared.</p>
+            <div class="mr-card-actions">
+              <button type="button" class="game-button is-primary" data-action="leave">Leave round</button>
+              <button type="button" class="game-button" data-action="close">Keep playing</button>
+            </div>
           </dialog>
           <dialog class="mr-dialog" data-dialog="restart" aria-labelledby="mr-confirm">
             <h2 class="mr-card-title" id="mr-confirm">Restart this round?</h2>
