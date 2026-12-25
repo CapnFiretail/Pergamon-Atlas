@@ -114,10 +114,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
   (`map.js`, positions from `tools/build-labels.mjs`), leader lines, and Label Style in the
   game's settings: Classic (the default) or Modern, kept in the browser. Their fonts are in
   `vendor/map-fonts/`.
-  **Refined 2026-12-25, on staging for the founder's review:** every country's name in one
-  size (`map.js`, `NAME`: an experiment until the founder approves it), shorter and clearer
-  leader lines, no dots for territories in Country Quest (`setMarked`), and zooming while
-  the map flies. Deferred: an arrow key pressed just as a zoom in from the whole world
+  **Approved by the founder on staging, 2026-12-25 (`e467a13`):** every country's name in one
+  size (`map.js`, `NAME`), shorter and clearer leader lines, no dots for territories in
+  Country Quest (`setMarked`), and zooming while the map flies. **After it, on
+  staging for the founder's review:** a leader line for every country's name off its land,
+  new answers' excepted. Deferred: an arrow key pressed just as a zoom in from the whole world
   starts can be lost.
 - **Ember & Tide and Meridian registered on staging, 2026-12-24** (run and reported by the
   user; `cms/STAGING-0017.md`): both routes and the category Geography; verification 4/4,

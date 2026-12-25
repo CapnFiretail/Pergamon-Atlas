@@ -597,9 +597,10 @@
     }
     // Where a name can stand, best first: on the land, in the boxes made for it (tools/
     // build-labels.mjs), sliding within them to stay in view and clear of markers; or, for
-    // the small and the narrow, beside the coast or at the end of a leader line.
+    // the small and the narrow, at the end of a leader line. Off its land no name goes without
+    // one, but a new answer's, which may stand against its coast.
     // First the names that must be there, then the others as they fit: the countries asked
-    // for before the territories, the larger before the smaller, then the seas.
+    // for before the territories, the larger before the smaller, and the seas among them.
     const leading = o.first && new Set(o.first), first = c => !leading || leading.has(c.id);
     //
     // What lies under a name is asked again at each step of scale, a few milliseconds a frame:
@@ -643,11 +644,13 @@
     const SLOTS = [[0, 0], [0, -0.6], [0, 0.6], [0.6, 0], [-0.6, 0], [0, -1], [0, 1], [1, 0], [-1, 0]];
     function placeLabels() {
       const placed = [], lines = [], L = level(), ponds = [];
+      let early = 0;                       // lines for countries not yet due a name beside them
       const fits = (x, y, w, h, m = 5) => x - w / 2 > m && x + w / 2 < size.w - m && y - h / 2 > m && y + h / 2 < size.h - m &&
         covered.every(b => x + w / 2 < b.x || x - w / 2 > b.x + b.w || y + h / 2 < b.y || y - h / 2 > b.y + b.h);
       const wet = (x, y, w, h) => ponds.some(b => b[2] > x - w / 2 && b[0] < x + w / 2 && b[3] > y - h / 2 && b[1] < y + h / 2);
       const free = (x, y, w, h, pad = 3) => placed.every(p => Math.abs(p.x - x) * 2 >= p.w + w + 2 * pad || Math.abs(p.y - y) * 2 >= p.h + h + 2 * pad) && lines.every(l => !G.cuts(l, x, y, w + 4, h + 2));
-      // Leader lines: never through a name or a marker, nor across one another; and only so many.
+      // Leader lines: never through a name or a marker, nor across one another; and only so
+      // many for countries not yet due a name.
       const most = Math.max(4, Math.min(8, Math.round(size.w * size.h / 97000)));
       const open = (l, c) => placed.every(p => !G.cuts(l, p.x, p.y, p.w + 4, p.h + 2)) && lines.every(q => !G.cross(l, q)) && dots.every(d => d.c === c || !G.cuts(l, d.x, d.y, 11, 11));
       const clear = (c, x, y, w, h, gap) => dots.every(d => d.c === c || Math.abs(d.x - x) > w / 2 + gap || Math.abs(d.y - y) > h / 2 + gap * 0.6);
@@ -709,27 +712,24 @@
         }));
         return !!best && keep(best);
       }
-      // Beside it: against its coast, or a little way off at the end of a line from its middle
-      // (or its dot), where that is clearer. The cheaper of all these places.
+      // Beside it: a little way off, at the end of a line from its land or its dot; a new
+      // answer's also against its coast. The cheapest of all these places.
       function beside(c, must, loose) {
         const b = c.main, W = (b[2] - b[0]) * cam.k, H = (b[3] - b[1]) * cam.k, big = Math.max(W, H), old = before.get(c.id), had = !!old && !!old.item.out, k = cam.k * (had ? 1.1 : 1), mine = first(c), wx = G.nearestX((b[0] + b[2]) / 2, cam.x), wy = (b[1] + b[3]) / 2, tiny = c.dot || big < 40;
-        let near = must, off = must, apart = false;
+        let due = must;
         if (!must) {
           // When: sooner in open water than among neighbours, and the territories later. A
           // bigger one only if its shape is too narrow for its name, or close up; else that waits for its room.
           const sea = c.island && !enclosed(c, wx, wy), slim = c.fit < NARROW * Math.sqrt(c.area) * cam.k;
-          near = tiny ? k > (sea ? (mine ? 2500 : 5200) : (mine ? 9000 : 11000)) : (slim || sea || k > 5200) && big * (had ? 1.1 : 1) > (mine ? 42 : 60);
-          off = lines.length < most && (mine ? near || (c.dot ? k > 5500 : k > 3000 && big * (had ? 1.1 : 1) > 20) : near && k > 14000);
-          apart = !near && mine && off && !c.dot;          // where a line may go, its coast will do as well, if no other is close
-          near = near || apart;
-          if ((!near && !off) || W > 210) return false;
+          due = tiny ? k > (sea ? (mine ? 2500 : 5200) : (mine ? 9000 : 11000)) : (slim || sea || k > 5200) && big * (had ? 1.1 : 1) > (mine ? 42 : 60);
+          if (W > 210 || !(due || (mine && early < most && (c.dot ? k > 5500 : k > 3000 && big * (had ? 1.1 : 1) > 20)))) return false;
         }
         const f = lettering(c), text1 = [c.label], [px, py] = pad(c), w = wide(text1, f) + 2 * px, h = f.size * 1.2 + 2 * py;
         const x0 = sx(wx), y0 = sy(wy);
         let best = null, score = Infinity;
         const rim = must || tiny ? 0 : 24;         // a bigger one only with its middle well in view
         if (x0 < rim || y0 < rim || x0 > size.w - rim || y0 > size.h - rim) return false;
-        if (near) for (const [j, a] of AROUND.entries()) {
+        if (fresh(c)) for (const [j, a] of AROUND.entries()) {
           const key = `${c.id}|out|0|${j}`, base = j * 0.14 - (had && old.key === key ? 2.6 : 0);
           if (base >= score) continue;
           const { d, other, near } = shore(c, wx, wy, a, w, h);
@@ -737,36 +737,35 @@
           // Over a neighbour only where there is no water to stand in.
           const cost = base + other * 5 + near * 2.5;                  // near: it would seem to name another country
           if (other > 0.3 && !c.dot) continue;                         // it would look like the neighbour's name
-          if (cost >= score || (!must && (other > 0.04 || (!c.dot && near > (apart ? 0 : 0.16))))) continue;
+          if (cost >= score) continue;
           const [dx, dy] = offset(a, d, w, h), x = x0 + dx, y = y0 + dy;
-          if (!fits(x, y, w, h) || !free(x, y, w, h, mine ? 2 : 10) || (!loose && !clear(c, x, y, w, h, 3))) continue;
+          if (!fits(x, y, w, h) || !free(x, y, w, h, 2) || (!loose && !clear(c, x, y, w, h, 3))) continue;
           score = cost;
           best = { key, c, out: true, lines: text1, f, x, y, w, h, world: [wx, wy], dx, dy, leader: null };
         }
-        if (off) {
-          const from = c.dot ? [wx, wy] : c.anchors[0], ox = sx(from[0]), oy = sy(from[1]);
-          // Seen whole, and not under a button: a line to what is out of sight explains nothing.
-          const whole = x0 - W / 2 > 4 && x0 + W / 2 < size.w - 4 && y0 - H / 2 > 4 && y0 + H / 2 < size.h - 4 && covered.every(b => ox < b.x - 4 || ox > b.x + b.w + 4 || oy < b.y - 4 || oy > b.y + b.h + 4);
-          if (ox > 0 && oy > 0 && ox < size.w && oy < size.h && (must || whole)) for (const [i, far] of FAR.entries()) {
-            if ((!must && !c.state && i > 2) || 0.7 + i * 0.5 - (had ? 2.2 : 0) >= score) break;      // long ones only for answered countries: in a round few others are named
-            for (const { j, a, d, start, dx, dy, land, crossed, met, by } of reaches(c, from, i, far, w, h, must) || []) {
-              // Its name in the water, and a long line only over open water: a short one may cut a
-              // corner of one other country. Else it waits for a closer view. The smallest, close
-              // up, may stand over a neighbour: the line tells whose it is.
-              if (!must && ((!c.dot && crossed > (i > 2 ? 0 : c.state ? 28 : 14)) || land > (tiny && k > 22000 ? 1 : 0.1))) continue;
-              const key = `${c.id}|led|${i}|${j}`, cost = 0.7 + i * 0.5 + Math.abs(Math.sin(a)) * 0.25 - (had && old.key === key ? 2.2 : 0) + land * 4 + crossed * 0.03 + met * 0.3 + by;
-              if (cost >= score) continue;
-              const x = ox + dx, y = oy + dy;
-              if (!fits(x, y, w, h, 8) || !free(x, y, w, h, must ? 3 : 12) || !clear(c, x, y, w, h, 5)) continue;
-              const cx = Math.cos(a), cy = Math.sin(a), l = [ox + cx * start, oy + cy * start, ox + cx * (d - 3), oy + cy * (d - 3)];
-              if (!open(l, c)) continue;
-              score = cost;
-              best = { key, c, out: true, lines: text1, f, x, y, w, h, world: from, dx, dy, leader: [cx * start, cy * start, cx * (d - 3), cy * (d - 3)], at: l };
-            }
+        const from = c.dot ? [wx, wy] : c.anchors[0], ox = sx(from[0]), oy = sy(from[1]);
+        // Seen whole, if early, and not under a button: a line to what is out of sight explains nothing.
+        const whole = (due || (x0 - W / 2 > 4 && x0 + W / 2 < size.w - 4 && y0 - H / 2 > 4 && y0 + H / 2 < size.h - 4)) && covered.every(b => ox < b.x - 4 || ox > b.x + b.w + 4 || oy < b.y - 4 || oy > b.y + b.h + 4);
+        if (ox > 0 && oy > 0 && ox < size.w && oy < size.h && (must || whole)) for (const [i, far] of FAR.entries()) {
+          if ((!must && !c.state && i > 2) || 0.7 + i * 0.5 - (had ? 2.2 : 0) >= score) break;      // long ones only for answered countries: in a round few others are named
+          for (const { j, a, d, start, dx, dy, land, crossed, met, by } of reaches(c, from, i, far, w, h, must) || []) {
+            // Its name in the water, and a long line only over open water: a short one may cut a
+            // corner of one other country. Else it waits for a closer view. The smallest, close
+            // up, may stand over a neighbour: the line tells whose it is.
+            if (!must && ((!c.dot && crossed > (i > 2 ? 0 : c.state ? 28 : 14)) || land > (tiny && k > 22000 ? 1 : 0.1))) continue;
+            const key = `${c.id}|led|${i}|${j}`, cost = 0.7 + i * 0.5 + Math.abs(Math.sin(a)) * 0.25 - (had && old.key === key ? 2.2 : 0) + land * 4 + crossed * 0.03 + met * 0.3 + by;
+            if (cost >= score) continue;
+            const x = ox + dx, y = oy + dy;
+            if (!fits(x, y, w, h, 8) || !free(x, y, w, h, must ? 3 : due ? 5 : 12) || !clear(c, x, y, w, h, 5)) continue;
+            const cx = Math.cos(a), cy = Math.sin(a), l = [ox + cx * start, oy + cy * start, ox + cx * (d - 3), oy + cy * (d - 3)];
+            if (!open(l, c)) continue;
+            score = cost;
+            best = { key, c, out: true, lines: text1, f, x, y, w, h, world: from, dx, dy, leader: [cx * start, cy * start, cx * (d - 3), cy * (d - 3)], at: l };
           }
         }
         if (!best) return false;
         if (best.at) lines.push(best.at);
+        if (!due) early++;
         return keep(best);
       }
       // The names that could stand far beyond a country's edge, all round, and what lies under
@@ -781,11 +780,12 @@
           const d = far + edge, [dx, dy] = offset(a, d, w, h);
           let start = c.dot ? 4 : Math.max(0, edge - 16);          // a little inside its border, not all the way from its middle
           while (!c.dot && start > 0 && on(a, start) !== c.id) start = Math.max(0, start - 4);
-          for (let t = edge + 2; t < d; t += 4) { const id = on(a, t); if (id && id !== c.id) { crossed += 4; met.add(id); } }
-          if (!must && met.size > 1) continue;
+          let sea = false, beyond = false;       // beyond: across the water and over another country
+          for (let t = edge + 2; t < d; t += 4) { const id = on(a, t); if (!id) sea = true; else if (id !== c.id) { crossed += 4; met.add(id); beyond = beyond || sea; } }
+          if (!must && (met.size > 1 || beyond)) continue;
           const u = under(c, from[0], from[1], dx, dy, w, h);
           // by: another country's coast close to the name, as if it were that one's.
-          list.push({ j, a, d, start, dx, dy, land: u.own + u.other, crossed, met: met.size, by: 1.2 * under(c, from[0], from[1], dx, dy, w + 24, h + 30).other });
+          list.push({ j, a, d, start, dx, dy, land: u.own + u.other, crossed, met: met.size, by: (beyond && !fresh(c) ? 4 : 0) + 1.2 * under(c, from[0], from[1], dx, dy, w + 24, h + 30).other });
         }
         return list;
       });
@@ -813,7 +813,7 @@
           const x = at(x0 + Math.cos(a) * d, w / 2, size.w), y = at(y0 + Math.sin(a) * d, h / 2, size.h);
           if (fits(x, y, w, h) && (loose || free(x, y, w, h, 1))) {
             // A line, unless it stands on the place itself.
-            const end = [Math.max(x - w / 2 - 3, Math.min(x + w / 2 + 3, x0)), Math.max(y - h / 2 - 3, Math.min(y + h / 2 + 3, y0))], led = Math.hypot(end[0] - x0, end[1] - y0) > 9, at = led ? [x0, y0, ...end] : null;
+            const end = [Math.max(x - w / 2 - 3, Math.min(x + w / 2 + 3, x0)), Math.max(y - h / 2 - 3, Math.min(y + h / 2 + 3, y0))], led = Math.hypot(end[0] - x0, end[1] - y0) > (fresh(c) ? 9 : 2), at = led ? [x0, y0, ...end] : null;
             if (at && !loose && !open(at, c)) continue;
             if (at) lines.push(at);
             return keep({ key: `${c.id}|any`, c, out: true, lines: [c.label], f, x, y, w, h, world: [ax, ay], dx: x - x0, dy: y - y0, leader: led ? [0, 0, end[0] - x0, end[1] - y0] : null, at });
@@ -831,9 +831,9 @@
       const later = list.filter(c => !needed(c) && !inside(c, false, false));
       const narrow = c => !c.dot && first(c) && Math.max(c.main[2] - c.main[0], c.main[3] - c.main[1]) * cam.k >= 40;
       later.sort((a, b) => first(b) - first(a) || before.has(b.id) - before.has(a.id));      // those there already keep their places
-      const rest = later.filter(c => !(narrow(c) && beside(c, false, false)));
-      // The seas.
-      if (seasOn) waters.forEach(({ name, span, at: spots, ocean }, i) => {
+      // The oceans before the lines, which find room elsewhere; the smaller seas after.
+      const seas = big => seasOn && waters.forEach(({ name, span, at: spots, ocean }, i) => {
+        if (!!ocean !== big) return;
         const roomy = span / 360 * cam.k;
         if (ocean ? cam.k > 6500 : cam.k < 2300) return;
         const size0 = (ocean ? Math.min(17, 10 + cam.k / 420) : Math.min(16, 10.5 + 1.6 * Math.log2(Math.max(1, roomy / 90)))) * 1.08, f = Object.assign({}, SEA, { size: size0 });
@@ -844,6 +844,9 @@
           return keep({ key: `~${i}|${j}|${lines.length}`, sea: true, lines, f, x, y, w, h, world: [p.x, p.y], dx: 0, dy: 0 });
         }
       });
+      seas(true);
+      const rest = later.filter(c => !(narrow(c) && beside(c, false, false)));
+      seas(false);
       rest.forEach(c => beside(c, false, false));
     }
     const spot = i => [(G.nearestX(i.world[0], cam.x) - cam.x) * cam.k + size.w / 2, (i.world[1] - cam.y) * cam.k + size.h / 2];

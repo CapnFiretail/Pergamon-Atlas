@@ -150,7 +150,19 @@ if (wants('desktop')) {
       s.labels.forEach(q => { if (q !== l && (G.cuts(l.line, q.x, q.y, q.w, q.h) || (q.line && G.cross(l.line, q.line)))) wrong.push(`${l.id} meets ${q.id}`); });
     });
   }
-  ok(!wrong.length && lines[0] > 0 && lines.every(n => n <= 11), `leader lines start at their countries and cross nothing: ${lines.join(', ')} in 5 regions ${wrong.join('; ')}`);
+  ok(!wrong.length && lines[0] > 0 && lines.every(n => n <= 24), `leader lines start at their countries and cross nothing: ${lines.join(', ')} in 5 regions ${wrong.join('; ')}`);
+  // Off its land no name stands without one, in either style; the United Kingdom's too, in Modern.
+  const loose = []; let led = 0;
+  for (const style of ['modern', 'classic']) { await p.evaluate(s => m.setLettering(s), style); for (const [id, by] of [[null, 1], ['CZ', 0.13], ['DO', 0.16], ['WS', 0.05], ['DK', 0.15], ['QA', 0.1]]) {
+    await p.evaluate(() => m.resetView()); await still(p); if (id) { await go(p, id); await p.evaluate(f => m.zoomBy(f), by); await still(p); }
+    (await p.evaluate(() => m.stats().labels.filter(l => l.id[0] !== '~' && l.beside))).forEach(l => { led++; if (!l.line) loose.push(`${l.id} (${style}, ${id})`); });
+    if (style === 'modern' && id === 'CZ' && !await p.evaluate(() => m.stats().labels.some(l => l.id === 'GB'))) loose.push('no GB');
+  } }
+  ok(led > 40 && !loose.length, `every name off its land has a line: ${led} in 12 views ` + loose.slice(0, 6).join(', '));
+  // Nor one asked for by itself, as under the mouse on an answered country.
+  await p.evaluate(() => { m.resetView(); m.setLabels('seas'); }); await go(p, 'DO'); await p.evaluate(() => m.zoomBy(0.16)); await still(p); const asked = [];
+  for (const id of ['HT', 'JM', 'LC', 'BB', 'KN', 'SV', 'PA', 'BZ']) { await p.evaluate(i => { m.setState(i, 'correct', { flat: true }); m.setLabel(i, true); }, id); await still(p); const l = await p.evaluate(i => m.stats().labels.find(x => x.id === i) || null, id); if (!l || (l.beside && !l.line)) asked.push(id); await p.evaluate(i => { m.setState(i, null); m.setLabel(i, null); }, id); }
+  ok(!asked.length, 'nor one under the mouse, always named ' + asked.join(' ')); await p.evaluate(() => m.setLabels(true));
   await p.evaluate(() => { m.setState('RU', 'correct'); m.setLabel('RU', true); m.setState('LI', 'incorrect'); m.setLabel('LI', true); }); await go(p, 'LI'); await p.evaluate(() => m.zoomBy(0.02)); await still(p);
   const big = await p.evaluate(() => m.stats().labels.filter(l => ['RU', 'LI'].includes(l.id)).map(l => l.size)); await p.evaluate(() => { m.clearStates(); m.setLabel('RU', null); m.setLabel('LI', null); });
   ok(sizes.size === 1 && big.length === 2 && big[0] === big[1] && big[0] > [...sizes][0], `every country’s name the same size (${[...sizes]}), new answers larger (${big})`);
@@ -416,7 +428,7 @@ if (wants('side')) {
   ok(await p.evaluate(() => { const s = document.querySelector('.mr-look').getBoundingClientRect(), h = document.querySelector('.mr-scope').getBoundingClientRect(), g = document.querySelector('.mr-target').getBoundingClientRect(), c = document.querySelector('.mr-hud').getBoundingClientRect(); return s.top >= h.bottom && s.bottom <= g.top && s.left >= c.left && s.right <= c.right && document.querySelector('.mr-look input:checked').value === 'tonal' && [...document.querySelectorAll('.mr-look label')].every(l => l.scrollWidth <= l.clientWidth); }), 'under the top bar, inside the card, at Shaded');
   ok(await p.evaluate(() => [...document.querySelectorAll('.mr-look label')].map(l => l.querySelector('input').value + ':' + l.textContent.trim()).join()) === 'neutral:Classic,tonal:Shaded,political:Colorful,classic:Classic,modern:Modern', 'the map Classic, Shaded or Colorful; its labels Classic or Modern');
   // Label Style: at once, in the middle of a round, and kept.
-  const size = () => p.evaluate(() => JSON.stringify([m.view(), document.querySelector('[data-game]').dataset.treatment, document.querySelectorAll('.mr-canvas').length])), before = await size(), names = () => p.evaluate(() => m.stats().labels.map(l => l.id + l.w.toFixed(1)).join()), n1 = await names();
+  const size = () => p.evaluate(() => JSON.stringify([m.view(), document.querySelector('[data-game]').dataset.treatment, document.querySelectorAll('.mr-canvas').length])), before = await size(), names = () => p.evaluate(() => m.stats().labels.map(l => l.id + (l.h > 20 ? '/2:' : ':') + l.w.toFixed(1)).join()), n1 = await names();
   ok(await p.evaluate(() => document.querySelector('input[name="mr-labels"]:checked').value) === 'classic' && !await p.evaluate(() => localStorage.getItem('pergamon-meridian-labels')), 'labels are Classic to begin with');
   await p.locator('label:has(input[value="modern"])').click(); await p.waitForFunction(() => [...document.fonts].some(f => /source-serif/.test(f.family))); await p.waitForTimeout(400); const n2 = await names();
   ok(n1 !== n2 && await size() === before && await state() === was, 'Modern: the names change; the round, the view and the map stay');
