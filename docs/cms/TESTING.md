@@ -26,6 +26,7 @@ suites.
 | `content`, `collections`, `saved-cards`, `site-sidebar`, `page-layout`, `layout-editing` `.test.mjs` | See their headers (0012–0014 and the editor). |
 | `game-library.test.mjs` | 0016: the Game Library and the Games page, references, what visitors receive, authorization, that everything valid before is judged and answered as before, and its preflight, verification and recovery scripts. |
 | `geography-category.test.mjs` | 0017 on the real migrations: Geography and Meridian's page refused before, accepted after; no other function, right or stored version changes; a second run changes nothing |
+| `meridian-publication.test.mjs` | `verify_meridian_publication.sql`: true for the intended publication, and false for each way it can go wrong |
 | `library-editing.test.mjs` | The Game Library in the browser (`library.js`, `library-editing.js`) and cards that refer to its games, against 0016: both accept the same, drafts, conflicts, references, crops, what visitors receive, warnings, earlier versions, the homepage unchanged. |
 | `convert.test.mjs` | Converting the homepage's cards: differences, choices, pictures, what visitors are drawn, drafts, conflicts, history, schema 1 and 2. |
 | `studio-documents.test.mjs` | 0015, and the Studio's storage and store through it. See its header. |

@@ -1,19 +1,22 @@
 # Status
 
 The only record of current state: what is live, active, at risk and next.
-Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
+Replace outdated lines at the end of each milestone. Last updated 2026-12-25.
 
 ## Now
 
 - **Three states, kept apart:**
   - **Production:** `cff0f7d` (`origin/main`), Meridian's code, released 2026-12-24.
-  - **Development branch as pushed (staging's source):** `6af530d` on
-    `development/v1-admin-infrastructure`, pushed 2026-12-24: Connect Four and Snake
-    (`d402810`), Ember & Tide with the shared arcade shell and clock (`3594d16`), then
-    Meridian (`f9fa674`, `cead1a0`, `9cb8d77`, `6af530d`). Vercel reports that deployment successful.
-  - **Committed locally to preserve the work, not pushed:** Development Objective 003
-    (below), the agent agreement and Meridian's release records. Neither acceptance nor
-    release approval.
+  - **Staging's source, the development branch as pushed:** `13f441f` on
+    `development/v1-admin-infrastructure`; Vercel reports that deployment (8844022329)
+    successful. Not on production: Connect Four and Snake (`d402810`), Ember & Tide with the
+    shared arcade shell and clock (`3594d16`), Development Objective 003 (`ac90980`,
+    `67780c4`, `fffa3ec`), and Meridian's new map names with their comparison panel (`13f441f`).
+  - **Merged locally, not pushed:** `main` (`cff0f7d`) into the development branch, 2026-12-25.
+    The branch now contains everything on `main`, Meridian's Retry fix and production scripts
+    included. Neither acceptance of the rebuilt games nor release approval. Verified: design
+    169, games 125, CMS 213 and 16 browser suites, Meridian's with the exception under Risks;
+    reviewed by Codex: nothing lost from either branch.
   GitHub's branch ruleset blocks updates to every branch but `atlas/**` except for the
   Admin role, which bypasses it: an owner's push prints "Bypassed rule violations… Cannot
   update this protected ref" and succeeds.
@@ -74,7 +77,7 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
   is the founder's. Then production, with approval. Tic-Tac-Toe's availability to
   visitors is still the user's Game Library decision.
 - **Active milestone: Development Objective 003, five games rebuilt. Awaiting founder
-  acceptance; not approved for release** (not pushed; no database writes). Blackjack (split workspace), Breakout and Pong (arcade workspace),
+  acceptance; not approved for release** (on staging since `fc6fecd`; no database writes). Blackjack (split workspace), Breakout and Pong (arcade workspace),
   Battleship (new dual-board workspace, `styles/dual-workspace.css`) and Chess Forge (new
   three-column workspace, `styles/trio-workspace.css`) on the design system: compact
   heading, game elements, rules apart from the page (`scripts/games/<game>/rules.js`),
@@ -90,8 +93,7 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
   passed: blackjack 168, breakout 205, pong 170, battleship 187, chess-forge 183,
   tic-tac-toe 224, connect-four 183, snake 233, ember-and-tide, games 54, header 28,
   ads 59, widgets 61, library 104.
-  Next: the founder's acceptance on the local server, then push, staging and production,
-  each with approval. P1 is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`);
+  Next: the founder's acceptance, locally or on staging, then production, with approval. P1 is complete (`cms/ARCHITECTURE.md` §13, `cms/RELEASE-P1.md`);
   its retrospective is still to be discussed. Atlas Worker V0.4 is deferred.
 - **Meridian (`/games/meridian/`), first mode Country Quest: released on production, closed by
   the founder 2026-12-24.** Code `cff0f7d` (accepted by Codex), 0017, Game Library 89, Games
@@ -103,12 +105,8 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
   **Rollback: never the code alone;** the code before it refuses the published homepage and
   Games page. In order: restore homepage 65 and Games page 58; Meridian Archived and Arcade
   in the library, publish; then promote `3c2e9e7`'s deployment (8622733759). In full, with
-  what to check first: `cms/RELEASE-MERIDIAN.md` on this branch. **`main` still has the older
-  version, whose rollback lacks the homepage: don't follow that one.**
-  **Outstanding, with approval:** merging `main` into the development branch, which lacks the
-  Retry fix (`page.js`) and the production scripts that file names (`*_0017_production.sql`,
-  `verify_meridian_publication.sql`). In that merge keep this branch's `RELEASE-MERIDIAN.md`,
-  and `main`'s `page.js` and `0017_geography_category.sql`.
+  what to check first: `cms/RELEASE-MERIDIAN.md` on the development branch. **`main` still has
+  the older version, whose rollback lacks the homepage: don't follow that one.**
 - **Meridian's map names, on this branch for staging review, not released:** new placement
   (`map.js`, positions from `tools/build-labels.mjs`) and seven treatments to choose from at
   `/games/meridian/?labels` (`label-lab.js`: localhost and the staging address only). Before
@@ -131,6 +129,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-24.
 
 ## Risks
 
+- **Meridian's `play` checks fail now and then** ("Enter answers" and the three after it): the
+  country asked for is random, and for 27 of 197 the middle of the map isn't on it. The test's
+  fault, the same on `main`; not fixed.
+- **Meridian's comparison panel (temporary):** after a failed load, Retry shows the start card
+  instead of the comparison view; its answer buttons can raise an error while no map is loaded.
 - **Fallback pictures.** The wide pictures of Chess Forge and Connect Four are uploads, which
   the built-in records (`data/entries.js`) can't hold; nothing drawn from them needs these
   yet (`cms/ARCHITECTURE.md` §13).

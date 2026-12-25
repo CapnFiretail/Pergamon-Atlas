@@ -200,6 +200,13 @@ if (wants('desktop')) {
   await e.waitForSelector('[data-action="retry"]:not([hidden])'); ok(/couldn’t be loaded/.test(await e.textContent('[data-notice-text]')), 'a failed load says so');
   await e.context().unroute(/geography\/world\.json/); await e.click('[data-action="retry"]');
   await e.waitForFunction(() => document.querySelector('[data-notice]').hidden); ok(await e.locator('.mr-canvas').count() === 1, 'and trying again works'); await e.context().close();
+
+  // Data that arrives but lacks a country of the round.
+  const f = await open({ block: /geography\/world\.json/ }); await f.waitForSelector('[data-action="retry"]:not([hidden])'); await f.context().unroute(/geography\/world\.json/);
+  await f.route(/geography\/countries\.json/, async r => { const d = await (await r.fetch()).json(); d.countries = d.countries.filter(x => x.id !== 'FR'); await r.fulfill({ json: d }); });
+  await f.click('[data-action="retry"]'); await f.waitForFunction(() => !document.querySelector('[data-action="retry"]').hidden);
+  ok(await f.isVisible('[data-action="retry"]') && !await f.isVisible('[data-face="start"]'), 'incomplete data: the same notice, its button in reach');
+  await f.unroute(/geography\/countries\.json/); await f.click('[data-action="retry"]'); await f.waitForFunction(() => document.querySelector('[data-notice]').hidden); ok(await f.isVisible('[data-face="start"]'), 'and trying again works there too'); await f.context().close();
 }
 
 // A name just asked for is always there, on every screen, with the whole world in view.

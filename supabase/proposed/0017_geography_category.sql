@@ -1,4 +1,5 @@
--- PROPOSED: apply only with approval, staging first. Needs 0016.
+-- Apply only with approval. Needs 0016. On staging since 2026-12-24; production:
+-- docs/cms/RELEASE-MERIDIAN.md.
 --
 -- Lets the Game Library hold Meridian: Geography becomes a category, and /games/meridian/
 -- a page a record may lead to. Until it is applied the server refuses to save either;
@@ -8,10 +9,10 @@
 -- cms_check_tile (0014) and cms_validate_library (0016). Each is defined again exactly as
 -- it is in this database, with Geography added to the list and to the message. Nothing
 -- else changes: no table, policy, grant or stored content. Everything stored stays valid.
--- Safe to run twice. It stops, changing nothing, if a function isn't as expected.
+-- Safe to run twice.
 --
--- To undo: only while no stored version uses Geography, run the same block with the two
--- texts of each replace() exchanged, and delete the route.
+-- Not to be undone: leave it in place, it only allows more. Run the environment's own
+-- preflight first (it compares the functions' fingerprints; this file checks only lengths).
 
 begin;
 

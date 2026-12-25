@@ -190,13 +190,13 @@
     map.on('hover', hovered);
     map.on('view', view);
     map.ready.then(() => {
-      notice.hidden = true;
       view(map.view());
       map.setLabels('seas');
       map.setChoosable(M.roster.world);
       headline('Find Country', 'Ready?');
       count();
       showCard('start');
+      notice.hidden = true;
     }).catch(() => {
       map.destroy();
       $('[data-notice-text]').textContent = 'The map couldn’t be loaded.';
