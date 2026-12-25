@@ -100,7 +100,7 @@
       ['Structure', [{ code: '.game-section' }, '(a <section> or <fieldset>), its', { code: '.game-label' }, '(the label, or the fieldset’s legend). With a control at the label’s right:', { code: '.game-section-head' }, '. Then', { code: '.game-status' }, 'and', { code: '.game-note' }, '.']],
       ['Roles', ['Label for the label, Section title for the status, Caption for the note.']],
       ['Accessibility', ['Give the status role="status" so changes are announced. A fieldset’s legend names its radios.']],
-      ['Used on', ['Tic-Tac-Toe and Connect Four (the round, with the mark or colour choice beside it); Snake’s settings (its speed).']],
+      ['Used on', ['Tic-Tac-Toe and Connect Four (the round, with the mark or colour choice beside it); Blackjack’s side panel; Battleship’s head and harbour; Chess Forge’s configuration and record; the settings of Snake (speed) and Pong (opponent, level).']],
       ['Source', ['styles/game-elements.css']]
     ]);
 
@@ -120,7 +120,7 @@
       ['States', [{ code: '[data-turn]' }, 'on the tile of the side to move: the soft accent and an accent border (selected Item).']],
       ['Roles', ['Caption for the name (one line, cut short with an ellipsis), Numeric at 28px for the number.']],
       ['Surfaces', ['Each tile is a Card surface on the panel: background colour, border, card radius.']],
-      ['Used on', ['Tic-Tac-Toe (X, draws, O), Connect Four (gold, draws, silver).']],
+      ['Used on', ['Tic-Tac-Toe (X, draws, O), Connect Four (gold, draws, silver), Blackjack (balance, wager, last round), Battleship (battles won by you and by Atlas).']],
       ['Source', ['styles/game-elements.css']]
     ]);
 
@@ -135,7 +135,7 @@
       ['States', ['Hover: the hover surface. Chosen: the soft accent, accent text and an inset accent ring. Keyboard focus: the focus ring around the option. Compact options not chosen are faded.']],
       ['Roles', ['Tab for the options’ text.']],
       ['Sizes', ['Options at least 44px tall (compact: 32px), equally wide.']],
-      ['Used on', ['Mode in Tic-Tac-Toe and Connect Four; Connect Four’s difficulty; Snake’s speed. Compact: Tic-Tac-Toe’s X/O and Connect Four’s gold/silver.']],
+      ['Used on', ['Mode in Tic-Tac-Toe and Connect Four; Connect Four’s difficulty; Snake’s speed; Pong’s opponent and level; Battleship’s ship direction and board switch; Chess Forge’s opponent, side, level and time. Compact: Tic-Tac-Toe’s X/O and Connect Four’s gold/silver.']],
       ['Source', ['styles/game-elements.css']]
     ]);
 
@@ -145,14 +145,17 @@
       primary.type = 'button';
       const secondary = el('button', 'game-button', 'Reset scores');
       secondary.type = 'button';
-      actions.append(primary, secondary);
+      const off = el('button', 'game-button', 'Resign');
+      off.type = 'button';
+      off.disabled = true;
+      actions.append(primary, secondary, off);
       side.append(actions);
     }, [
       ['Structure', [{ code: '.game-button' }, '(secondary), with', { code: '.is-primary' }, 'for the main action; in the side panel, inside', { code: '.game-actions' }, '(two columns, pushed to the panel’s foot).']],
-      ['States', ['Hover: an accent border (primary: the accent’s hover colour). Keyboard focus: the focus ring.']],
+      ['States', ['Hover: an accent border (primary: the accent’s hover colour). Keyboard focus: the focus ring. Disabled (the native', { code: 'disabled' }, 'attribute, as on Resign before a move): faded to 45%, no hover, the ordinary cursor; used for actions that will become available, not to hide ones that never apply.']],
       ['Roles', ['Button.']],
       ['Sizes', ['At least 44px tall.']],
-      ['Used on', ['Tic-Tac-Toe and Connect Four (Restart round, Reset scores); Snake’s cards (Start, Resume, Restart, Play again).']],
+      ['Used on', ['Every game: Tic-Tac-Toe and Connect Four (Restart round, Reset scores); Blackjack (Deal, Hit, Stand, Double, Split, Clear bet); Battleship (Start battle, Random fleet, Clear, New game); Chess Forge (New game, history navigation, Flip board, Resign, Claim draw); the arcade cards of Snake, Breakout and Pong (Start, Resume, Restart, Play again).']],
       ['Source', ['styles/game-elements.css']]
     ]);
   }

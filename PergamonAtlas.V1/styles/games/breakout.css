@@ -1,0 +1,54 @@
+/* Breakout (games/breakout/, scripts/games/breakout/game.js): the playing
+ * field's look, and its proportions in the arcade workspace
+ * (styles/arcade-workspace.css). The score, tools, cards and instructions are
+ * the shared arcade shell and game elements, so they follow the theme.
+ *
+ * The field is 4:3, Breakout's own proportion (Snake's is 8:5). It keeps the
+ * classic arcade look in every palette and mode, a documented colour
+ * exception (scripts/design/colors.js): a dark screen, rainbow brick rows
+ * (red, orange, yellow, green, blue, violet, top to bottom), a gold paddle and a
+ * pale ball. The renderer reads these properties from the field. */
+[data-game="breakout"] .arcade-workspace {
+  --arcade-ratio: 1.3333;
+  --arcade-reserve: 420px;
+}
+[data-game="breakout"] .arcade-field {
+  --breakout-field: #0B0D10;
+  --breakout-line: rgb(255 255 255 / 0.06);
+  --breakout-row-1: #E5484D;
+  --breakout-row-2: #EC8A2F;
+  --breakout-row-3: #F2CD46;
+  --breakout-row-4: #3DBE6E;
+  --breakout-row-5: #2F86D6;
+  --breakout-row-6: #8E6BE0;
+  --breakout-shine: rgb(255 255 255 / 0.24);
+  --breakout-paddle: #F2D79E;
+  --breakout-paddle-edge: #B8862B;
+  --breakout-ball: #FBF7EE;
+  background: var(--breakout-field);
+}
+:root[data-mode="light"] [data-game="breakout"] .arcade-field { border-color: #2A2E33; }
+
+.breakout-canvas { display: block; width: 100%; height: 100%; }
+
+/* How to launch, just above the paddle while the ball rests on it. */
+.breakout-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #F2D79E;
+  font-family: var(--type-caption-family);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-leading);
+  letter-spacing: var(--type-caption-tracking);
+  text-transform: var(--type-caption-transform);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.breakout-cue[hidden] { display: none; }

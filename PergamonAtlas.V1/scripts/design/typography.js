@@ -67,17 +67,6 @@
       loading: 'Manrope from Google Fonts (400–800).',
       status: 'active',
       note: 'Everything that is not a title: body text, labels, buttons, navigation, numbers. Fallbacks are within a few percent of Manrope’s width.'
-    },
-    'legacy-serif': {
-      label: 'Legacy serif',
-      token: '--font-legacy-serif',
-      owner: 'styles/typography.css',
-      configured: 'Georgia',
-      stack: ['Georgia', 'serif'],
-      weights: [400, 700],
-      loading: 'Not loaded: the device’s Georgia (often missing on Android and Linux).',
-      status: 'legacy',
-      note: 'Used by the five legacy game pages. Documented so their titles can be described; no new styling may use it (Tic-Tac-Toe, Connect Four and Snake no longer do).'
     }
   };
 
@@ -301,8 +290,7 @@
         { file: 'styles/game-elements.css', selector: '.game-score-value', status: 'adopted', note: 'Game score tiles: 28px.' },
         { file: 'styles/arcade-workspace.css', selector: '.arcade-stat-value', status: 'adopted', note: 'Arcade workspace score and best: 24px, 20px when narrow.' },
         { file: 'styles/components/page-heading.css', selector: '.page-heading-count-num', status: 'adopted', note: 'Page Heading count: 40px, 32px and 24px as it narrows.' },
-        { file: 'styles/theme.css', selector: '.pa-numeric', status: 'equivalent', note: 'Defined but not used by any page yet.' },
-        { file: 'games/battleship/index.html', selector: '.score-item .val', status: 'legacy', current: { size: '26px', weight: 800 }, note: 'Legacy game scores: Georgia, 22–28px across games.' }
+        { file: 'styles/theme.css', selector: '.pa-numeric', status: 'equivalent', note: 'Defined but not used by any page yet.' }
       ]
     },
     {
@@ -315,23 +303,7 @@
         { type: 'note', text: 'Long titles are set smaller than the role, as in the standard Page Heading: 1.6 × the title area’s width ÷ the title’s length (1.2 × with the fallback fonts), never below 20px (18px).' }
       ],
       preview: { text: 'Tic-Tac-Toe' },
-      adoption: [{ file: 'styles/components/page-heading.css', selector: '.page-heading[data-variant="compact"] .page-heading-title', status: 'adopted', note: 'Compact Page Heading (Tic-Tac-Toe, Connect Four, Snake).' }]
-    },
-    {
-      id: 'game-title-legacy', name: 'Game title, legacy', kind: 'role', status: 'legacy',
-      use: 'The title in the legacy game header, on the five games not yet moved to the compact Page Heading.',
-      restrictions: ['Describes the legacy game header until each game migrates to Game title.', 'Do not use on new pages.'],
-      family: 'legacy-serif', size: 'clamp(32px, 9cqi, 68px)', weight: 700, leading: '1', tracking: '0.01em', transform: 'none',
-      responsive: [
-        { type: 'media', query: '(max-width: 1200px)', size: 'clamp(22px, 9cqi, 46px)' },
-        { type: 'media', query: '(max-width: 560px)', size: 'clamp(16px, 9cqi, 30px)' },
-        { type: 'note', text: 'Sizes follow the title area’s width (cqi), so phones show 24.5px or 21px.' }
-      ],
-      preview: { text: 'Connect Four', container: 'inline', width: 520, surface: 'game' },
-      adoption: [
-        { file: 'games/battleship/index.html', selector: '.gh-hero .game-hero-title h2', status: 'legacy', note: 'One of four identical copies (Battleship, Blackjack, Breakout, Pong).' },
-        { file: 'operation/styles/main.css', selector: '.game-hero-title h2', status: 'legacy', current: { size: 'clamp(36px, 4.5vw, 58px)' }, note: 'Base rule; every game header overrides its size.' }
-      ]
+      adoption: [{ file: 'styles/components/page-heading.css', selector: '.page-heading[data-variant="compact"] .page-heading-title', status: 'adopted', note: 'Compact Page Heading, on every game page.' }]
     },
     {
       id: 'brand', name: 'Brand', kind: 'exception', status: 'active',
@@ -394,10 +366,10 @@
   // Game-specific glyphs (board pieces, card faces, canvas text) belong to
   // each game. They are documented exceptions without tokens.
   const glyphExceptions = [
-    { where: 'Card faces, chess pieces and coordinates', note: 'Part of each game’s look; set by the game.' },
+    { where: 'Card faces, chess pieces and coordinates', note: 'Part of each game’s look; set by the game. Chess pieces are drawn shapes (SVG, scripts/games/chess-forge/pieces.js), not a font.' },
     { where: 'Tic-Tac-Toe marks', note: 'Not text: X and O are drawn strokes (SVG) in theme colours, sized by the board (styles/games/tic-tac-toe.css).' },
     { where: 'Connect Four discs', note: 'Not text: gold and silver discs, told apart by an engraved ring and a centre dot as well as by colour (styles/games/connect-four.css).' },
-    { where: 'Canvas text in Pong', note: 'Drawn by the game in Georgia (pong:230). Snake’s canvas draws no text: its cards are HTML in the type roles.' }
+    { where: 'Canvas games', note: 'Snake, Breakout and Pong draw no text on their canvases: scores, hints and cards are HTML in the type roles.' }
   ];
 
   // ── Tokens ────────────────────────────────────────────────────────────

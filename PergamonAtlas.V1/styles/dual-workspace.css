@@ -1,0 +1,47 @@
+/* Dual-board workspace: a game page's layout for two boards of equal weight
+ * (Handbook › Library › Layouts). Battleship uses it. It sits inside
+ * .game-page (styles/game-workspace.css), under the compact Page Heading.
+ *
+ *   .dual-workspace   one Panel surface (scripts/design/surfaces.js): the
+ *                     head, the switch and the boards.
+ *   .dual-head        the round status and anything that belongs to the whole
+ *                     game (scores, a new game), on one line when it fits.
+ *   .dual-switch      a segmented control choosing which board shows when there
+ *                     is room for only one. Hidden while both fit.
+ *   .dual-boards      the two boards side by side, equal columns, the widget
+ *                     gutter apart.
+ *   .dual-board       one board and its heading (.dual-board-head: a label,
+ *                     and a note or roster beside it). [hidden] removes one
+ *                     (e.g. a panel that stands in for a board during setup).
+ *
+ * At 760px of page or less the boards stack into one column and only the
+ * board marked .is-shown appears, chosen with the switch; a page that shows
+ * both at once there (e.g. a board and the panel beside it during setup)
+ * marks both. The switch shows only then, and only when the page doesn't hide
+ * it. Colours, spacing and radii are theme tokens; the boards draw themselves. */
+.dual-workspace {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.dual-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); min-width: 0; }
+.dual-head > .game-status { flex: 1 1 280px; min-height: 0; }
+.dual-workspace .dual-switch { display: none; }          /* over the segmented control's own display */
+.dual-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--layout-gutter); align-items: start; }
+.dual-board { display: grid; gap: var(--space-3); min-width: 0; }
+.dual-board[hidden] { display: none; }
+.dual-board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); min-height: 24px; }
+
+@container game-page (max-width: 760px) {
+  .dual-workspace { padding: var(--space-4); gap: var(--space-4); }
+  .dual-workspace .dual-switch:not([hidden]) { display: grid; }
+  .dual-boards { grid-template-columns: minmax(0, 1fr); }
+  .dual-board:not(.is-shown) { display: none; }
+}
+@container game-page (max-width: 480px) {
+  .dual-workspace { padding: var(--space-3); }
+}

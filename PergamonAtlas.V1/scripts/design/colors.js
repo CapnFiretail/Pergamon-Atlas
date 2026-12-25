@@ -62,7 +62,17 @@
       why: 'They are the game’s pieces: the same in every palette and mode, with rims that hold their edges on light and dark slots, and a ring (gold) or a dot (silver) so they differ in shape as well as colour. The board around them follows the theme.' },
     { where: 'Snake’s playing field (styles/games/snake.css)', colors: 'Obsidian field #0E1013, gold snake #D3A23D to #9C7322 with a pale-gold head #F2D79E, coral food #EC6A52',
       why: 'Snake’s gold-on-obsidian look, kept as an arcade screen in every palette and mode for contrast between snake, food and field. The shell around it, its score, controls and cards follow the theme.' },
-    { where: 'Handbook samples (styles/handbook.css)', colors: 'Fixed dark stages for the feature and game typography samples',
+    { where: 'Blackjack’s table (styles/games/blackjack.css)', colors: 'Felt #1C6B3C to #11462A, walnut rail #3A2416, gold print #D9B45A, white cards with red and black suits, chips by value ($5 red, $10 blue, $25 green, $50 orange, $100 black)',
+      why: 'A card table: felt, cards and chips look the same in every palette and mode, and a chip’s colour is its value. The panels around the table follow the theme.' },
+    { where: 'Breakout’s playing field (styles/games/breakout.css)', colors: 'Dark field #0B0D10, brick rows #E5484D #EC8A2F #F2CD46 #3DBE6E #2F86D6 #8E6BE0, gold paddle #F2D79E to #B8862B, ball #FBF7EE',
+      why: 'The classic arcade screen in every palette and mode; the rows’ colours mark their points (the top rows score most). The shell around it follows the theme.' },
+    { where: 'Pong’s court (styles/games/pong.css)', colors: 'Court #0C0E11, gold paddle #F2D79E to #C9962F, silver paddle #E4E7EC to #9AA1AC, ball #FBF7EE',
+      why: 'A minimalist arcade court in every palette and mode; gold and silver tell the two sides apart, and the score labels carry the same colours. The shell around it follows the theme.' },
+    { where: 'Battleship’s boards (styles/games/battleship.css)', colors: 'Water #0F3556 and #14436B, ships #8E9AA8, hits #E5484D, sunk #6B2A2E, placement preview gold #E2B451 or red',
+      why: 'A naval chart in every palette and mode, where water, ship, hit and miss must stay distinct; hits and sunk ships also differ in shape (a mark, a darkened hull). The panels around the boards follow the theme.' },
+    { where: 'Chess Forge’s board and pieces (styles/games/chess-forge.css)', colors: 'Ivory #EEDFC2 and walnut #A87A52 squares, frame #3B2617 with a gold inlay #C9A15A, ivory #FAF5E9 and ebony #2B231C pieces, gold last-move and chosen highlights, red check #D9473F',
+      why: 'A wooden board in every palette and mode, so pieces, squares and highlights keep their contrast. The players’ strips, clocks and panels around it follow the theme (the low-time clock turns the check red).' },
+    { where: 'Handbook samples (styles/handbook.css)', colors: 'A fixed dark stage for the feature typography samples',
       why: 'They show those roles on the surfaces they are designed for.' }
   ];
 

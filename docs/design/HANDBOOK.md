@@ -33,10 +33,10 @@ the roadmap in `ATLAS_VISION.md` §11.
 | Atlas Studio's Environments cards: the Panel surface (S4) | Built |
 | Atlas Studio's status cards (Monitoring): the Panel surface, static, never hover-styled | Built: every signal unknown until a verified telemetry source is integrated (`STUDIO.md` › Monitoring) |
 | Tic-Tac-Toe on the design system: the Page Heading's compact variant, the split game workspace (Library › Layouts), the Game title role | Built |
-| Connect Four on the split game workspace and Snake on the arcade workspace (Library › Layouts); the game elements shared by game pages (Library › Elements) | Built locally, not released |
+| Connect Four on the split game workspace and Snake on the arcade workspace (Library › Layouts); the game elements shared by game pages (Library › Elements) | Built: on staging, awaiting founder review |
+| Five more games rebuilt on the design system: Blackjack on the split workspace; Breakout and Pong on the arcade workspace, with its shared behaviour (`scripts/games/arcade/`); Battleship on the dual-board workspace; Chess Forge on the three-column workspace (Library › Layouts) | Built, awaiting founder acceptance; not approved for release |
 | Canvas design refinement: revisit the visual design of Layout Mode and the Layout Lab (the S3 result is acceptable for now, not finished polish) | Deferred |
-| Remaining typography differences, Admin Mode, and the five legacy games' typography | Deferred on purpose |
-| Moving the five legacy games (Battleship, Blackjack, Breakout, Chess Forge, Pong) to a game workspace, one at a time | Planned |
+| Remaining typography differences and Admin Mode | Deferred on purpose |
 | Motion, Responsive, Accessibility; the site-wide elements (buttons, fields, tags, icons) | Planned |
 | Widget registry with where-used; page templates; page builder | Long-term |
 
@@ -51,12 +51,15 @@ the roadmap in `ATLAS_VISION.md` §11.
 | `PergamonAtlas.V1/scripts/handbook/gate.js` | Shows the Handbook (and only then loads its code) or a generic access-denied notice. |
 | `PergamonAtlas.V1/scripts/handbook/handbook.js` | App shell: the sections (`GROUPS`, shown in the site sidebar), hash routes, breadcrumbs, the Dashboard, group and planned pages, the phone-preview frame mode. |
 | `PergamonAtlas.V1/scripts/handbook/widgets-page.js` | Library › Widgets: the component catalogue, with live previews. |
-| `PergamonAtlas.V1/scripts/handbook/layouts-page.js` | Library › Layouts: page structures, drawn by their own styles (the split and arcade game workspaces). |
+| `PergamonAtlas.V1/scripts/handbook/layouts-page.js` | Library › Layouts: page structures, drawn by their own styles (the split, arcade, dual-board and three-column game workspaces). |
 | `PergamonAtlas.V1/scripts/handbook/elements-page.js` | Library › Elements: the game elements, live in a side panel. |
 | `PergamonAtlas.V1/styles/game-workspace.css` | **The split game workspace:** a game page's layout (compact Page Heading, 70/30 gameplay and side panels, stacking). Also the page container of the arcade workspace. |
 | `PergamonAtlas.V1/styles/arcade-workspace.css` | **The arcade workspace:** an arcade game's single panel (score and tools, a landscape field with state cards, a line of instructions). |
+| `PergamonAtlas.V1/scripts/games/arcade/*.js` | **The arcade games' shared behaviour:** `shell.js` (cards, pause, keys, settings panel, colours, announcements), `clock.js` (fixed-step clock), `best.js` (the best score on this device). Snake, Breakout, Pong and Ember & Tide (no best score). |
+| `PergamonAtlas.V1/styles/dual-workspace.css` | **The dual-board workspace:** two boards side by side under one head, a switch between them when narrow (Battleship). |
+| `PergamonAtlas.V1/styles/trio-workspace.css` | **The three-column workspace:** configuration, a central stage, a record column; the stage first when narrow (Chess Forge). |
 | `PergamonAtlas.V1/styles/game-elements.css` | **The game elements:** side-panel sections, status, score tiles, segmented controls, notes, game buttons. |
-| `PergamonAtlas.V1/scripts/games/<game>/*.js`, `styles/games/<game>.css` | The modern games: Tic-Tac-Toe, Connect Four, Snake and Ember & Tide. Ember & Tide uses the shared shell and clock in `scripts/games/arcade/`. Rules (and Connect Four's Atlas AI, Snake's clock and best score) have no DOM and are tested in `tests/games/`; `game.js` is the page's play; the stylesheet the game's own look. |
+| `PergamonAtlas.V1/scripts/games/<game>/*.js`, `styles/games/<game>.css` | The games. Ember & Tide draws the Moonwell in `art.js`. Rules (and each Atlas AI: Connect Four's `ai.js`, Chess Forge's `engine.js`, run in `engine-worker.js`) have no DOM and are tested in `tests/games/`; `game.js` is the page's play; the stylesheet the game's own look. Chess Forge's pieces are an original set drawn in `pieces.js`. |
 | `PergamonAtlas.V1/scripts/handbook/component-examples.js` | Sample inputs for those previews (content only; the components draw them). |
 | `PergamonAtlas.V1/scripts/components/*.js`, `styles/components/*.css` | The component library: `feature-banner`, `content-card`, `carousel`, `card-grid`, `page-heading`, `atlas-navigation`. |
 | `PergamonAtlas.V1/scripts/layout.js` | The site's header and sidebar. One sidebar renderer for Site Navigation (published, cached or built-in) and a section's own navigation (the Handbook). |
@@ -410,12 +413,11 @@ them) can make a style that looks equivalent in the CSS render differently.
   Account tabs match but keep their own 12px size on very small screens.
   The Suggestions title matches, but its style is inline and covered by a
   CSP hash in `vercel.json`, so it stays as it is until that hash is updated.
-- Admin Mode's interface and the games still use their own values (`legacy`
-  for the games).
+- Admin Mode's interface still uses its own values.
 - The `.pa-type-*` classes are used by the Handbook's previews only.
-- Game typography: Tic-Tac-Toe, Connect Four, Snake and Ember & Tide use Game title (display font, in the
-  compact Page Heading) and the ordinary roles; the five legacy games are described by Game
-  title, legacy and the legacy serif until each moves to a game workspace.
+- Game typography: every game uses Game title (display font, in the compact Page Heading)
+  and the ordinary roles. Card faces, chess pieces and coordinates are the games' own
+  (Typography registry, glyph exceptions).
 - Nothing can be placed under a growing widget (Widgets that grow).
 - The homepage and the Games page are the registered pages; widgets stay in their region,
   extra carousels share the homepage's "Explore More Games" heading, and Atlas Navigation's

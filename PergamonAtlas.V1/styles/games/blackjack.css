@@ -1,0 +1,170 @@
+/* Blackjack (games/blackjack/, scripts/games/blackjack/game.js): the table in
+ * the split workspace's game panel, and the chips in its side panel. The
+ * workspace, side panel and controls are shared (game-workspace.css,
+ * game-elements.css); this file is the table's look.
+ *
+ *   .bj-table       green felt inside a walnut rail (a size container); the
+ *                   dealer at the top, your hands at the bottom, the house's
+ *                   two main rules printed on the felt between them
+ *   .bj-card        a card: rank and suit in two corners and a large suit;
+ *                   red for hearts and diamonds; .bj-card--back face down.
+ *                   Cards in a hand overlap like a fan
+ *   .bj-hand        one of your hands: its cards, then name, total and stake;
+ *                   .is-active is the one being played when you've split;
+ *                   [data-result] tints the result badge
+ *   .bj-chip        a betting chip: $5 red, $10 blue, $25 green, $50 orange,
+ *                   $100 black, with edge spots
+ *
+ * Fixed colours (felt, rail, cards, chips) are the table's own in every theme
+ * and mode (Foundations › Colours, exceptions); everything around it follows
+ * the theme. */
+
+/* ── The table ─────────────────────────────────────────────────────────── */
+.bj-table {
+  --bj-felt: #1C6B3C;
+  --bj-felt-deep: #11462A;
+  --bj-rail: #3A2416;
+  --bj-gold: #D9B45A;
+  --bj-ink: rgb(255 255 255 / 0.86);
+  --bj-card-w: clamp(54px, 12cqi, 92px);
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: space-between;
+  gap: clamp(14px, 3cqi, 28px);
+  width: 100%;
+  min-height: 420px;
+  padding: clamp(16px, 4cqi, 36px) clamp(12px, 3cqi, 32px);
+  border: clamp(8px, 1.6cqi, 14px) solid var(--bj-rail);
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 35%, var(--bj-felt) 0%, var(--bj-felt-deep) 100%);
+  box-shadow: inset 0 0 0 1px rgb(217 180 90 / 0.45), inset 0 6px 22px rgb(0 0 0 / 0.35), var(--shadow-raised);
+  color: var(--bj-ink);
+}
+.bj-area { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.bj-area--player { align-self: end; }
+.bj-who {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 8px;
+  margin: 0;
+  color: var(--bj-ink);
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+.bj-total { color: var(--bj-gold); font-variant-numeric: tabular-nums; }
+.bj-total:empty { display: none; }
+.bj-stake { padding: 1px 8px; border: 1px solid rgb(217 180 90 / 0.55); border-radius: 999px; color: var(--bj-gold); }
+.bj-felt-rules {
+  margin: 0;
+  color: rgb(217 180 90 / 0.8);
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+  text-align: center;
+}
+.bj-felt-rules span { margin: 0 6px; }
+
+/* ── Hands and cards ───────────────────────────────────────────────────── */
+.bj-hands { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px clamp(12px, 3cqi, 28px); width: 100%; }
+.bj-hand { display: grid; justify-items: center; gap: 8px; padding: 8px 10px; border: 1px solid transparent; border-radius: 14px; }
+.bj-hand.is-active { border-color: var(--bj-gold); background: rgb(0 0 0 / 0.14); box-shadow: 0 0 0 3px rgb(217 180 90 / 0.18); }
+.bj-cards { display: flex; min-height: calc(var(--bj-card-w) * 1.4); }
+.bj-cards > .bj-card + .bj-card { margin-left: calc(var(--bj-card-w) * -0.62); }
+.bj-card {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: var(--bj-card-w);
+  aspect-ratio: 5 / 7;
+  padding: 5%;
+  border: 1px solid #D8D2C4;
+  border-radius: calc(var(--bj-card-w) * 0.09);
+  background: #FBF9F3;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  color: #1A1A1A;
+  font-family: var(--type-numeric-family);
+  font-weight: 700;
+}
+.bj-card.is-red { color: #B3261E; }
+.bj-corner { position: absolute; top: 5%; left: 7%; font-size: calc(var(--bj-card-w) * 0.2); line-height: 1; text-align: center; }
+.bj-corner--end { top: auto; left: auto; right: 7%; bottom: 5%; transform: rotate(180deg); }
+.bj-pip { place-self: center; font-size: calc(var(--bj-card-w) * 0.46); line-height: 1; }
+.bj-card--back {
+  border: 1px solid #0F1E36;
+  background-color: #1F3A68;
+  background-image: repeating-linear-gradient(45deg, rgb(217 180 90 / 0.22) 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, rgb(217 180 90 / 0.22) 0 2px, transparent 2px 7px);
+  box-shadow: inset 0 0 0 calc(var(--bj-card-w) * 0.06) #1F3A68, inset 0 0 0 calc(var(--bj-card-w) * 0.075) rgb(217 180 90 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* Results: a quiet badge under each hand. */
+.bj-result {
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff;
+  font-family: var(--type-label-family);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-leading);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+.bj-hand[data-result="win"] .bj-result, .bj-hand[data-result="blackjack"] .bj-result { background: var(--bj-gold); color: #1A1406; }
+.bj-hand[data-result="lose"] .bj-cards, .bj-hand[data-result="bust"] .bj-cards { opacity: 0.6; }
+
+/* ── Chips (side panel) ────────────────────────────────────────────────── */
+.bj-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); justify-items: center; }
+.bj-chip {
+  --chip: #B3261E;
+  display: grid; place-items: center;
+  width: min(100%, 52px); aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--chip) 0 52%, rgb(255 255 255 / 0.85) 53% 56%, var(--chip) 57%);
+  box-shadow: var(--shadow-raised);
+  color: #fff;
+  font-family: var(--type-button-family);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  position: relative;
+}
+.bj-chip::before {          /* edge spots */
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.9) 0 12deg, transparent 12deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 70%, #000 71%);
+  mask: radial-gradient(circle, transparent 0 70%, #000 71%);
+}
+.bj-chip > span { position: relative; }
+.bj-chip--500 { --chip: #B3261E; }
+.bj-chip--1000 { --chip: #1D4E9E; }
+.bj-chip--2500 { --chip: #1F7A3A; }
+.bj-chip--5000 { --chip: #C2601A; }
+.bj-chip--10000 { --chip: #1B1B1B; }
+.bj-chip:hover:not(:disabled) { transform: translateY(-2px); }
+.bj-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.bj-chip:disabled { opacity: 0.35; cursor: default; }
+
+/* House rules: a disclosure in the side panel. */
+.bj-house summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.bj-house summary::-webkit-details-marker { display: none; }
+.bj-house summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s ease; }
+.bj-house[open] summary::before { transform: rotate(45deg); }
+.bj-house summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.bj-house ul { margin: var(--space-2) 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.bj-reset { grid-template-columns: minmax(0, 1fr); }
+
+@container (max-width: 420px) {
+  .bj-table { min-height: 340px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bj-chip:hover:not(:disabled) { transform: none; }
+}

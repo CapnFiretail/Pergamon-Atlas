@@ -1,0 +1,34 @@
+/* Pong (games/pong/, scripts/games/pong/game.js): the court's look. The page's
+ * layout is the arcade workspace (styles/arcade-workspace.css, its 8:5 field);
+ * scores, mode, tools, cards and settings are the shared arcade shell and game
+ * elements, so they follow the theme.
+ *
+ * The court keeps its minimalist look in every palette and mode, a documented
+ * colour exception (scripts/design/colors.js): an obsidian court with a dashed
+ * centre line, a gold paddle (player 1) and a silver one (player 2 or Atlas
+ * AI), and a pale ball. The renderer reads these properties from the field. */
+[data-game="pong"] .arcade-field {
+  --pong-court: #0C0E11;
+  --pong-line: rgb(255 255 255 / 0.12);
+  --pong-gold: #F2D79E;
+  --pong-gold-edge: #C9962F;
+  --pong-silver: #E4E7EC;
+  --pong-silver-edge: #9AA1AC;
+  --pong-ball: #FBF7EE;
+  background: var(--pong-court);
+}
+:root[data-mode="light"] [data-game="pong"] .arcade-field { border-color: #2A2E33; }
+
+.pong-canvas { display: block; width: 100%; height: 100%; }
+
+/* The scores carry their paddle's colour as a small bar before the name. */
+.pong-stat dt { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pong-stat dt::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 0.95em;
+  border-radius: 2px;
+  background: #D9A93F;
+}
+.pong-stat--right dt::before { background: #A9B0BA; }

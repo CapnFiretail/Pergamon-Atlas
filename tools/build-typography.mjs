@@ -32,9 +32,9 @@ export function build() {
     ' * .pa-type-<role> class per role that applies them. Site components use the',
     ' * same tokens in their own CSS, so a change here reaches them. A variant’s',
     ' * inherited values point at its base role’s tokens. Font families come from',
-    ' * styles/theme.css (--font-display, --font-ui); the legacy serif is defined',
-    ' * here so the current game header can be described. Text colour is not part',
-    ' * of a role: it comes from the theme tokens. */',
+    ' * styles/theme.css (--font-display, --font-ui); a family the registry marks',
+    ' * legacy is defined here. Text colour is not part of a role: it comes from',
+    ' * the theme tokens. */',
     '',
     ':root {'
   ];

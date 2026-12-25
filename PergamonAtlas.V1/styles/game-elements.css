@@ -21,7 +21,8 @@
  *     --compact              small icon-only options, 40px each, for beside a label
  *   .game-note             a short explanation under a control (Caption)
  *   .game-actions          the side panel's buttons, two to a row, at its foot
- *   .game-button           a Control button; .is-primary is the accent fill
+ *   .game-button           a Control button; .is-primary is the accent fill;
+ *                          :disabled is faded (an action not available now)
  *
  * Game-specific pieces (boards, marks, discs, icons in a tile) stay in the
  * game's own stylesheet. */
@@ -177,6 +178,9 @@
 .game-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .game-button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .game-button.is-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.game-button:disabled { opacity: 0.45; cursor: default; }
+.game-button:disabled:hover { border-color: var(--color-border); }
+.game-button.is-primary:disabled:hover { background: var(--color-accent); border-color: var(--color-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .game-score { transition: none; }

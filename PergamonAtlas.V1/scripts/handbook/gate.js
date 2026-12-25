@@ -51,6 +51,8 @@
     // workspaces (split and arcade), drawn by their own styles.
     { css: '/styles/game-workspace.css' },
     { css: '/styles/arcade-workspace.css' },
+    { css: '/styles/dual-workspace.css' },
+    { css: '/styles/trio-workspace.css' },
     { css: '/styles/game-elements.css' },
     { js: '/scripts/handbook/elements-page.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.elementsPage) },
     { js: '/scripts/handbook/layouts-page.js', ready: () => !!(window.PergamonHandbook && window.PergamonHandbook.layoutsPage) },

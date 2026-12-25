@@ -1,0 +1,44 @@
+/* Three-column workspace: a game page's layout for a board with a
+ * configuration column on one side and a record column on the other
+ * (Handbook › Library › Layouts). Chess Forge uses it. It sits inside
+ * .game-page (styles/game-workspace.css), under the compact Page Heading.
+ *
+ *   .trio-workspace   the three columns, the widget gutter apart: settings and
+ *                     status (5), the stage (11), the record (6).
+ *   .trio-left        the configuration column: a Panel surface.
+ *   .trio-stage       the stage: a Panel surface holding the board, centred.
+ *   .trio-right       the record column: a stack of Panel surfaces (history,
+ *                     captures, tools).
+ *   .trio-card        one panel in a column (.trio-left is one itself).
+ *
+ * The board always comes first when space runs short:
+ *   1100px of page or less   the stage and the record side by side, the
+ *                            configuration under the stage;
+ *   720px or less            one column: stage, configuration, record.
+ * Colours, spacing and radii are theme tokens; the game draws in the stage. */
+.trio-workspace {
+  display: grid;
+  grid-template-columns: minmax(220px, 5fr) minmax(0, 11fr) minmax(240px, 6fr);
+  grid-template-areas: "left stage right";
+  gap: var(--layout-gutter);
+  align-items: start;
+}
+.trio-left { grid-area: left; }
+.trio-stage { grid-area: stage; display: grid; justify-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-5); }
+.trio-right { grid-area: right; display: grid; gap: var(--layout-gutter); min-width: 0; }
+.trio-left, .trio-stage, .trio-card {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.trio-left, .trio-card { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); }
+
+@container game-page (max-width: 1100px) {
+  .trio-workspace { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); grid-template-areas: "stage right" "left right"; }
+}
+@container game-page (max-width: 720px) {
+  .trio-workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "left" "right"; }
+  .trio-stage { padding: var(--space-3); }
+  .trio-left, .trio-card { padding: var(--space-4); }
+}

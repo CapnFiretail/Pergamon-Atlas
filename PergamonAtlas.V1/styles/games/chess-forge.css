@@ -1,0 +1,163 @@
+/* Chess Forge (games/chess-forge/, scripts/games/chess-forge/game.js): the
+ * board, pieces, players and clocks, the move list, captures and the
+ * promotion choice. The layout is the three-column workspace
+ * (styles/trio-workspace.css); status, settings, notes and buttons are the
+ * shared game elements, so they follow the theme.
+ *
+ * The board keeps its look in every palette and mode, a documented colour
+ * exception (scripts/design/colors.js): ivory and walnut squares in a dark
+ * walnut frame with a thin gold inlay; ivory and ebony pieces (the original set
+ * in scripts/games/chess-forge/pieces.js reads --cf-piece-*); gold for the last
+ * move and the chosen piece, red for a king in check. */
+[data-game="chess-forge"] {
+  --cf-light: #EEDFC2;
+  --cf-dark: #A87A52;
+  --cf-frame: #3B2617;
+  --cf-inlay: #C9A15A;
+  --cf-last: rgb(226 180 81 / 0.42);
+  --cf-chosen: rgb(226 180 81 / 0.7);
+  --cf-hint: rgb(42 33 25 / 0.32);
+  --cf-check: #D9473F;
+  --cf-piece-light: #FAF5E9;
+  --cf-piece-light-line: #2A2119;
+  --cf-piece-dark: #2B231C;
+  --cf-piece-dark-line: #120D09;
+  --cf-piece-dark-detail: #E9DDC4;
+}
+
+/* ── The board ─────────────────────────────────────────────────────────── */
+.cf-board-wrap { position: relative; width: min(100%, 640px); }
+.cf-board {
+  display: grid;
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: var(--cf-frame);
+  box-shadow: inset 0 0 0 4px var(--cf-frame), inset 0 0 0 5px var(--cf-inlay), var(--shadow-raised);
+}
+.cf-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.cf-sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--cf-light);
+  cursor: pointer;
+}
+.cf-sq[data-shade="dark"] { background: var(--cf-dark); }
+.cf-sq[data-last="true"] { box-shadow: inset 0 0 0 100vmax var(--cf-last); }
+.cf-sq[data-selected="true"] { box-shadow: inset 0 0 0 100vmax var(--cf-chosen); }
+.cf-sq[data-check="true"] { background-image: radial-gradient(circle, var(--cf-check) 0 38%, transparent 72%); }
+.cf-sq:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; z-index: 1; }
+.cf-board[aria-disabled="true"] .cf-sq { cursor: default; }
+.cf-sq .cf-piece { width: 88%; height: 88%; pointer-events: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
+/* Where the chosen piece may go: a dot, or a ring round a piece it can take. */
+.cf-sq[data-target="move"]::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: var(--cf-hint); }
+.cf-sq[data-target="capture"]::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; box-shadow: inset 0 0 0 5px var(--cf-hint); }
+.cf-coord {
+  position: absolute;
+  font-family: var(--type-caption-family);
+  font-size: clamp(9px, 1.9cqi, 13px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  color: var(--cf-dark);
+}
+.cf-sq[data-shade="dark"] .cf-coord { color: var(--cf-light); }
+.cf-coord--rank { top: 4%; left: 5%; }
+.cf-coord--file { bottom: 4%; right: 6%; }
+.trio-stage { container-type: inline-size; }
+
+/* ── Players and clocks ────────────────────────────────────────────────── */
+.cf-player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-item);
+  background: var(--color-background);
+}
+.cf-player[data-turn="true"] { border-color: var(--color-accent); }
+.cf-player-swatch { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--cf-piece-light-line); background: var(--cf-piece-light); }
+.cf-player[data-color="black"] .cf-player-swatch { background: var(--cf-piece-dark); border-color: var(--color-border-strong, var(--color-border)); }
+.cf-player-text { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.cf-player-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-family: var(--type-tab-family);
+  font-size: var(--type-tab-size);
+  font-weight: var(--type-tab-weight);
+  line-height: var(--type-tab-leading);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cf-player-taken { margin: 0; color: var(--color-text-secondary); font-family: var(--type-caption-family); font-size: var(--type-caption-size); font-weight: 700; }
+.cf-clock {
+  margin: 0;
+  min-width: 5.2ch;
+  padding: 4px 10px;
+  border-radius: var(--radius-item);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--type-numeric-family);
+  font-size: 20px;
+  font-weight: var(--type-numeric-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+.cf-clock[data-running="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+.cf-clock[data-low="true"][data-running="true"] { background: var(--cf-check); color: #FFFFFF; }
+
+/* ── Promotion ─────────────────────────────────────────────────────────── */
+.cf-promo { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(12 9 6 / 0.55); border-radius: var(--radius-card); }
+.cf-promo[hidden] { display: none; }
+.cf-promo-card { display: grid; gap: var(--space-3); justify-items: center; max-width: calc(100% - 16px); padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-raised); }
+.cf-promo-title { margin: 0; color: var(--color-text-primary); font-family: var(--type-section-title-family); font-size: var(--type-section-title-size); font-weight: var(--type-section-title-weight); }
+.cf-promo-choices { display: grid; grid-template-columns: repeat(4, minmax(44px, 64px)); gap: var(--space-2); }
+.cf-promo-choice { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 1px solid var(--color-border); border-radius: var(--radius-item); background: var(--cf-light); cursor: pointer; }
+.cf-promo-choice:hover { border-color: var(--color-accent); }
+.cf-promo-choice:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cf-promo-choice .cf-piece { width: 100%; height: 100%; }
+
+/* ── History ───────────────────────────────────────────────────────────── */
+.cf-moves { display: grid; align-content: start; gap: 2px; max-height: 300px; min-height: 120px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.cf-move-row { display: grid; grid-template-columns: 3ch minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-1); }
+.cf-move-no { color: var(--color-text-secondary); font-family: var(--type-caption-family); font-size: var(--type-caption-size); font-variant-numeric: tabular-nums; }
+.cf-move {
+  min-height: 32px;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--type-tab-family);
+  font-size: var(--type-tab-size);
+  font-weight: var(--type-tab-weight);
+  text-align: left;
+  cursor: pointer;
+}
+.cf-move:hover { background: var(--color-surface-hover); }
+.cf-move[aria-current="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.cf-move:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.cf-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.cf-nav-button { display: grid; place-items: center; padding: 0; }
+.cf-nav-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Captures and tools ────────────────────────────────────────────────── */
+.cf-captured { display: grid; gap: var(--space-2); margin: 0; }
+.cf-captured > div { display: grid; grid-template-columns: 7ch minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+/* Captured pieces sit on an ivory strip, as on the board, so ebony pieces read in dark mode too. */
+.cf-captured dd { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; min-height: 30px; margin: 0; padding: 2px 10px 2px 4px; border-radius: var(--radius-item); background: var(--cf-light); color: var(--cf-piece-light-line); }
+.cf-captured .cf-piece { width: 24px; height: 24px; margin-right: -6px; }
+.cf-tools .cf-claim { grid-column: 1 / -1; }
+.trio-left > .game-button { width: 100%; }

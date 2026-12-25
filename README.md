@@ -32,7 +32,7 @@ PergamonAtlas.V1/          the site Vercel serves (static HTML/CSS/JS, no page b
 ├── styles/                theme.css (tokens), typography.css (generated), …
 ├── data/                  entries.js (game records), atlas-navigation.js, home-content.js and games-content.js
 │                          (built-in page content)
-├── operation/             shared legacy layer: Supabase auth, footer, main.css
+├── operation/             shared legacy layer: Supabase auth, footer
 ├── images/                logo; featured/ holds web copies of featured artwork
 ├── vendor/                pinned third-party scripts (see its README)
 └── ads.txt
@@ -49,12 +49,13 @@ tools/                     build helpers: Supabase config, typography, vision;
 vercel.json                output directory, redirects, headers
 ```
 
-Tic-Tac-Toe, Connect Four, Snake and Ember & Tide are on the design system: the split game
-workspace (Tic-Tac-Toe, Connect Four) and the arcade workspace (Snake and Ember & Tide), with the
-shared game elements (`docs/design/HANDBOOK.md` › Files; the Handbook's Library ›
-Layouts and Elements). The five other game pages still draw their content area
-with the legacy `operation/styles/main.css`; only their header, sidebar and footer
-follow the theme.
+The games are on the design system with the shared game elements. Meridian has a
+workspace of its own; the other nine each use one of four game layouts: the split workspace (Tic-Tac-Toe, Connect Four,
+Blackjack), the arcade workspace (Snake, Breakout, Pong, Ember & Tide), the dual-board
+workspace (Battleship) and the three-column workspace (Chess Forge)
+(`docs/design/HANDBOOK.md` › Files; the Handbook's Library › Layouts and
+Elements). Each game's rules are a script of their own (`scripts/games/<game>/`),
+tested apart from its page.
 
 ## Adding a page
 

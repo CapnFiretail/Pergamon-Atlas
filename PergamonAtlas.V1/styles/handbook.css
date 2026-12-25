@@ -144,9 +144,8 @@
 .hb-sample { overflow: hidden; padding: 18px 20px; border: 1px dashed var(--color-border); border-radius: 10px; background: var(--color-background); }
 .hb-sample-text { margin: 0; overflow-wrap: anywhere; }
 /* Roles designed for dark artwork are previewed on it (the cards' own
-   fixed colours, as in home.css and the game header). */
+   fixed colours, as in home.css). */
 .hb-sample--feature { border-style: solid; background: #0A0806; color: #F8EFDD; }
-.hb-sample--game { border-style: solid; background: #131313; color: #f7f7f7; }
 
 .hb-values { display: grid; gap: 6px; margin: 0; }
 .hb-value { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: baseline; gap: 10px; }
