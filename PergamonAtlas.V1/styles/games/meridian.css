@@ -30,7 +30,7 @@
   --mr-label: #FFFFFF;
   --mr-ink: #0E151B;
   --mr-sea-label: color-mix(in srgb, var(--mr-ocean) 30%, #9CC6D8);
-  --mr-beyond: #0B1015;                  /* what the land about the United States leans to */
+  --mr-beyond: #0B1015;                  /* what the land about a continent or the United States leans to */
   --mr-halo: var(--mr-ocean);
   --mr-focus: var(--color-focus);
 }
@@ -124,17 +124,100 @@
 /* ── Cards over the map: start, results ────────────────────────────────── */
 .mr-cover { position: absolute; inset: 0; display: grid; place-items: safe center center; padding: var(--space-3); overflow-y: auto; background: color-mix(in srgb, var(--mr-ocean) 45%, transparent); }
 .mr-cover[hidden], .mr-card[hidden] { display: none; }
+/* It goes softly too, and the map can be used meanwhile. */
+.mr-cover { transition: opacity 0.16s ease-out, display 0.16s allow-discrete; }
+.mr-cover[hidden] { opacity: 0; pointer-events: none; }
+/* What comes over the map fades in; it goes at once, so that nothing waits for it. */
+.mr-cover, .mr-dialog[open], .mr-dialog[open]::backdrop { animation: mr-in 0.18s ease-out; }
+@keyframes mr-in { from { opacity: 0; } }
 .mr-card { display: grid; gap: var(--space-4); width: min(100%, 380px); padding: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: var(--shadow-raised); text-align: center; }
 .mr-card:focus { outline: none; }
 .mr-card-title { margin: 0; color: var(--color-text-primary); font-family: var(--type-section-title-family); font-size: var(--type-section-title-size); font-weight: var(--type-section-title-weight); line-height: var(--type-section-title-leading); letter-spacing: var(--type-section-title-tracking); text-transform: var(--type-section-title-transform); }
 .mr-card-text { margin: 0; color: var(--color-text-secondary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
 .mr-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 
-.mr-card .mr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-1); }
+/* ── Start: a title in the manner of a map's, under a globe ────────────── */
+/* The globe takes what height the stage leaves; opened, the instructions take some of it. */
+.mr-cover { container-type: size; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--mr-ocean) 62%, transparent), color-mix(in srgb, var(--mr-ocean) 22%, transparent) 75%); }
+[data-game="meridian"] { --mr-lettering: "Map alegreya", Georgia, serif; }
+[data-game="meridian"][data-lettering="modern"] { --mr-lettering: "Map source-serif-4", Georgia, serif; }
+.mr-card--start { --mr-globe: clamp(76px, calc(100cqh - 270px), 216px); position: relative; justify-items: center; gap: var(--space-4); width: min(100%, 330px); padding: var(--space-6) var(--space-6) var(--space-4); }
+.mr-card--start:has([open]) { --mr-globe: clamp(60px, calc(100cqh - 400px), 150px); }
+@container (max-height: 470px) { .mr-card--start:has([open]) .mr-globe { display: none; } }
+/* A map's neatline: a second, fine edge inside the first. */
+.mr-card--start::before, .mr-card--results::before { content: ""; position: absolute; inset: 6px; border: 1px solid color-mix(in srgb, var(--color-text-secondary) 26%, transparent); border-radius: calc(var(--radius-panel) - 5px); pointer-events: none; }
+.mr-card--start > *, .mr-card--results > * { position: relative; }
+.mr-globe { width: var(--mr-globe); aspect-ratio: 1; transition: width 0.2s ease; }
+.mr-globe svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mr-globe-sea { fill: var(--mr-ocean); }
+.mr-globe-lines { fill: none; stroke: var(--mr-sea-label); stroke-width: 0.5; opacity: 0.38; }
+.mr-globe-land { fill: color-mix(in srgb, var(--mr-land-1) 48%, var(--mr-ocean)); }
+.mr-globe-borders { fill: none; stroke: var(--mr-ocean); stroke-width: 0.55; stroke-linejoin: round; }
+.mr-globe-near { stop-color: #04080C; stop-opacity: 0; }
+.mr-globe-far { stop-color: #04080C; stop-opacity: 0.42; }
+:root[data-mode="light"] .mr-globe-borders { stroke: color-mix(in srgb, var(--mr-border) 70%, transparent); }
+:root[data-mode="light"] .mr-globe-far { stop-color: #324753; stop-opacity: 0.3; }
+.mr-globe-rim { fill: none; stroke: color-mix(in srgb, var(--color-text-secondary) 60%, transparent); stroke-width: 0.8; }
+.mr-card--start :is(.mr-globe-quest, [data-whole] .mr-globe-land) { fill: #A98D56; }      /* an antique gold: the Quest's places; until one is chosen, all land */
+.mr-card--start .mr-globe-borders { stroke-width: 0.7; }
+:root[data-mode="light"] .mr-card--start :is(.mr-globe-quest, [data-whole] .mr-globe-land) { fill: #BFA36B; }
+:root[data-mode="light"] .mr-card--start .mr-globe-borders { stroke: #5E4F31; }
+.mr-globe-ticks { fill: none; stroke: color-mix(in srgb, var(--color-text-secondary) 62%, transparent); }
+.mr-globe-grip { fill: transparent; cursor: grab; -webkit-user-select: none; user-select: none; }
+.is-held .mr-globe-grip { cursor: grabbing; }
+.mr-title { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
+.mr-title-name { margin: 0; color: var(--color-text-primary); font: 600 30px/1.05 var(--mr-lettering); text-wrap: balance; }
+.mr-title-size { display: flex; align-items: center; gap: var(--space-3); margin: 0; color: var(--color-text-secondary); font: italic 500 17px/1.2 var(--mr-lettering); letter-spacing: 0.04em; }
+.mr-title-size::before, .mr-title-size::after { content: ""; width: 26px; height: 1px; background: currentColor; opacity: 0.45; }
+.mr-begin { min-height: 46px; padding-inline: var(--space-8); }
+.mr-how { width: 100%; color: var(--color-text-secondary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
+.mr-how summary { width: fit-content; min-height: 32px; margin: 0 auto; padding: 6px var(--space-2); border-radius: var(--radius-sm); list-style: none; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; }
+.mr-how summary::-webkit-details-marker { display: none; }
+.mr-how summary:hover { color: var(--color-text-primary); }
+.mr-how summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.mr-how ul { display: grid; gap: var(--space-1); margin: var(--space-1) 0 var(--space-2); padding: 0; list-style: none; }
 
+/* ── Results: the globe as it was answered, in the ring of its questions ── */
+.mr-card--results { --mr-globe: clamp(84px, calc(100cqh - 352px), 224px); position: relative; justify-items: center; gap: var(--space-3); width: min(100%, 360px); padding: var(--space-5) var(--space-6); }
+.mr-record { position: relative; width: var(--mr-globe); aspect-ratio: 1; }
+.mr-record .mr-globe { position: absolute; inset: 13.2%; width: auto; }
+.mr-record-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mr-record .mr-globe-quest { fill: color-mix(in srgb, var(--mr-land-1) 62%, var(--mr-ocean)); }
+.mr-globe-right { fill: var(--mr-correct); }
+.mr-globe-wrong { fill: var(--mr-incorrect); }
+.mr-mark { --mr-from: calc(0.15s + var(--at) * 1.1s); fill: none; stroke-width: 9; animation: mr-mark 0.3s ease-out var(--mr-from) backwards; }
+.mr-mark[data-kind="correct"] { stroke: var(--mr-correct); }
+.mr-mark[data-kind="incorrect"] { stroke: var(--mr-incorrect); }
+.mr-mark[data-kind="unanswered"] { stroke: color-mix(in srgb, var(--color-text-secondary) 38%, transparent); stroke-width: 3; }
+.mr-mark[data-kind="streak"] { stroke: var(--mr-gold); stroke-width: 2.6; stroke-dasharray: 1 1; animation: mr-streak 0.6s ease-in-out 1.2s backwards; }
+.mr-mark[data-kind="ray"] { stroke: var(--mr-gold); stroke-width: 1.3; stroke-linecap: round; animation: mr-ray 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 1.35s backwards; }
+@keyframes mr-mark { from { opacity: 0; stroke-width: 17; } }
+@keyframes mr-streak { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+@keyframes mr-ray { from { opacity: 0; transform: scale(0.86); } }
+.mr-outcome { margin: 0; color: var(--color-text-secondary); font: 700 12px/1.3 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+.mr-card--results .mr-title { gap: 5px; }
+.mr-card--results:not([data-outcome="ended"]) .mr-outcome { color: var(--mr-gold-text); }
+.mr-card--results:not([data-outcome="ended"])::before { border-color: color-mix(in srgb, var(--mr-gold) 62%, transparent); }
+/* A perfect one: gold behind the globe, once brighter, then kept. */
+.mr-card--results[data-outcome="perfect"] .mr-record::before { content: ""; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, transparent 66%, color-mix(in srgb, var(--mr-gold) 42%, transparent) 67%, transparent); opacity: 0.6; animation: mr-glow 1.6s ease-out 1.2s backwards; }
+@keyframes mr-glow { from { opacity: 0; transform: scale(0.8); } 35% { opacity: 1; transform: scale(1.06); } }
+.mr-figures { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--space-4); width: 100%; margin: 0; }
+.mr-figures[hidden], .mr-legend[hidden], .mr-legend [hidden] { display: none; }
+.mr-figure { display: grid; gap: 1px; justify-items: center; }
+.mr-figure dd { margin: 0; color: var(--color-text-primary); font: 600 22px/1.15 var(--mr-lettering); font-variant-numeric: lining-nums tabular-nums; }
+.mr-figure--main dd { font-size: 40px; line-height: 1; }
+.mr-figure--streak dd { color: var(--mr-gold-text); }
+.mr-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px var(--space-3); margin: 0; color: var(--color-text-secondary); font: 500 13px/1.4 var(--font-ui); }
+.mr-legend div { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; }
+.mr-legend div::after { content: ""; width: 9px; height: 9px; margin-right: 2px; border-radius: 50%; }
+.mr-legend dd { margin: 0; color: var(--color-text-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mr-legend [data-kind="correct"]::after { background: var(--mr-correct); }
+.mr-legend [data-kind="incorrect"]::after { background: var(--mr-incorrect); }
+.mr-legend [data-kind="unanswered"]::after { box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--color-text-secondary) 60%, transparent); }
+.mr-card--results .mr-card-actions { width: 100%; margin-top: var(--space-1); }
 /* ── The game's card ───────────────────────────────────────────────────── */
-[data-game="meridian"] { --mr-gold: #D4A83F; }
-:root[data-mode="light"] [data-game="meridian"] { --mr-gold: #AD7C19; }
+[data-game="meridian"] { --mr-gold: #D4A83F; --mr-gold-text: var(--mr-gold); }
+:root[data-mode="light"] [data-game="meridian"] { --mr-gold: #AD7C19; --mr-gold-text: #85590A; }
 .mr-hud, .mr-streaks { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); }
 .mr-hud { grid-area: hud; position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; --mr-gap: var(--space-3); gap: var(--mr-gap) var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); }
 .mr-hud > * { grid-column: 1 / -1; }
@@ -144,13 +227,14 @@
 .mr-icon { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-secondary); cursor: pointer; touch-action: manipulation; }
 .mr-gear { grid-area: 1 / 2; margin-right: calc(-1 * var(--space-2)); }
 .mr-icon:hover, .mr-icon[aria-expanded="true"] { background: var(--color-surface-hover); color: var(--color-text-primary); }
-.mr-icon:focus-visible, .mr-restart:focus-visible, .mr-mode:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-/* Folded away under the top bar; opened, it pushes the rest of the card down. Closed,
- * what follows takes its gap back. */
-.mr-settings { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.2s ease, visibility 0.2s; }
-.mr-settings[inert] { grid-template-rows: 0fr; visibility: hidden; }
+.mr-icon:focus-visible, .mr-action:focus-visible, .mr-mode:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+/* Folded away (the settings under the top bar, the continents under their button); opened, it
+ * pushes the rest down. Closed, what follows takes its gap back. */
+.mr-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.2s ease, visibility 0.2s; }
+.mr-fold[inert] { grid-template-rows: 0fr; visibility: hidden; }
+.mr-fold-in { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .mr-settings[inert] ~ .mr-target { margin-top: calc(-1 * var(--mr-gap)); }
-.mr-choices { display: grid; gap: var(--space-2); min-width: 0; min-height: 0; overflow: hidden; }
+.mr-choices { display: grid; gap: var(--space-2); }
 .mr-look { min-width: 0; margin: 0; padding: 0; border: 0; }
 .mr-look-name { padding: 0 0 var(--space-1); color: var(--color-text-secondary); font-family: var(--font-ui); font-size: 11px; font-weight: 600; line-height: 1.3; }
 .mr-look .game-segmented { grid-auto-flow: row; grid-template-columns: repeat(3, auto); gap: 0; padding: 2px; }
@@ -158,7 +242,7 @@
 .mr-look .game-segment { min-height: 32px; padding: 0 2px; font-size: 12px; }
 .mr-look .game-segment:has(input:focus-visible) { outline-offset: -2px; }
 
-.mr-target { transition: margin-top 0.2s ease; display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+.mr-target { transition: margin-top 0.2s ease, border-color 0.15s ease; display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
 /* Room for the longest name, so that nothing moves from one to the next. */
 .mr-name { display: grid; align-content: center; min-height: 72px; font-size: 22px; line-height: 24px; }
 /* A word about a press that wasn't an answer, over the map's top edge. */
@@ -186,10 +270,11 @@
 .mr-stat { display: grid; gap: 2px; justify-items: center; align-content: start; min-width: 0; text-align: center; }
 .mr-stat-name { margin: 0; color: var(--color-text-secondary); font-family: var(--type-caption-family); font-size: 12px; font-weight: var(--type-caption-weight); line-height: var(--type-caption-leading); letter-spacing: var(--type-caption-tracking); text-transform: var(--type-caption-transform); }
 .mr-stat-value { margin: 0; color: var(--color-text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--type-numeric-family); font-size: 20px; font-weight: var(--type-numeric-weight); line-height: 1.2; letter-spacing: var(--type-numeric-tracking); text-transform: var(--type-numeric-transform); }
-.mr-restart { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; margin-bottom: calc(-1 * var(--space-1)); padding: var(--space-1) 0 0; border: 0; border-top: 1px solid var(--color-border); background: transparent; color: var(--color-text-secondary); cursor: pointer; touch-action: manipulation; font-family: var(--type-button-small-family); font-size: var(--type-button-small-size); font-weight: var(--type-button-small-weight); line-height: var(--type-button-small-leading); letter-spacing: var(--type-button-small-tracking); text-transform: var(--type-button-small-transform); }
-.mr-hud .mr-restart svg { width: 16px; height: 16px; }
-.mr-restart:hover:not(:disabled) { color: var(--color-text-primary); }
-.mr-restart:disabled { opacity: 0.45; cursor: default; }
+.mr-actions { display: grid; grid-template-columns: auto auto; justify-content: space-between; margin-bottom: calc(-1 * var(--space-1)); padding-top: var(--space-1); border-top: 1px solid var(--color-border); }
+.mr-action { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0; border: 0; white-space: nowrap; background: transparent; color: var(--color-text-secondary); cursor: pointer; touch-action: manipulation; font-family: var(--type-button-small-family); font-size: var(--type-button-small-size); font-weight: var(--type-button-small-weight); line-height: var(--type-button-small-leading); letter-spacing: var(--type-button-small-tracking); text-transform: var(--type-button-small-transform); }
+.mr-hud .mr-action svg { width: 14px; height: 14px; }
+.mr-action:hover:not(:disabled) { color: var(--color-text-primary); }
+.mr-action:disabled { opacity: 0.45; cursor: default; }
 
 /* ── Streaks and modes ─────────────────────────────────────────────────── */
 .mr-panel { grid-area: panel; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -210,34 +295,68 @@
 .mr-dialog[open] { display: grid; gap: var(--space-4); }
 .mr-dialog::backdrop { background: var(--color-overlay, rgb(0 0 0 / 0.55)); }
 .mr-mode { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: transparent; color: var(--color-text-secondary); text-align: left; cursor: pointer; }
-.mr-mode:hover { border-color: var(--color-accent); }
+@media (hover: hover) { .mr-mode:hover { border-color: var(--color-accent); } }
 .mr-mode[aria-current="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-accent-text); }
 .mr-mode svg { grid-row: 1 / 3; width: 24px; height: 24px; }
 .mr-mode-name { color: var(--color-text-primary); font-family: var(--type-item-title-family); font-size: var(--type-item-title-size); font-weight: var(--type-item-title-weight); line-height: var(--type-item-title-leading); letter-spacing: var(--type-item-title-tracking); text-transform: var(--type-item-title-transform); }
+/* The continents together, unfolded under their button. */
+/* Its top stays where it is as it unfolds, in the middle once unfolded (--mr-half: half its height then). */
+.mr-dialog--modes { --mr-half: 262px; --mr-top: max(var(--space-4), calc(50dvh - var(--mr-half))); width: min(560px, calc(100vw - 2 * var(--space-4))); max-height: calc(100dvh - var(--mr-top) - var(--space-4)); margin-top: var(--mr-top); }
+.mr-dialog--modes[open] { gap: var(--space-3); }
+.mr-mode-group { padding-top: var(--space-3); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.mr-mode--more { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; }
+.mr-mode--more[data-within] { border-color: var(--color-accent); color: var(--color-accent-text); }
+.mr-mode .mr-chevron { grid-area: 1 / 3 / 3 / 4; width: 18px; height: 18px; color: var(--color-text-secondary); transition: rotate 0.2s ease; }
+.mr-mode--more[aria-expanded="true"] .mr-chevron { rotate: 180deg; }
+.mr-mode-group .mr-mode { align-content: center; column-gap: var(--space-2); }
+.mr-mode-group .mr-mode svg { stroke-width: 1.3; }
+@media (max-width: 560px) {
+  .mr-dialog--modes { --mr-half: 284px; padding: var(--space-4); }
+  .mr-mode-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mr-mode-group .mr-mode { padding: var(--space-2); }
+}
+/* Very low (a small phone, or one on its side): the three without their descriptions, closer together. */
+@media (max-height: 600px) {
+  .mr-dialog--modes { padding: var(--space-3) var(--space-4); }
+  .mr-dialog--modes[open] { gap: var(--space-2); }
+  .mr-dialog--modes .mr-mode { padding: var(--space-2) var(--space-3); }
+  .mr-dialog--modes > .mr-mode .mr-mode-text, .mr-mode--more .mr-mode-text { display: none; }
+  .mr-mode-group { padding-top: var(--space-2); }
+  .mr-mode-group .mr-mode { padding: 6px var(--space-2); }
+}
 
-/* A low window: the whole column still in view beside the map; lower yet, the modes go. */
+/* A low window: the whole column still in view beside the map; lower yet, it closes up,
+ * and the modes go only while the settings are unfolded. */
 @media (max-height: 850px) {
   .mr-hud { --mr-gap: var(--space-2); padding-block: var(--space-2); }
   .mr-target { gap: 0; padding-block: var(--space-2); }
   .mr-name { min-height: 60px; font-size: 18px; line-height: 20px; }
   .mr-meta { margin-top: calc(-1 * var(--space-1)); }
 }
-@media (max-height: 740px) and (min-width: 901px) { .mr-modes { display: none; } }
+@media (max-height: 740px) and (min-width: 901px) {
+  .mr-workspace { row-gap: var(--space-2); }
+  .mr-panel { gap: var(--space-2); }
+  .mr-streak { padding-block: var(--space-1); }
+  .mr-modes { min-height: 36px; padding-block: 0; }
+  .mr-hud:has(.mr-settings:not([inert])) ~ .mr-panel .mr-modes { display: none; }
+}
 
-@media (prefers-reduced-motion: reduce) { .mr-bar span, .mr-settings, .mr-target { transition: none; } .mr-streak.is-new svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mr-bar span, .mr-fold, .mr-target, .mr-mode .mr-chevron { transition: none; } .mr-cover, .mr-globe { transition: none; } .mr-streak.is-new svg, .mr-mark[data-kind], .mr-card--results[data-outcome] .mr-record::before, .mr-cover, .mr-dialog[open], .mr-dialog[open]::backdrop { animation: none; } }
 
 /* ── Narrow: the card, the map, then the rest ──────────────────────────── */
 /* The first two are one box and stay on the screen together, whatever is scrolled. */
 @container game-page (max-width: 860px) {
   .mr-workspace { grid-template: "hud" auto "stage" auto "panel" auto / minmax(0, 1fr); gap: 0; height: auto; }
-  .mr-hud { position: sticky; top: var(--pa-header-h); grid-template-columns: minmax(0, 1fr) 40px 40px; --mr-gap: 6px; column-gap: 0; padding: var(--space-1) var(--space-3) var(--space-2); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+  .mr-hud { position: sticky; top: var(--pa-header-h); grid-template-columns: minmax(0, 1fr) repeat(3, 40px); --mr-gap: 6px; column-gap: 0; padding: var(--space-1) var(--space-3) var(--space-2); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
   .mr-scope { grid-area: 1 / 1; }
-  .mr-gear { grid-area: 1 / 3; width: 40px; margin: 0; }
+  .mr-gear { grid-area: 1 / 4; width: 40px; margin: 0; }
   .mr-look .game-segment { min-height: 40px; font-size: 14px; }
-  /* Beside the gear, as an icon. */
-  .mr-restart { grid-area: 1 / 2; width: 40px; margin: 0; padding: 0; border: 0; }
-  .mr-hud .mr-restart svg { width: 18px; height: 18px; }
-  .mr-restart span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Beside the gear, as icons. */
+  .mr-actions { display: contents; }
+  .mr-action { grid-area: 1 / 2; width: 40px; }
+  .mr-action[data-action="end"] { grid-area: 1 / 3; }
+  .mr-hud .mr-action svg { width: 18px; height: 18px; }
+  .mr-action span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mr-target { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); padding: 6px var(--space-3); }
   .mr-question { grid-area: 1 / 2; }
   /* Always one line, so that the map never shifts. */
@@ -258,6 +377,11 @@
   .mr-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-top: var(--space-3); }
   .mr-modes { min-height: 44px; }
   .mr-card { gap: var(--space-3); padding: var(--space-4); }
+  .mr-card--start { --mr-globe: clamp(48px, calc(100cqh - 248px), 200px); width: min(100%, 300px); padding: var(--space-4) var(--space-4) var(--space-2); }
+  .mr-card--results { --mr-globe: clamp(84px, calc(100cqh - 308px), 224px); gap: 10px; padding: var(--space-4); }
+  .mr-title-name { font-size: 27px; }
+  .mr-card--results .mr-title-name { text-wrap: wrap; }
+  .mr-how summary { min-height: 40px; padding-block: 10px; }
 }
 @container game-page (max-width: 340px) {
   .mr-hud { padding-inline: var(--space-2); }
@@ -266,5 +390,26 @@
   .mr-hud .mr-stat-name { font-size: 10px; }
   .mr-panel { gap: var(--space-2); }
   .mr-card { gap: var(--space-2); padding: var(--space-3); }
-  .mr-card-text[data-result] { display: none; }
+}
+
+/* ── Results, low: after the narrow rules, which they overrule ─────────── */
+/* Low: the globe beside its name, so that all of it still shows at once. */
+@container (max-width: 350px) { .mr-legend { gap: 2px var(--space-2); font-size: 12px; } .mr-legend div { gap: 3px; } }
+@container (max-height: 415px) {
+  .mr-card--results { --mr-globe: 116px; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); padding: var(--space-4); }
+  .mr-card--results > :not(.mr-record, .mr-title) { grid-column: 1 / -1; }
+  .mr-card--results .mr-title { align-content: center; }
+  .mr-card--results .mr-title-name { font-size: 24px; }
+  .mr-card--results .mr-title-size { font-size: 15px; letter-spacing: 0; }
+  .mr-card--results .mr-title-size::before, .mr-card--results .mr-title-size::after { display: none; }
+  .mr-figure--main dd { font-size: 30px; }
+}
+@container (max-height: 300px) {
+  .mr-card--results { --mr-globe: 78px; row-gap: 6px; padding: 10px 14px; }
+  .mr-card--results .mr-title-name { font-size: 20px; }
+  .mr-card--results:has([data-legend]:not([hidden])) .mr-title-size { display: none; }      /* the figures say it */
+  .mr-card--results .mr-outcome { font-size: 11px; letter-spacing: 0.05em; }
+  .mr-figure { gap: 0; }
+  .mr-figure .mr-stat-name { font-size: 11px; }
+  .mr-figure dd, .mr-figure--main dd { font-size: 18px; line-height: 1.1; }
 }

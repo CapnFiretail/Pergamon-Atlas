@@ -172,3 +172,45 @@ content or kept setting knows of the second mode.
 
 Accepted: on a phone held sideways the game card covers much of the map, as in Country Quest;
 turning or resizing in the flight goes straight to its end. Not verified: a physical phone.
+
+**Result (the agent, as a guest, reads only, 2026-12-25):** `main` at `2ab5b6f`, Vercel
+deployment 8851676048, success. Every site file served exactly (the generated configuration
+and the ignored READMEs aside); of the live files only the release's changed. At 1440px and on
+an emulated phone: opens as Country Quest, six answers; leaving asks; all 50 states played to
+the results; back to Country Quest; both label styles; no errors. Homepage, Games page,
+Tic-Tac-Toe and Chess Forge draw. Before it, on the release commit: unit tests 35/35 and six
+parts of Meridian's browser suite (two needed another run: `../STATUS.md` › Risks); accepted
+by Codex.
+
+## Next update: continents, camera, cards (staging approved 2026-12-27; production not authorized)
+
+Code only, from `main` at `a07e7b7` (Ricochet's release, 2026-12-27). No database, content, artwork, header or availability step:
+the published record, pages and route stay as they are, and a kept Label Style is still understood.
+
+**In it, Meridian's own files only:** `games/meridian/index.html`; `scripts/games/meridian/`
+(`geo.js`, `map.js`, `page.js`, `locate.js`, `roster.js`; new: `regions.js`, `globe.js`);
+`styles/games/meridian.css`; `data/geography/README.md`; `tests/games/meridian.test.mjs`,
+`tests/site/meridian.mjs`; and Meridian's lines in `docs/`. Everything it uses of the site is on
+`main` already. **Not in it:** Ricochet, the rebuilt games and the shared files changed for them.
+
+**Before it:**
+1. Done: the globe is chosen (the results', on both cards), the review files are out of the site and in
+   `archive/meridian-globes/` on the founder's computer, not committed.
+2. Done: the founder approved the release candidate, with the globes' rotation as the last change (2026-12-27).
+3. The candidate is the branch `atlas/meridian-release`, one commit on `origin/main` (`a07e7b7`) with these
+   files alone, tested as it stands. With approval: commit it, and push that branch only. Vercel builds
+   a preview of it on staging's database, as for Ricochet; staging's usual address, the development
+   branch's, doesn't change. The founder reviews the preview.
+4. With approval, `main` fast-forwards to that commit. Fetch first: if `main` has
+   moved on, put Meridian's commit on the new `main`, and run Meridian's checks and the Games page
+   again.
+5. Then, as a guest: the deployed files against the commit, a round on a desktop and a phone screen,
+   the homepage, the Games page and two other games.
+6. Record the release and its rollback here and in `../STATUS.md`, and merge `main` into the
+   development branch.
+
+**Rollback of the preview:** none needed: nothing public uses it. To withdraw it, revert the commit
+on `atlas/meridian-release` or delete that branch. Production's:
+
+**Rollback:** promote the deployment of `a07e7b7` (8876945743). Nothing else to undo:
+Ricochet, its card and its record stay as they are.

@@ -23,6 +23,11 @@ Replace outdated lines at the end of each milestone. Last updated 2026-12-27.
   same code (`page.js` `MODES`; `data/geography/us/`, fetched when Game Modes opens). Country
   Quest stays the one Meridian opens in. Code only. **Rollback:** promote `865357f` (Vercel
   deployment 8849545598); no content or database step (`cms/RELEASE-MERIDIAN.md` › Update).
+  **Continents, camera and cards, a release candidate, not released** (`atlas/meridian-release`): a
+  Quest for each of the six continents (`regions.js`; who is in which, `roster.js`), End Quest, one
+  spring for all the camera's movement and dissolving from Quest to Quest (`map.js`), a start card
+  and results with a globe that can be turned (`globe.js`). Code only; what it waits for and its
+  rollback: `cms/RELEASE-MERIDIAN.md` › Next update.
 - **Ricochet** (`/games/ricochet/`), approved by the founder 2026-12-27; released alone, in the
   commit that carries this line: a two-tank arcade game, Two Players on one keyboard or Atlas
   AI, a new maze every round, fourteen power-ups, three tank styles. With it the arcade

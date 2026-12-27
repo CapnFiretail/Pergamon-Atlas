@@ -326,6 +326,57 @@ test('bounds: the camera keeps to its part of the world, at any size and scale',
   }
 });
 
+// ── The continents (scripts/games/meridian/regions.js) ──────────────────
+const regions = need('regions'), REGIONS = Object.values(regions);
+const placed = (r, id, l) => {          // where a country's name, and a press for it, stand in that layout
+  const c = r.places[id] || countries.find(c => c.id === id), [x, y] = c.anchors[0], f = l.frames.find(f => x > f.of[0] && x < f.of[2] && y > f.of[1] && y < f.of[3]);
+  return f ? G.moved([f.of, f.box], x, y) : [G.nearestX(x, (l.home[0] + l.home[2]) / 2), y];
+};
+
+test('the continents: every country of the roster in one, and only one', () => {
+  assert.deepEqual(REGIONS.map(r => [r.name, r.ids.length]), [['europe', 45], ['asia', 49], ['africa', 54], ['northAmerica', 23], ['southAmerica', 12], ['oceania', 14]]);
+  const all = REGIONS.flatMap(r => r.ids);
+  assert.equal(new Set(all).size, all.length); assert.deepEqual([...all].sort(), [...roster.world].sort());
+  for (const [id, name] of [['RU', 'europe'], ['XK', 'europe'], ['VA', 'europe'], ['TR', 'asia'], ['CY', 'asia'], ['GE', 'asia'], ['AM', 'asia'], ['AZ', 'asia'], ['KZ', 'asia'], ['TW', 'asia'], ['PS', 'asia'], ['ID', 'asia'], ['TL', 'asia'], ['EG', 'africa'], ['PA', 'northAmerica'], ['TT', 'northAmerica'], ['CO', 'southAmerica'], ['PG', 'oceania']]) assert.ok(regions[name].ids.includes(id), `${id} in ${name}`);
+});
+
+test('each continent’s whole view has every one of its countries, in every layout', () => {
+  REGIONS.forEach(r => r.layouts.forEach((l, n) => {
+    assert.equal(r.layouts[r.layouts.length - 1].from, 0, 'one for any shape of view');
+    if (n) assert.ok(l.from < r.layouts[n - 1].from);
+    r.ids.forEach(id => { const [x, y] = placed(r, id, l); assert.ok(x > l.home[0] && x < l.home[2] && y > l.home[1] && y < l.home[3], `${id} in ${r.name}`); });
+    for (const s of [{ w: 1078, h: 634 }, { w: 1500, h: 850 }, { w: 1040, h: 420 }, { w: 356, h: 467 }, { w: 640, h: 700 }]) {
+      const c = G.fitBox(l.home, { ...s, bounds: { box: l.home, k: 0 } }, 12);
+      near(c.x, (l.home[0] + l.home[2]) / 2, 1e-9, 'in its middle'); near(c.y, (l.home[1] + l.home[3]) / 2, 1e-9);
+      assert.ok(c.k * (l.home[2] - l.home[0]) <= s.w && c.k * (l.home[3] - l.home[1]) <= s.h, 'all of it');
+    }
+  }));
+  Object.entries(regions.europe.places).concat(Object.entries(regions.oceania.places)).forEach(([id, p]) => assert.equal(G.pick(detail, ...p.anchors[0].slice(0, 2), { reach: 0.0004 }), id));
+});
+
+test('an inset shows its islands a second time, larger, and changes nothing else', () => {
+  const r = regions.northAmerica;
+  r.layouts.forEach(l => l.frames.forEach(f => {
+    const { of, box: b } = f, inside = p => p[0] >= of[0] && p[1] >= of[1] && p[2] <= of[2] && p[3] <= of[3];
+    assert.ok(b[0] > l.home[0] && b[1] > l.home[1] && b[2] < l.home[2] && b[3] < l.home[3], 'in view');
+    near((b[2] - b[0]) / (b[3] - b[1]), (of[2] - of[0]) / (of[3] - of[1]), 1e-9, 'not stretched');
+    LEVELS.forEach((L, n) => {
+      const E = G.enlarge(L, n === 2 ? L : region, l.frames), mine = ['AG', 'BB', 'DM', 'GD', 'KN', 'LC', 'VC'];
+      for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) { const id = G.pick(L, b[0] + (b[2] - b[0]) * i / 60, b[1] + (b[3] - b[1]) * j / 60); assert.ok(!id || !r.ids.includes(id), `over ${id}`); }
+      mine.forEach(id => { const c = countries.find(c => c.id === id); assert.equal(G.pick(E, ...placed(r, id, l), { reach: 0.0003 }), id, `${id} in the frame`); assert.equal(G.pick(E, ...c.anchors[0].slice(0, 2), { reach: 0.0004 }), id, `${id} where it is`); });
+      assert.deepEqual(r.ids.filter(id => inside(L.shapes.find(s => s.id === id).polygons[0].box)).sort(), mine);
+      E.shapes.forEach((s, i) => { const was = L.shapes[i], own = new Set(s.polygons.flatMap(p => p.arcs.flat().map(a => (a < 0 ? ~a : a)))); assert.equal(s.id, was.id); if (r.ids.includes(s.id)) assert.ok(was.polygons.every((p, j) => s.polygons[j] === p), s.id); if (s !== was) assert.deepEqual([...own].sort(), [...new Set(s.coast.concat(s.border))].sort(), s.id); });
+    });
+  }));
+});
+
+test('from any continent to any other: one flight, never out to where the world would show twice', () => {
+  for (const s of [{ w: 1078, h: 634 }, { w: 356, h: 467 }]) {
+    const homes = REGIONS.map(r => { const l = r.layouts.find(l => s.w >= s.h * l.from); return G.fitBox(l.home, { ...s, bounds: { box: l.home, k: 0 } }, 12); });
+    homes.forEach((a, i) => homes.forEach((b, j) => { if (i === j) return; const f = G.approach(a, b, s); for (let t = 0; t <= 20; t++) { const c = f.at(t / 20); assert.ok(Number.isFinite(c.x + c.y + c.k) && c.k > s.w * 0.99, `${REGIONS[i].name} to ${REGIONS[j].name}: ${(c.k / s.w).toFixed(2)}`); } near(G.nearestX(f.at(1).x, b.x), b.x, 1e-9); near(f.at(1).k, b.k, 1e-6); }));
+  }
+});
+
 test('the clock: stops with the last answer, and while paused', () => {
   const r = Locate.createRound(['A', 'B'], { now: 1000, random: () => 0.999 });
   assert.equal(r.elapsed(3000), 2000);
@@ -335,4 +386,50 @@ test('the clock: stops with the last answer, and while paused', () => {
   assert.equal(r.elapsed(99000), 4000); r.resume(99000); assert.equal(r.elapsed(100000), 4000);
   assert.deepEqual([0, 59999, 60000, 3729000].map(Locate.formatTime), ['0:00', '0:59', '1:00', '1:02:09']);
   assert.deepEqual([null, 0, 196 / 197, 0.29, 1].map(Locate.formatAccuracy), ['–', '0%', '99%', '29%', '100%']);
+});
+
+test('ending a round early: its answers stay, the rest are unanswered, and nothing more counts', () => {
+  const round = () => Locate.createRound(['A', 'B', 'C', 'D'], { now: 0, random: () => 0.999 }), other = r => ['A', 'B', 'C', 'D'].find(i => i !== r.target && !r.results.has(i));
+  const none = round(); none.end(2000);
+  assert.deepEqual([none.phase, none.results.size, none.unanswered, none.accuracy, none.streak, none.elapsed(9000)], ['done', 0, 4, null, 0, 2000]);
+  const r = round(); r.answer(r.target, 1000); r.advance(); r.answer(r.target, 2000); r.advance(); const kept = [...r.results], next = r.target;
+  r.end(5000); r.resume(6000); r.advance();
+  assert.deepEqual([r.phase, r.correct, r.incorrect, r.unanswered, r.accuracy, r.streak, r.longest, r.elapsed(9000)], ['done', 2, 0, 2, 1, 2, 2, 5000]);
+  assert.deepEqual(r.answer(next, 7000), { ignored: 'phase' }); assert.deepEqual([...r.results], kept);
+  // In the middle of a feedback, and while paused.
+  const f = round(); f.answer(other(f), 1000); f.pause(1500); f.end(4000); f.advance();
+  assert.deepEqual([f.phase, f.incorrect, f.unanswered, f.elapsed(9000)], ['done', 1, 3, 1500]);
+  const all = round(); while (all.phase !== 'done') { all.answer(all.target, 1000); all.advance(); }
+  assert.equal(all.unanswered, 0);
+});
+
+test('the spring: from where and how fast it is, to rest in its time, never past it', () => {
+  for (const [x, v] of [[1, 0], [1, -0.004], [-40, 0.2], [300, 1], [5, -0.2]]) {
+    const s = G.spring(x, v, 300), d = 1e-4;
+    near(s.left(0), x, 1e-12); near((s.left(d) - s.left(0)) / d, v, Math.abs(v) * 1e-3 + 1e-6, 'goes on from its speed'); near(s.speed(0), v, 1e-12);
+    assert.equal(s.left(s.ms), 0); assert.equal(s.left(1e6), 0); assert.ok(s.ms <= 300 && s.ms >= 100);
+    for (let t = 0; t < 300; t += 5) { assert.ok(s.left(t) * x >= 0, 'never past it'); near((s.left(t + d) - s.left(t)) / d, s.speed(t), 1e-3 * (1 + Math.abs(s.speed(t)))); }
+  }
+  // Sent the other way it turns once; with nowhere to go, it goes a little way and comes back.
+  const back = G.spring(0, 2, 260); let most = 0; for (let t = 0; t <= 260; t++) most = Math.max(most, back.left(t)); assert.ok(most > 40 && most < 60);
+  // Nearly there and fast: past it by a few px rather than stopping dead.
+  for (const v of [-0.923, -4]) { const s = G.spring(2, v, 260); let past = 0; for (let t = 0; t <= 260; t++) past = Math.min(past, s.left(t)); near((s.left(1e-4) - 2) / 1e-4, v, 0.01); assert.ok(-past < Math.abs(v) * 260 / 3 * 0.11, `${-past}px`); assert.equal(s.left(260), 0); }
+});
+
+test('flights keep to the edges without breaking loose from them, and are as long as they look', () => {
+  for (const s of [size, { w: 356, h: 467 }]) {
+    const home = G.clamp({ x: G.CENTER, y: 0.4, k: G.minScale(s) }, s);
+    countries.forEach(c => {
+      const to = G.fitBox(c.box, s, Math.min(s.w, s.h) * 0.18, 60000), raw = G.flight(home, to, s), path = G.rounded(raw, s), way = G.spring(1, 0, 700);
+      [[0, home], [1, to]].forEach(([t, w]) => { const e = G.shift(path.at(t), w, s); assert.ok(Math.hypot(...e) < 1, c.id + ' begins and ends where it should'); });
+      let was = path.at(0), v = [0, 0, 0];
+      for (let t = 16; t <= 704; t += 16) { const n = path.at(1 - way.left(t)), u = G.shift(was, n, s).map(d => d / 16); assert.ok(Math.hypot(...u.map((d, i) => d - v[i])) < 2.2, `${c.id} at ${t}: no jolt`); assert.ok(Math.hypot(...G.shift(n, G.clamp(n, s), s).slice(0, 2)) < s.w * 0.1, c.id + ' near the edges'); was = n; v = u; }
+    });
+    // Between two places of a continent, not out beyond its smallest scale but by a hair.
+    const b = { ...s, bounds: { box: [0.4, 0.3, 0.6, 0.5], k: 0.95 * s.w / 0.2 } }, k = s.w / 0.2 * 1.02, p = G.rounded(G.flight({ x: 0.45, y: 0.36, k }, { x: 0.55, y: 0.44, k }, b), b);
+    assert.ok(G.flight({ x: 0.45, y: 0.36, k }, { x: 0.55, y: 0.44, k }, b).at(0.5).k < b.bounds.k * 0.99); for (let i = 0; i <= 50; i++) assert.ok(p.at(i / 50).k > b.bounds.k * 0.985);
+    const far = (a, b) => G.span(G.flight(a, b, s), s), at = (x, y, k) => ({ x, y, k });
+    near(far(at(0.5, 0.4, 9000), at(0.5, 0.4, 9000)), 0, 1e-9); near(far(at(0.5, 0.4, 9000), at(0.5 + s.w / 90000, 0.4, 9000)), 0.1, 0.01);
+    assert.ok(far(at(0.5, 0.4, 9000), at(0.9, 0.4, 9000)) > far(at(0.5, 0.4, 9000), at(0.6, 0.4, 9000)));
+  }
 });

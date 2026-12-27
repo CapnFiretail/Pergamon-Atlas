@@ -12,6 +12,8 @@
 //                             'ineligible' not a country of this game
 //                             'answered'   already asked, so it can't be the answer
 //   round.advance()         to the next country, or to 'done'
+//   round.end(now)          'done' at once, with what has been answered; the time stops
+//   round.unanswered        how many were never answered (0 once all are)
 //   round.results           Map: id → 'correct' | 'incorrect', of those asked so far
 //   round.correct, round.incorrect, round.accuracy (0 to 1; null before the first answer)
 //   round.streak, round.longest  right answers in a row: now, and the most in this round
@@ -38,6 +40,7 @@
       results,
       get correct() { return correct; },
       get incorrect() { return results.size - correct; },
+      get unanswered() { return order.length - results.size; },
       get streak() { return streak; },
       get longest() { return longest; },
       get accuracy() { return results.size ? correct / results.size : null; },
@@ -58,9 +61,10 @@
         if (phase !== 'feedback') return;
         if (at === order.length - 1) phase = 'done'; else { at++; phase = 'asking'; }
       },
+      end(t) { stop(t); phase = 'done'; },
       elapsed: t => spent + (since === null ? 0 : Math.max(0, t - since)),
       pause: stop,
-      resume(t) { if (since === null && results.size < order.length) since = t; }
+      resume(t) { if (since === null && phase !== 'done' && results.size < order.length) since = t; }
     };
   }
   function formatTime(ms) {

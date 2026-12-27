@@ -2,7 +2,8 @@
 // layout and themes.
 // Needs the local development server and an installed Playwright (lib.mjs).
 //
-//   node tests/site/meridian.mjs [part …]     desktop, fly, named, touch, play, side, round, taps, look, states, quest (all by default)
+//   node tests/site/meridian.mjs [part …]     desktop, fly, named, touch, play, side, round, taps, look, states, quest,
+//                                             continents, continents-touch, continents-round, modes, end, motion, switch, start (all by default)
 //
 // Touch is Chromium's emulation of real touch events: not a physical device.
 import { createRequire } from 'node:module';
@@ -36,6 +37,8 @@ async function open({ game = false, size = [1440, 900], motion = 'no-preference'
   }
   return p;
 }
+// Game Modes, with the continents unfolded.
+const modes = async (p, how = 'click') => { await p.locator('[data-action="modes"]')[how](); if (await p.evaluate(() => document.querySelector('#mr-continents').inert)) await p.locator('[data-action="continents"]')[how](); };
 const still = p => p.waitForFunction(() => !m.stats().moving);
 const point = async (p, lon, lat) => { const s = await p.evaluate(([a, b]) => m.screen(a, b), [lon, lat]); return [Math.round(p.rect.x + s.x), Math.round(p.rect.y + s.y)]; };
 const view = p => p.evaluate(() => m.view());
@@ -206,6 +209,8 @@ if (wants('desktop')) {
   for (const [id, lon, lat] of [['US', -155.5, 19.6], ['EC', -91.1, -0.75]]) {
   await p.evaluate(() => m.reset()); await still(p);
   for (let i = 0; i < 24; i++) { { const [x, y] = await point(p, lon, lat); await p.mouse.move(Math.max(x, Math.ceil(p.rect.x) + 3), y); await p.mouse.wheel(0, -240); } await p.waitForTimeout(30); } await still(p);
+  // By the edge of the world it may have slipped out at the left: dragged back.
+  for (let i = 0; i < 4 && (await point(p, lon, lat))[0] < p.rect.x + 40; i++) { await p.mouse.move(p.rect.x + 60, 700); await p.mouse.down(); await p.mouse.move(p.rect.x + 460, 700, { steps: 8 }); await p.waitForTimeout(120); await p.mouse.up(); await still(p); }
   { const [x, y] = await point(p, lon, lat); await picks(p); await p.mouse.click(x, y); ok((await picks(p))[0] === id, `${id}: chosen on a far island`); }
   await p.evaluate(i => { m.setState(i, 'correct'); m.setLabel(i, true); }, id); await still(p);
   ok(await p.evaluate(i => m.stats().labels.some(l => l.id === i), id), 'and named, the mainland far out of view');
@@ -328,6 +333,8 @@ const game = p => p.evaluate(() => { const r = PergamonMeridian.game.round; retu
 const asking = p => p.waitForFunction(() => PergamonMeridian.game.round.phase === 'asking');
 const text = (p, s) => p.locator(s).textContent();
 const spot = (p, id) => { const a = anchors.get(id); return point(p, a.lon, a.lat); };
+// In view, and brought by the mouse to the very middle: a country's middle isn't always on it.
+const under = async (p, id) => { await go(p, id); for (let i = 0; i < 3; i++) { const [x, y] = await spot(p, id), cx = p.rect.x + p.rect.width / 2, cy = p.rect.y + p.rect.height / 2; if (Math.hypot(x - cx, y - cy) < 1.5) return; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move((x + cx) / 2, (y + cy) / 2); await p.mouse.move(cx, cy); await p.waitForTimeout(150); await p.mouse.up(); await still(p); } };
 const press = async (p, id) => { await go(p, id); await p.mouse.click(...await spot(p, id)); };
 // A big country that isn't the target and hasn't been asked: a wrong answer.
 const other = p => p.evaluate(() => { const r = PergamonMeridian.game.round; return ['BR', 'AU', 'CN', 'DZ', 'US', 'KZ', 'AR', 'SA', 'CD', 'IN', 'MN'].find(i => i !== r.target && !r.results.has(i)); });
@@ -388,7 +395,7 @@ if (wants('play')) {
   await p.click('[data-action="settings"]'); await p.locator('label:has(input[value="political"])').click(); await still(p); await p.click('[data-action="settings"]'); ok((await game(p)).done === 2, 'or of appearance');
 
   // The keyboard; a key held down.
-  g = await game(p); await go(p, g.target); await p.focus('.mr-canvas'); await p.keyboard.down('Enter');
+  g = await game(p); await under(p, g.target); await p.focus('.mr-canvas'); await p.keyboard.down('Enter');
   ok((await game(p)).correct === 2, 'Enter answers'); await asking(p); for (let i = 0; i < 5; i++) await p.keyboard.down('Enter'); ok((await game(p)).done === 3, 'held down, once only'); await p.keyboard.up('Enter');
 
   // Restart: asked first; in the middle of the feedback.
@@ -427,7 +434,8 @@ if (wants('side')) {
   ok(t1[0] > t0[0] && t1[0] < t2[0] && t2[0] - t0[0] > 36 && close(t2[1] - t0[1], t2[0] - t0[0], 0.6) && t2[2] === t0[2], `the gear unfolds it, moving, and what follows goes down ${Math.round(t2[0] - t0[0])}px; the map stays`);
   ok(await p.evaluate(() => { const s = document.querySelector('.mr-look').getBoundingClientRect(), h = document.querySelector('.mr-scope').getBoundingClientRect(), g = document.querySelector('.mr-target').getBoundingClientRect(), c = document.querySelector('.mr-hud').getBoundingClientRect(); return s.top >= h.bottom && s.bottom <= g.top && s.left >= c.left && s.right <= c.right && document.querySelector('.mr-look input:checked').value === 'tonal' && [...document.querySelectorAll('.mr-look label')].every(l => l.scrollWidth <= l.clientWidth); }), 'under the top bar, inside the card, at Shaded');
   ok(await p.evaluate(() => [...document.querySelectorAll('.mr-look label')].map(l => l.querySelector('input').value + ':' + l.textContent.trim()).join()) === 'neutral:Classic,tonal:Shaded,political:Colorful,classic:Classic,modern:Modern', 'the map Classic, Shaded or Colorful; its labels Classic or Modern');
-  // Label Style: at once, in the middle of a round, and kept.
+  // Label Style: at once, in the middle of a round, and kept. From the whole map, where there are names to compare.
+  await p.evaluate(() => m.resetView()); await still(p);
   const size = () => p.evaluate(() => JSON.stringify([m.view(), document.querySelector('[data-game]').dataset.treatment, document.querySelectorAll('.mr-canvas').length])), before = await size(), names = () => p.evaluate(() => m.stats().labels.map(l => l.id + (l.h > 20 ? '/2:' : ':') + l.w.toFixed(1)).join()), n1 = await names();
   ok(await p.evaluate(() => document.querySelector('input[name="mr-labels"]:checked').value) === 'classic' && !await p.evaluate(() => localStorage.getItem('pergamon-meridian-labels')), 'labels are Classic to begin with');
   await p.locator('label:has(input[value="modern"])').click(); await p.waitForFunction(() => [...document.fonts].some(f => /source-serif/.test(f.family))); await p.waitForTimeout(400); const n2 = await names();
@@ -443,8 +451,8 @@ if (wants('side')) {
   ok(await state() === was, 'the round is as it was');
   // Modes.
   for (const [how, close] of [['Close', () => p.click('[data-dialog="modes"] [data-action="close"]')], ['choosing the mode', () => p.click('[data-mode="countries"]')], ['Escape', () => p.keyboard.press('Escape')], ['a press beside it', () => p.mouse.click(300, 700)]]) {
-    await p.click('[data-action="modes"]'); const on = await p.isVisible('[data-dialog="modes"]') && await p.locator('[data-dialog="modes"] .mr-mode').count() === 2; await close(); await p.waitForTimeout(80);
-    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: the two; ${how} puts it away, and the round is as it was`);
+    await p.click('[data-action="modes"]'); const on = await p.isVisible('[data-dialog="modes"]') && await p.locator('[data-dialog="modes"] [data-mode]').count() === 8; await close(); await p.waitForTimeout(80);
+    ok(on && !await p.isVisible('[data-dialog="modes"]') && await state() === was, `Game Modes: all eight; ${how} puts it away, and the round is as it was`);
   }
   await right(); ok((await game(p)).done === 7, 'and goes on'); await p.context().close();
   const q = await open({ game: true, motion: 'reduce' }); await begin(q); await press(q, (await game(q)).target);
@@ -478,11 +486,11 @@ if (wants('round')) {
   const g = await game(p), right = [...want.values()].filter(v => v === 'correct').length;
   ok(!slips.length && want.size === 197, `all 197 asked for once and answered by a click, microstates too ${slips.slice(0, 8).join(', ')}`);
   let run = 0, best = 0; for (const v of want.values()) { run = v === 'correct' ? run + 1 : 0; best = Math.max(best, run); }
-  ok(await text(p, '[data-result="streak"]') === String(run) && await text(p, '[data-result="longest"]') === String(best), `the results have both streaks (${run}, ${best})`);
+  ok(await text(p, '[data-stat="streak"]') === String(run) && await text(p, '[data-stat="longest"]') === String(best) && await text(p, '[data-result="longest"]') === String(best), `the results have the best streak, and both are beside the map (${run}, ${best})`);
   ok(g.phase === 'done' && g.correct === right, `round complete: ${right} right`);
   ok(await p.evaluate(w => w.every(([id, s]) => m.state(id) === s), [...want]) && await p.evaluate(() => ['GL', 'EH', 'PR'].every(i => m.state(i) === null)), 'every result still on the map, and none on the territories');
   const shown = {}; for (const k of ['summary', 'correct', 'incorrect', 'accuracy', 'time']) shown[k] = await text(p, `[data-result="${k}"]`);
-  ok(/^\s*Country Quest\s+Round complete/.test(await text(p, '[data-face="results"]')), 'the results name the mode');
+  ok(/^\s*Quest complete\s+Country Quest\s+\d+ of 197 countries found/.test(await text(p, '[data-face="results"]')), 'the results name the mode');
   ok(await p.isVisible('[data-face="results"]') && shown.correct === String(right) && shown.incorrect === String(197 - right) && shown.accuracy === Math.floor(right / 197 * 100) + '%', 'the results: ' + JSON.stringify(shown));
   await p.waitForTimeout(1200); ok(await text(p, '[data-stat="time"]') === shown.time, 'the clock has stopped');
   await p.click('[data-action="look"]'); await p.mouse.click(...await point(p, 80, 22)); ok(!await p.isVisible('[data-card]') && (await game(p)).done === 197, 'View map: to look at, not to answer');
@@ -533,7 +541,7 @@ if (wants('look')) {
   // The results, whole, with the largest figures.
   for (const [w, h] of [[1024, 768], [390, 844], [320, 640]]) {
     const p = await open({ size: [w, h], game: true, motion: 'reduce' });
-    const r = await p.evaluate(() => { document.querySelector('[data-face="start"]').hidden = true; const f = document.querySelector('[data-face="results"]'); f.hidden = false; f.querySelector('[data-result="summary"]').textContent = 'You found 100 of 197 countries. The 97 you missed are red on the map.'; f.querySelectorAll('dd').forEach(d => { d.textContent = '1:02:09'; }); const a = f.getBoundingClientRect(), s = document.querySelector('.mr-stage').getBoundingClientRect(); return { fits: a.top >= s.top && a.bottom <= s.bottom, left: Math.round(s.bottom - a.bottom) }; });
+    const r = await p.evaluate(() => { document.querySelector('[data-face="start"]').hidden = true; const f = document.querySelector('[data-face="results"]'); f.hidden = false; f.dataset.outcome = 'ended'; f.querySelector('[data-unanswered]').hidden = false; f.querySelector('[data-result="title"]').textContent = 'Quest ended early'; f.querySelector('[data-word="name"]').textContent = 'North America Quest'; f.querySelector('[data-result="summary"]').textContent = '196 of 197 countries answered'; Object.entries({ time: '1:02:09', accuracy: '100%', longest: '196', correct: '100', incorrect: '100', unanswered: '100' }).forEach(([k, v]) => { f.querySelector(`[data-result="${k}"]`).textContent = v; }); const a = f.getBoundingClientRect(), s = document.querySelector('.mr-stage').getBoundingClientRect(); return { fits: a.top >= s.top && a.bottom <= s.bottom && [...f.querySelectorAll('dd, dt, p, h2')].every(e => { const b = e.getBoundingClientRect(); return !b.width || b.left >= a.left && b.right <= a.right && e.scrollWidth <= e.clientWidth + 1; }), left: Math.round(s.bottom - a.bottom) }; });
     ok(r.fits, `${w}×${h}: the results fit over the map (${r.left}px spare)`); await p.context().close();
   }
   // Every name on one line on phones, and none cut off anywhere.
@@ -714,7 +722,7 @@ if (wants('quest')) {
   await p.setViewportSize({ width: 700, height: 1000 }); await still(p); await p.waitForTimeout(250); ok((await game(p)).done === had.done && await p.evaluate(() => m.countries().filter(c => m.state(c.id)).length) === had.done, 'another window, the insets elsewhere: the answers stay'); await p.setViewportSize({ width: 1440, height: 900 }); await still(p);
   await p.click('[data-action="restart"]'); await p.click('[data-dialog="restart"] [data-action="start"]'); await still(p); ok((await game(p)).done === 0 && await p.evaluate(() => m.countries().every(c => !m.state(c.id))), 'Restart: clean');
   await p.click('[data-action="modes"]'); await p.click('[data-mode="countries"]'); await p.waitForFunction(() => !m.stats().part && !m.stats().passing); await still(p); await begin(p);
-  ok((await text(p, '[data-prompt]')) === 'Find Country' && await text(p, '[data-stat="question"]') === 'Question 1 of 197' && await text(p, '[data-word="scope"]') === 'World' && await text(p, '#mr-help [data-word]') === 'country' && /197 countries/.test(await text(p, '[data-word="intro"]')) && await p.evaluate(() => m.countries().length) === 244, 'back in Country Quest every word and place is the world’s');
+  ok((await text(p, '[data-prompt]')) === 'Find Country' && await text(p, '[data-stat="question"]') === 'Question 1 of 197' && await text(p, '[data-word="scope"]') === 'World' && await text(p, '#mr-help [data-word]') === 'country' && /197 countries/.test(await text(p, '[data-word="size"]')) && await p.evaluate(() => m.countries().length) === 244, 'back in Country Quest every word and place is the world’s');
   await p.evaluate(() => { m.setLabels(true); }); await still(p); ok(await p.evaluate(() => m.stats().labels.some(l => /^[A-Z]{2}$/.test(l.id))), 'and countries are named again');
   ok(!p.errs.length && !p.outside.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
 
@@ -731,10 +739,520 @@ if (wants('quest')) {
     }
     const right = [...want.values()].filter(v => v === 'correct').length, summary = await text(q, '[data-result="summary"]'), results = await text(q, '[data-face="results"]');
     ok(!slips.length && want.size === 50 && REAL.every(c => want.has(c.id)), `${phone ? 'phone, in the whole view' : 'desktop'}: all 50 asked for once and answered ${slips}`);
-    ok(/^\s*US States Quest\s+Round complete/.test(results) && (phone ? summary === 'You found every state.' : summary.startsWith(`You found ${right} of 50 states. The ${50 - right} you missed`)) && await text(q, '[data-result="accuracy"]') === Math.floor(right / 50 * 100) + '%' && await text(q, '[data-stat="complete"]') === '100%', 'the results: ' + summary);
+    ok((phone ? /^\s*Perfect Quest\s+US States Quest/ : /^\s*Quest complete\s+US States Quest/).test(results) && summary === (phone ? 'Every state found' : `${right} of 50 states found`) && await text(q, '[data-result="accuracy"]') === Math.floor(right / 50 * 100) + '%' && await text(q, '[data-stat="complete"]') === '100%', 'the results: ' + summary);
     ok(await q.evaluate(w => w.every(([id, s]) => m.state(id) === s) && m.stats().labels.every(l => /^(US-|~)/.test(l.id)), [...want]), 'every answer on the map, and no land named but the country’s');
     ok(!q.errs.length, 'no errors ' + q.errs.slice(0, 1)); await q.context().close();
   }
+}
+
+// The six continents: the ways there, what is drawn, and whole rounds. Every press is at the
+// place the data has for the country's name, so nothing depends on which one is asked for.
+const REG = createRequire(import.meta.url)('../../PergamonAtlas.V1/scripts/games/meridian/regions.js'), NAMES = JSON.parse(readFileSync(new URL('../../PergamonAtlas.V1/data/geography/countries.json', import.meta.url), 'utf8')).countries;
+const CONTINENTS = [['europe', 'Europe', 'europe'], ['asia', 'Asia', 'asia'], ['africa', 'Africa', 'africa'], ['north-america', 'North America', 'northAmerica'], ['south-america', 'South America', 'southAmerica'], ['oceania', 'Oceania', 'oceania']].map(([mode, name, key]) => ({ mode, name, r: REG[key] }));
+const nearBy = { w: 1078, h: 634 };
+const placeIn = async (p, r, id) => {
+  const ratio = await p.evaluate(() => { const c = document.querySelector('.mr-canvas'); return c.clientWidth / c.clientHeight; }), l = r.layouts.find(l => ratio >= l.from), [x, y] = (r.places[id] || NAMES.find(c => c.id === id)).anchors[0], f = l.frames.find(f => x > f.of[0] && x < f.of[2] && y > f.of[1] && y < f.of[3]);
+  return f ? G.moved([f.of, f.box], x, y) : [x, y];
+};
+const onScreen = (p, [x, y]) => p.evaluate(([x, y]) => m.screen(x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI), [x, y]).then(s => [p.rect.x + s.x, p.rect.y + s.y]);
+const toMode = async (p, mode, part) => { await modes(p); await p.click(`[data-mode="${mode}"]`); await p.waitForFunction(x => (m.stats().part || null) === x && !m.stats().passing, part); await still(p); p.rect = await p.locator('.mr-canvas').boundingBox(); };
+
+if (wants('continents')) {
+  const p = await open({ game: true }), world = await view(p);
+  ok(await p.locator('[data-mode].mr-mode').evaluateAll(l => l.map(b => b.dataset.mode).join()) === 'countries,states,europe,asia,africa,north-america,south-america,oceania', 'Game Modes: the world, the states, the six continents');
+  for (const { mode, name, r } of CONTINENTS) {
+    await modes(p); await p.click(`[data-mode="${mode}"]`); await p.waitForFunction(() => m.stats().passing);
+    const seen = await p.evaluate(() => new Promise(done => { const out = [], f = () => { const s = m.stats(), v = m.view(); out.push([s.emerged, v.x, v.y, v.k]); if (s.passing) requestAnimationFrame(f); else done(out); }; f(); }));
+    await still(p); p.rect = await p.locator('.mr-canvas').boundingBox();
+    const v = await view(p), l = r.layouts.find(l => nearBy.w >= nearBy.h * l.from), mid = seen[Math.floor(seen.length / 2)], turn = (a, b) => Math.abs(a - b - Math.round(a - b));
+    ok(seen.length > 15 && turn(v.x, (l.home[0] + l.home[2]) / 2) < 1e-6 && close(v.y, (l.home[1] + l.home[3]) / 2, 1e-6) && seen[seen.length - 1][0] === 1 && turn(mid[1], seen[0][1]) + Math.abs(mid[2] - seen[0][2]) > 1e-3 && turn(mid[1], v.x) + Math.abs(mid[2] - v.y) > 1e-3, `${name}: one flight there, to its whole view`);
+    const ks = seen.map(s => s[3]); ok(mode === 'europe' ? [0.3, 0.5, 0.7].every(t => { const q = seen[Math.floor(seen.length * t)]; return q[3] > world.k * 1.05 && q[3] < v.k * 0.99 && turn(q[1], v.x) > 1e-4; }) : close(ks[0], v.k, v.k * 0.05) || new Set(ks.map(k => k.toFixed(0))).size > 5, `${name}: nearing and moving at once, or only moving where the scales are alike`);
+    const words = await p.evaluate(() => ({ scope: document.querySelector('[data-word="scope"]').textContent, title: document.querySelector('[data-face="start"] h2').textContent, label: document.querySelector('.mr-canvas').getAttribute('aria-label'), count: document.querySelector('[data-stat="question"]').textContent, max: document.querySelector('.mr-bar').getAttribute('aria-valuemax'), current: [...document.querySelectorAll('[data-mode][aria-current="true"]')].map(b => b.dataset.mode).join(), says: document.querySelector('[data-mode][aria-current="true"] .mr-mode-text').textContent, card: !document.querySelector('[data-card]').hidden }));
+    ok(words.scope === name && words.title === name + ' Quest' && words.label === 'Map of ' + name && words.count === r.ids.length + ' countries' && words.max === String(r.ids.length) && words.current === mode && words.says === words.count && words.card, `${name}: its words and its ${r.ids.length} countries`);
+    // The whole view: every country drawn large enough to see, or marked, and chosen there.
+    await p.evaluate(() => { document.querySelector('[data-card]').hidden = true; PergamonMeridian.game.round || 0; }); await picks(p);
+    const slips = [], dots = await p.evaluate(() => m.stats().dots.map(d => d.id));
+    for (const id of r.ids) { await p.mouse.click(...await onScreen(p, await placeIn(p, r, id))); const got = (await picks(p)).join(); if (got !== id) slips.push(id + ':' + got); }
+    ok(!slips.length && dots.every(d => r.ids.includes(d)), `${name}: each country is chosen in the whole view, ${dots.length} by a dot ${slips.join(' ')}`);
+    // The land about it: darker in every appearance, unnamed, unlit, no answer.
+    await p.evaluate(() => m.setLabels(true)); await still(p); await p.waitForTimeout(250);
+    ok(await p.evaluate(ids => { const l = m.stats().labels.filter(l => l.id[0] !== '~'); return l.length > 3 && l.every(l => ids.includes(l.id)); }, r.ids), `${name}: only its own countries are named`);
+    await p.evaluate(() => m.setLabels('seas')); await still(p);
+  }
+  // Straight from the states to a continent and back, and home again.
+  await toMode(p, 'states', 'US'); await toMode(p, 'north-america', 'northAmerica'); ok(await p.evaluate(() => !m.country('US-TX') && m.country('US') && m.stats().painted === 'northAmerica'), 'from the states straight to North America');
+  await toMode(p, 'states', 'US'); ok(await p.evaluate(() => m.countries().filter(c => /^US-/.test(c.id)).length === 51 && m.stats().painted === 'us/'), 'and back to the states');
+  await toMode(p, 'countries', null); const back = await view(p); ok(close(back.k, world.k, 1e-6) && close(back.x, world.x, 1e-6) && await p.evaluate(() => m.stats().painted === ''), 'and home to the world, as it was');
+  ok(!p.errs.length && !p.outside.length, 'no errors ' + p.errs.concat(p.outside).slice(0, 2)); await p.context().close();
+
+  // The darkening, in each appearance and mode of light: Poland against Türkiye, of one land colour or not.
+  const q = await open({ game: true, motion: 'reduce' }), shade = (lon, lat) => q.evaluate(([a, b]) => { const s = m.screen(a, b), c = document.querySelector('.mr-canvas'), d = c.getContext('2d').getImageData(Math.round(s.x * devicePixelRatio), Math.round(s.y * devicePixelRatio), 1, 1).data; return [...d].slice(0, 3); }, [lon, lat]);
+  await toMode(q, 'europe', 'europe'); await q.evaluate(() => { document.querySelector('[data-card]').hidden = true; });
+  const inEurope = {}, looks = ['neutral', 'tonal', 'political'].flatMap(t => ['dark', 'light'].map(l => [t, l])), dress = async (t, l) => { await q.evaluate(([t, l]) => { document.querySelector('[data-game]').dataset.treatment = t; document.documentElement.dataset.mode = l; }, [t, l]); await q.waitForTimeout(60); await still(q); };
+  for (const [t, l] of looks) { await dress(t, l); inEurope[t + l] = [await shade(19.5, 52), await shade(33, 39)]; }
+  await toMode(q, 'asia', 'asia'); const wrongs = [], lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  for (const [t, l] of looks) { await dress(t, l); const [pl, tr] = [await shade(19.5, 52), await shade(33, 39)]; if (lum(inEurope[t + l][0]) - lum(pl) < 10 || lum(tr) - lum(inEurope[t + l][1]) < 10) wrongs.push(t + l); }
+  ok(!wrongs.length, 'what isn’t of the continent is darker, in all three appearances, dark and light ' + wrongs.join()); ok(!q.errs.length, 'no errors ' + q.errs.slice(0, 1)); await q.context().close();
+
+  // A finer file that can't be had, and a finest one that is slow: asked for once, not at every frame.
+  const s = await open({ game: true }); let slow = 0; await s.context().route('**/geography/region.json', r => r.abort()); await s.context().route('**/geography/detail.json', async r => { slow++; await new Promise(f => setTimeout(f, 2500)); await r.continue().catch(() => {}); });
+  await toMode(s, 'europe', 'europe'); await s.evaluate(() => m.flyTo('LU')); await s.waitForTimeout(1500); await s.evaluate(() => m.zoomBy(3)); await s.waitForFunction(() => m.stats().level === 'detail', null, { timeout: 15000 }); ok(slow === 1, 'close up in Europe without the middle file: the finest is fetched once ' + slow); await s.context().close();
+
+  // The windows of small laptops: Game Modes stays in reach; the panel itself fits any screen.
+  for (const [w, h] of [[1366, 650], [1366, 740], [1024, 768], [390, 844], [320, 568]]) {
+    const n = await open({ game: true, size: [w, h], motion: 'reduce' }), button = await n.isVisible('.mr-modes') && await n.evaluate(() => document.querySelector('.mr-modes').getBoundingClientRect().bottom <= document.querySelector('.mr-workspace').getBoundingClientRect().bottom + 1);
+    await modes(n); const d = await n.evaluate(() => { const d = document.querySelector('[data-dialog="modes"]'), r = d.getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, cut: [...d.querySelectorAll('.mr-mode, .mr-mode-name')].filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
+    await n.click('[data-mode="oceania"]'); await n.waitForFunction(() => m.stats().part === 'oceania'); ok(button && d.fits && !d.cut, `${w}×${h}: Game Modes in reach, all of it on the screen, nothing cut ${JSON.stringify(d)}`); await n.context().close();
+  }
+}
+
+// A phone: the whole view, and what must be brought nearer there.
+if (wants('continents-touch')) {
+  const p = await open({ game: true, size: [390, 844], touch: true, dpr: 2, motion: 'reduce' }), cdp = await p.context().newCDPSession(p);
+  for (const { mode, name, r } of CONTINENTS) {
+    await modes(p, 'tap'); await p.locator(`[data-mode="${mode}"]`).tap(); await p.waitForFunction(x => m.stats().part === x, r.name); await still(p);
+    ok(await p.evaluate(() => document.querySelector('.mr-hud').getBoundingClientRect().bottom <= document.querySelector('.mr-stage').getBoundingClientRect().top + 1), `${name}: the card leaves all of the map in view`);
+    await p.evaluate(() => { document.querySelector('[data-card]').hidden = true; }); await p.locator('.mr-canvas').scrollIntoViewIfNeeded(); p.rect = await p.locator('.mr-canvas').boundingBox(); await picks(p);
+    const hard = [], lost = [];
+    for (const id of r.ids) { await p.touchscreen.tap(...await onScreen(p, await placeIn(p, r, id))); if ((await picks(p)).join() !== id) hard.push(id); }
+    for (const id of hard) {          // with two fingers, about where it is
+      await p.evaluate(() => m.resetView()); await still(p); const [x, y] = await onScreen(p, await placeIn(p, r, id)), touch = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }] : [] });
+      await touch('touchStart', 15); for (let i = 1; i <= 8; i++) await touch('touchMove', 15 + i * 8); await touch('touchEnd'); await still(p); await picks(p);
+      await p.touchscreen.tap(...await onScreen(p, await placeIn(p, r, id))); if ((await picks(p)).join() !== id) lost.push(id);
+    }
+    ok(!lost.length && hard.length <= r.ids.length / 6, `${name} on a phone: ${r.ids.length - hard.length} of ${r.ids.length} by a tap in the whole view, the others closer: ${hard.join()} ${lost.length ? 'LOST ' + lost.join() : ''}`);
+  }
+  // Beside a dot, but on land that isn't of the continent: that land, not the dot's country.
+  await modes(p, 'tap'); await p.locator('[data-mode="north-america"]').tap(); await p.waitForFunction(() => m.stats().part === 'northAmerica'); await still(p); await picks(p);
+  await p.evaluate(() => { document.querySelector('[data-card]').hidden = true; }); p.rect = await p.locator('.mr-canvas').boundingBox(); const v = G.project(-61.744, 9.745); await p.touchscreen.tap(...await onScreen(p, [v.x, v.y])); const got = (await picks(p)).join(); ok(got === 'VE', 'Venezuela, a finger’s breadth from Trinidad’s dot, is Venezuela ' + got);
+  ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
+}
+
+if (wants('continents-round')) {
+  const p = await open({ game: true, motion: 'reduce' });
+  await p.evaluate(() => Object.assign(PergamonMeridian.game.pace, { flash: 20, right: 20, wrong: 40, moved: 0 }));
+  // Answers given on the world map to countries with a place of their own in a continent, entered for the first time.
+  for (const [mode, part, id] of [['europe', 'europe', 'RU'], ['north-america', 'northAmerica', 'BB'], ['oceania', 'oceania', 'KI']]) {
+    await toMode(p, 'countries', null); await p.click('[data-face="start"] [data-action="start"]'); await still(p);
+    await p.evaluate(id => { m.setState(id, 'correct', { flat: true }); m.setLabel(id, true); }, id); await still(p); await toMode(p, mode, part);
+    ok(await p.evaluate(id => m.state(id) === null && !m.stats().labels.some(l => l.id === id) && !m.stats().raised.length, id), `${id}: nothing of the last round in ${part}, before Start`);
+  }
+  await p.click('[data-action="settings"]'); await p.locator('label:has(input[value="modern"])').click(); await p.locator('label:has(input[value="political"])').click(); await p.click('[data-action="settings"]');
+  for (const { mode, name, r } of CONTINENTS) {
+    await toMode(p, mode, r.name); await p.click('[data-face="start"] [data-action="start"]'); await still(p); p.rect = await p.locator('.mr-canvas').boundingBox();
+    const out = NAMES.find(c => c.id === (mode === 'asia' ? 'EG' : mode === 'south-america' ? 'PA' : mode === 'north-america' ? 'CO' : mode === 'oceania' ? 'ID' : mode === 'africa' ? 'SA' : 'TR')), [ox, oy] = await onScreen(p, out.anchors[0]);
+    await p.mouse.move(ox, oy); await still(p); const unlit = await p.evaluate(() => m.stats().hovered) === null; await p.mouse.click(ox, oy);
+    ok(unlit && (await game(p)).done === 0 && await text(p, '[data-note]') === `${out.name} isn’t part of ${name} Quest.`, `${name}: ${out.name} isn’t lit, and is no answer`);
+    const want = new Map(), slips = [];
+    for (let i = 0; i < r.ids.length; i++) {
+      const g = await game(p); if (want.has(g.target) || !r.ids.includes(g.target)) slips.push('asked ' + g.target);
+      const miss = i % 4 === 3 && r.ids.find(id => id !== g.target && !want.has(id)), id = miss || g.target; want.set(g.target, miss ? 'incorrect' : 'correct');
+      await go(p, id); await p.mouse.click(...await onScreen(p, await placeIn(p, r, id)));
+      const n = await game(p); if (n.done !== i + 1 || (n.correct === g.correct) !== !!miss) { slips.push(g.target + (miss ? ' by ' + miss : '')); break; }
+      await p.waitForFunction(k => { const q = PergamonMeridian.game.round; return q.phase === 'done' || (q.phase === 'asking' && q.number > k); }, g.number);
+    }
+    const right = [...want.values()].filter(v => v === 'correct').length;
+    ok(!slips.length && want.size === r.ids.length && (await game(p)).phase === 'done' && await p.evaluate(w => w.every(([id, s]) => m.state(id) === s), [...want]), `${name}: all ${r.ids.length} asked for once and answered by a click, the results on the map ${slips.join(', ')}`);
+    ok(await p.isVisible('[data-face="results"]') && await text(p, '[data-face="results"] [data-word="name"]') === name + ' Quest' && await text(p, '[data-result="correct"]') === String(right) && await text(p, '[data-result="accuracy"]') === Math.floor(right / r.ids.length * 100 + 1e-9) + '%', `${name}: its results, ${right} right`);
+    await p.waitForTimeout(250); const named = await p.evaluate(() => m.stats().labels.filter(l => l.id[0] !== '~').map(l => l.id)); ok(named.length >= Math.min(10, r.ids.length * 0.7) && named.every(id => r.ids.includes(id)), `${name}: ${named.length} named at the end, all its own`);
+    await p.click('[data-face="results"] [data-action="start"]'); await still(p); ok((await game(p)).done === 0 && (await game(p)).number === 1 && await p.evaluate(() => !m.countries().some(c => m.state(c.id))), `${name}: Play again starts clean`);
+  }
+  // Leaving with answers asks first; the look and the lettering stay.
+  const g = await game(p), r = REG.oceania; await go(p, g.target); await p.mouse.click(...await onScreen(p, await placeIn(p, r, g.target))); await asking(p);
+  await modes(p); await p.click('[data-mode="africa"]'); const asks = await p.isVisible('[data-dialog="leave"]'); await p.click('[data-dialog="leave"] [data-action="close"]'); const kept = (await game(p)).done === 1 && await p.evaluate(() => m.stats().part === 'oceania');
+  await modes(p); await p.click('[data-mode="africa"]'); await p.click('[data-action="leave"]'); await p.waitForFunction(() => m.stats().part === 'africa' && !m.stats().passing);
+  ok(asks && kept && await p.evaluate(() => PergamonMeridian.game.round === null && document.querySelector('[data-game]').dataset.treatment === 'political' && document.querySelector('input[name="mr-labels"]:checked').value === 'modern' && !m.countries().some(c => m.state(c.id))), 'leaving a round with answers asks first; then it is cleared, and the settings stay');
+  ok(!p.errs.length && !p.outside.length, 'no errors ' + p.errs.concat(p.outside).slice(0, 2)); await p.context().close();
+}
+
+if (wants('modes')) for (const [w, h, touch] of [[1440, 900, false], [1280, 640, false], [390, 844, true], [320, 568, true]]) {
+  const p = await open({ game: true, size: [w, h], touch }), at = `${w}×${h}: `, press = s => p.locator(s)[touch ? 'tap' : 'click']();
+  const see = () => p.evaluate(() => { const q = s => document.querySelector(s), d = q('[data-dialog="modes"]'), r = d.getBoundingClientRect(), b = q('[data-action="continents"]'), f = q('#mr-continents'); return { open: b.getAttribute('aria-expanded') === 'true', inert: f.inert, tall: Math.round(f.getBoundingClientRect().height), y: Math.round(b.getBoundingClientRect().top), within: b.hasAttribute('data-within'), inside: r.top >= 0 && r.bottom <= innerHeight, scrolls: d.scrollHeight - d.clientHeight, now: [...d.querySelectorAll('[aria-current="true"]')].map(e => e.dataset.mode).join() }; });
+  await press('[data-action="modes"]'); await p.waitForTimeout(260); const shut = await see();
+  ok(!shut.open && shut.inert && !shut.tall && !shut.scrolls && shut.now === 'countries' && !shut.within, at + 'opens folded: three choices, Country Quest the current one ' + JSON.stringify(shut));
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-dialog="modes"] .mr-mode')].filter(e => !e.closest('[inert]')).map(e => e.querySelector('.mr-mode-name').textContent).join()) === 'Country Quest,US States Quest,Continental Quests', at + 'in that order');
+  await press('[data-action="continents"]');
+  const mid = await p.evaluate(async () => { const f = document.querySelector('#mr-continents'), all = []; for (let i = 0; i < 20; i++) { await new Promise(requestAnimationFrame); all.push(f.getBoundingClientRect().height); } return all; }); await p.waitForTimeout(260); const wide = await see();
+  ok(mid.some(v => v > 1 && v < wide.tall - 1) && mid.every((v, i) => !i || v >= mid[i - 1] - 0.5), at + 'unfolds smoothly, growing all the way');
+  ok(wide.open && !wide.inert && wide.inside && !wide.scrolls && wide.y === shut.y, at + 'all of it on the screen, nothing to scroll, and the button stays under the pointer ' + JSON.stringify(wide));
+  // Pressed again and again: it ends as the last press says.
+  for (let i = 0; i < 5; i++) await p.evaluate(() => document.querySelector('[data-action="continents"]').click()); await p.waitForTimeout(300); const quick = await see(); ok(!quick.open && quick.inert && !quick.tall, at + 'five quick presses: folded, as the last one says');
+  await press('[data-action="continents"]'); await press('[data-mode="asia"]'); await p.waitForFunction(() => m.stats().part === 'asia' && !m.stats().passing); await still(p);
+  await press('[data-action="modes"]'); await p.waitForTimeout(60); const back = await see(); ok(back.open && !back.inert && back.tall === wide.tall && back.within && back.now === 'asia', at + 'opened in Asia Quest: unfolded already, Asia the current one');
+  await press('[data-action="continents"]'); await p.waitForTimeout(260); ok((await see()).within, at + 'folded, its button still says the current Quest is in it');
+  await press('[data-mode="states"]'); await p.waitForFunction(() => m.stats().part === 'US' && !m.stats().passing); await still(p); await press('[data-action="modes"]'); await p.waitForTimeout(60); const us = await see(); ok(!us.open && !us.within && us.now === 'states', at + 'in US States Quest: folded again');
+  ok(!p.errs.length, at + 'no errors'); await p.context().close();
+}
+
+if (wants('end')) {
+  const phase = p => p.evaluate(() => PergamonMeridian.game.round.phase), disabled = (p, n) => p.locator(`[data-action="${n}"]`).first().isDisabled();
+  const result = p => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-result]')].filter(e => !e.closest('[hidden]')).map(e => [e.dataset.result, e.textContent])));
+  // A right answer, or a wrong one, by a click; and the question after it.
+  const reply = async (p, right) => { const id = right ? await p.evaluate(() => PergamonMeridian.game.round.target) : await p.evaluate(() => { const r = PergamonMeridian.game.round, big = ['BR', 'AR', 'PE', 'CO', 'BO', 'VE', 'CL', 'CN', 'AU', 'US', 'DZ']; return big.find(i => i !== r.target && !r.results.has(i) && m.countries().some(c => c.id === i) && (m.stats().part === null || PergamonMeridian.regions.southAmerica.ids.includes(i))); }); await press(p, id); return id; };
+  const next = p => p.waitForFunction(() => PergamonMeridian.game.round.phase !== 'feedback'), end = async p => { await p.click('[data-action="end"]'); await p.click('[data-action="finish"]'); };
+  const marksOf = p => p.evaluate(() => { const r = PergamonMeridian.game.round; return m.countries().every(c => (m.state(c.id) || null) === (r.results.get(c.id) || null)); });
+  const p = await open({ game: true });
+  ok(await disabled(p, 'end') && await disabled(p, 'restart'), 'before Start there is nothing to end');
+  await begin(p); ok(!await disabled(p, 'end'), 'in a round there is');
+  // Before the first answer.
+  await p.click('[data-action="end"]'); await still(p); let r = await result(p);
+  ok(await phase(p) === 'done' && !await p.isVisible('[data-dialog="end"]') && await p.isVisible('[data-face="results"]') && r.title === 'Quest ended early' && r.summary === '0 of 197 countries answered' && !('accuracy' in r) && !('correct' in r), 'ended before the first answer: at once, the results say so ' + JSON.stringify(r));
+  ok(await disabled(p, 'end') && !await disabled(p, 'restart') && await marksOf(p), 'nothing is marked; it can’t be ended twice, only begun again');
+  // In the middle: two right, one wrong, one right.
+  await p.click('[data-action="restart"]'); await still(p); ok(await phase(p) === 'asking' && (await game(p)).done === 0, 'Restart begins a new round');
+  for (const right of [true, true, false, true]) { await reply(p, right); await next(p); await still(p); }
+  const was = await game(p), asked = was.target; await p.click('[data-action="end"]'); ok(await p.isVisible('[data-dialog="end"]') && await phase(p) === 'asking', 'with answers it asks first');
+  await p.click('[data-dialog="end"] [data-action="close"]'); ok((await game(p)).target === asked && await phase(p) === 'asking', 'Keep playing keeps it');
+  await end(p); await still(p); r = await result(p);
+  ok(r.title === 'Quest ended early' && r.correct === '3' && r.incorrect === '1' && r.unanswered === '193' && r.accuracy === '75%' && r.longest === '2' && r.summary === '4 of 197 countries answered', 'half way: the figures of what was answered ' + JSON.stringify(r));
+  ok(await text(p, '[data-stat="question"]') === '4 of 197 answered' && await text(p, '[data-stat="correct"]') === '3' && await text(p, '[data-stat="complete"]') === '2%', 'and the same beside the map');
+  ok(await marksOf(p), 'green and red stay; what wasn’t answered has no colour');
+  const t = await text(p, '[data-stat="time"]'); await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(1300); ok(await text(p, '[data-stat="time"]') === t && await p.evaluate(() => { const r = PergamonMeridian.game.round; return r.elapsed(performance.now()) === r.elapsed(performance.now() + 9e6); }), 'the clock has stopped, also after coming back to the page');
+  // Looking about.
+  await p.click('[data-action="look"]'); await still(p); await p.waitForTimeout(250); ok(!await p.isVisible('[data-card]') && await p.evaluate(() => m.stats().labels.filter(l => l.id[0] !== '~').length > 10), 'the card away: the map, with its names');
+  await press(p, asked); await p.mouse.wheel(0, -200); await still(p); ok((await game(p)).done === 4 && await marksOf(p) && await phase(p) === 'done', 'it can be moved about, and a click answers nothing');
+  ok(await p.evaluate(i => m.stats().labels.some(l => l.id === i), asked), 'the one being asked for is named too');
+  // In the middle of the red flash, before the right one is shown.
+  await p.click('[data-action="restart"]'); await still(p); const flashed = await reply(p, false); await p.evaluate(() => { document.querySelector('[data-action="end"]').click(); document.querySelector('[data-action="finish"]').click(); }); await p.waitForTimeout(1200); await still(p);
+  ok(await phase(p) === 'done' && await marksOf(p) && await p.evaluate(i => !m.state(i), flashed) && (await result(p)).incorrect === '1' && await p.isVisible('[data-face="results"]'), 'ended during a red flash: the one asked for is red, the one pressed plain, and no question follows');
+  // Another mode from there: nothing to lose, so nothing asked; to the last answer but one.
+  await toMode(p, 'south-america', 'southAmerica'); ok(await disabled(p, 'end') && await p.isVisible('[data-face="start"]') && await p.evaluate(() => m.countries().every(c => !m.state(c.id))), 'another mode: no question asked, a clean map, nothing to end');
+  await begin(p); for (let i = 0; i < 11; i++) { await reply(p, true); await next(p); await still(p); }
+  await end(p); await still(p); r = await result(p); ok(r.unanswered === '1' && r.correct === '11' && r.title === 'Quest ended early' && r.summary === '11 of 12 countries answered', 'South America, one short: 11 found, one unanswered ' + JSON.stringify(r));
+  // The very last answer still showing: that is a whole round.
+  await p.click('[data-face="results"] [data-action="start"]'); await still(p); for (let i = 0; i < 12; i++) { await reply(p, true); if (i < 11) { await next(p); await still(p); } } await p.evaluate(() => { document.querySelector('[data-action="end"]').click(); document.querySelector('[data-action="finish"]').click(); }); await still(p); r = await result(p);
+  ok(r.title === 'Perfect Quest' && !('unanswered' in r) && r.accuracy === '100%' && r.longest === '12' && r.summary === 'Every country found' && await marksOf(p), 'ended as the last answer shows: a complete round, and no word of unanswered');
+  ok(!p.errs.length, 'no errors ' + p.errs); await p.context().close();
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    const q = await open({ game: true, size: [w, h], touch: true }); await q.locator('[data-face="start"] [data-action="start"]').tap(); await still(q);
+    const s = await q.evaluate(() => { const b = [...document.querySelectorAll('.mr-action, .mr-gear')].map(e => e.getBoundingClientRect()), h = document.querySelector('.mr-hud'), scope = document.querySelector('.mr-scope span').getBoundingClientRect(); return { size: b.every(r => r.width >= 36 && r.height >= 36), apart: b.every((r, i) => b.every((o, j) => i === j || r.right <= o.left + 0.5 || o.right <= r.left + 0.5)) && b.every(r => r.left >= scope.right), over: h.scrollWidth - h.clientWidth, name: document.querySelector('[data-action="end"]').textContent.trim() }; });
+    await q.evaluate(() => { const h = document.querySelector('.mr-stage').getBoundingClientRect(); window.scrollBy({ top: h.top - 160, behavior: 'instant' }); }); const over = await q.evaluate(() => document.querySelector('.mr-hud').getBoundingClientRect().bottom - document.querySelector('.mr-stage').getBoundingClientRect().top); await q.locator('[data-action="end"]').tap(); await still(q);
+    ok(over > 40 && await q.evaluate(() => document.querySelector('.mr-hud').getBoundingClientRect().bottom <= document.querySelector('[data-face="results"]').getBoundingClientRect().top), `${w}×${h}: ended with the page scrolled (${Math.round(over)}px of the map covered): the results are clear of the card above`);
+    const fits = await q.evaluate(() => { const f = document.querySelector('[data-face="results"]'), a = f.getBoundingClientRect(), b = document.querySelector('.mr-stage').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom && [...f.querySelectorAll('.mr-stat-name')].every(e => e.scrollWidth <= e.clientWidth + 1); });
+    ok(s.size && s.apart && !s.over && s.name === 'End Quest' && fits, `${w}×${h}: End Quest beside Restart, and the results fit ${JSON.stringify(s)}`); await q.context().close();
+  }
+}
+
+if (wants('motion')) {
+  const p = await open({ game: true }); await p.click('[data-face="start"] [data-action="start"]'); await still(p);
+  // The speed of what is seen, by frame, about the moment a flight is given another end.
+  const speeds = (first, second, after) => p.evaluate(async ([a, b, after]) => {
+    const act = ([n, v]) => m[n](v), W = document.querySelector('.mr-canvas').clientWidth, all = []; let was = null, at = -1; act(a); const t0 = performance.now();
+    while (m.stats().moving || performance.now() - t0 < 200) { const t = await new Promise(requestAnimationFrame), v = m.view(); if (was) { let dx = v.x - was.v.x; dx -= Math.round(dx); all.push((Math.hypot(dx, v.y - was.v.y) * v.k + Math.abs(Math.log(v.k / was.v.k)) * W / 2) / Math.max(1, t - was.t)); } was = { t, v }; if (at < 0 && performance.now() - t0 > after) { at = all.length; act(b); } }
+    return { before: all[at - 1], next: all.slice(at, at + 3), last: all.at(-1) };
+  }, [first, second, after]);
+  for (const [name, a, b, ms] of [['a neighbour', ['flyTo', 'FR'], ['flyTo', 'PL'], 350], ['a zoom on the way', ['flyTo', 'AU'], ['zoomBy', 2], 300]]) {
+    await p.evaluate(() => m.resetView()); await still(p); const s = await speeds(a, b, ms); ok(s.before > 0.5 && s.next.every(v => v > s.before * 0.35), `a flight sent on to ${name} keeps its speed ${JSON.stringify(s)}`);
+  }
+  // Sent on just as another country comes under a mouse that is at rest.
+  await p.evaluate(() => m.resetView()); await still(p); await p.mouse.move(p.rect.x + p.rect.width / 2, p.rect.y + p.rect.height / 2); await still(p);
+  const met = await p.evaluate(async () => {
+    m.flyTo('ZA'); const t0 = performance.now(); let was = m.stats().hovered, v = m.view(), t = t0;
+    const speed = async () => { const n = await new Promise(requestAnimationFrame), w = m.view(), s = (Math.hypot(w.x - v.x, w.y - v.y) * w.k + Math.abs(Math.log(w.k / v.k)) * document.querySelector('.mr-canvas').clientWidth / 2) / Math.max(1, n - t); v = w; t = n; return s; };
+    while (m.stats().moving || performance.now() - t0 < 200) { const step = await speed(), h = m.stats().hovered; if (h !== was && step > 0.5) { m.flyTo('BW'); return { step, next: await speed() }; } was = h; } return null; });
+  ok(met && met.next > met.step * 0.35, 'also as another country comes under a resting mouse ' + JSON.stringify(met)); await p.mouse.move(5, 5);
+  // Every order in turn, at its moment: the biggest change of speed from one frame to the next (px per ms), and how long the map goes on after the last.
+  await p.evaluate(() => {
+    window.press = (key, shiftKey) => document.querySelector('.mr-canvas').dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
+    window.wheel = (deltaY, x = 640) => { const e = document.querySelector('.mr-canvas'), r = e.getBoundingClientRect(); e.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: r.x + x, clientY: r.y + 300, bubbles: true, cancelable: true })); };
+    window.felt = async (from, orders, end = 'FJ') => {
+      if (from) m.flyTo(from); else m.resetView(); await new Promise(r => setTimeout(r, 60)); while (m.stats().moving) await new Promise(requestAnimationFrame);
+      const W = document.querySelector('.mr-canvas').clientWidth, todo = [...orders], first = m.view(); let t = await new Promise(requestAnimationFrame), v = first, u = [0, 0, 0], jolt = 0, peak = 0, since = 0; const t0 = performance.now();
+      while (todo.length || m.stats().moving || performance.now() - since < 60) { while (todo.length && performance.now() - t0 >= todo[0][0]) { todo.shift()[1](); since = performance.now(); } const n = await new Promise(requestAnimationFrame), w = m.view(), dt = Math.max(1, n - t); let dx = w.x - v.x; dx -= Math.round(dx); const q = [dx * w.k / dt, (w.y - v.y) * w.k / dt, Math.log(w.k / v.k) * W / 2 / dt]; jolt = Math.max(jolt, Math.hypot(...q.map((a, i) => a - u[i]))); peak = Math.max(peak, Math.hypot(...q)); u = q; v = w; t = n; }
+      return { jolt: +jolt.toFixed(2), peak: +peak.toFixed(2), after: Math.round(performance.now() - since), dx: (v.x - first.x) * v.k, zoom: v.k / first.k, sees: m.inView(end) };
+    };
+  });
+  const cases = [
+    ['a zoom button', () => felt(null, [[0, () => m.zoomBy(2)]]), 1.6, 800, r => close(r.zoom, 2, 0.01)],
+    ['three quick presses of it', () => felt(null, [[0, () => m.zoomBy(2)], [90, () => m.zoomBy(2)], [180, () => m.zoomBy(2)]]), 1.8, 600, r => close(r.zoom, 8, 0.05)],
+    ['in, and out again at once', () => felt(null, [[0, () => m.zoomBy(4)], [110, () => m.zoomBy(0.25)]]), 3, 600, r => close(r.zoom, 1, 0.01)],
+    ['the wheel', () => felt(null, [0, 25, 50, 75].map(t => [t, () => wheel(-120)])), 2.6, 600, r => r.zoom > 2.5],
+    ['the wheel, the mouse elsewhere', () => felt(null, [[0, () => wheel(-240, 200)], [90, () => wheel(-120, 1000)]]), 2.4, 600, r => r.zoom > 1.8],
+    ['an arrow key', () => felt('FR', [[0, () => press('ArrowRight')]]), 0.5, 700, r => close(r.dx, 48, 0.6)],
+    ['one held down', () => felt('FR', [0, 200, 233, 266, 300, 333].map(t => [t, () => press('ArrowRight')])), 0.6, 700, r => close(r.dx, 288, 1)],
+    ['right, then left', () => felt('FR', [[0, () => press('ArrowRight', true)], [90, () => press('ArrowLeft', true)]]), 1.4, 700, r => close(r.dx, 0, 1)],
+    ['a flight turned back', () => felt(null, [[0, () => m.flyTo('AU')], [350, () => m.resetView()]]), 2.6, 1100, r => close(r.zoom, 1, 0.001)],
+    ['a flight to an answer at the map’s edge', () => felt(null, [[0, () => m.flyTo('FJ')]]), 2.4, 1450, r => r.peak > 2 && r.zoom > 5 && r.sees],
+    ['one sent on, and on', () => felt(null, [[0, () => m.flyTo('FR')], [250, () => m.flyTo('JP')], [500, () => m.flyTo('BR')], [700, () => m.zoomBy(0.5)]], 'BR'), 2.8, 1100, r => r.peak > 1 && r.zoom > 1.2 && r.sees]
+  ];
+  for (const [name, run, jolt, after, right] of cases) { let r = await p.evaluate(run); for (let i = 0; i < 2 && !(r.jolt < jolt && r.after < after); i++) r = await p.evaluate(run);      // a late frame isn't the camera's
+    ok(r.jolt < jolt && r.after < after && right(r), `${name}: no jolt, soon at rest, where it should be ${JSON.stringify(r)}`); }
+  // Held against the edge, and back: no wait for what was asked beyond it.
+  const edge = await p.evaluate(async () => { m.flyTo('NZ'); await new Promise(r => setTimeout(r, 60)); while (m.stats().moving) await new Promise(requestAnimationFrame); for (let i = 0; i < 40; i++) { press('ArrowDown', true); await new Promise(requestAnimationFrame); } const a = m.view().y; press('ArrowUp', true); await new Promise(r => setTimeout(r, 120)); return (a - m.view().y) * m.view().k; });
+  ok(edge > 60, `keys held against the edge: the way back is answered at once (${Math.round(edge)}px in 120 ms)`);
+  // Enter straight after an arrow key means what the key brought to the middle.
+  const meant = await p.evaluate(async () => { const all = []; m.on('select', e => all.push(e.lon)); m.flyTo('DZ'); await new Promise(r => setTimeout(r, 60)); while (m.stats().moving) await new Promise(requestAnimationFrame); const x = m.view(); press('ArrowRight', true); press('Enter'); while (m.stats().moving) await new Promise(requestAnimationFrame); return { px: ((all[0] + 180) / 360 - x.x) * x.k, rest: (m.view().x - x.x) * x.k }; });
+  ok(close(meant.px, 160, 1) && close(meant.rest, 160, 1), 'an arrow key and Enter at once: the place the key leads to ' + JSON.stringify(meant));
+  // At rest as soon as what was asked for is done: a press then counts. In the page, by the frames' own clock, and again if none came in time.
+  const counted = (act, from, to) => p.evaluate(async ([act, from, to]) => {
+    const acts = { arrow: () => press('ArrowRight'), wheel: () => wheel(-120) }, e = document.querySelector('.mr-canvas'), r = e.getBoundingClientRect(); let heard = null; const off = m.on('select', () => { heard = true; });
+    for (let n = 0; n < 6; n++) {
+      m.flyTo('DZ'); await new Promise(f => setTimeout(f, 60)); while (m.stats().moving) await new Promise(requestAnimationFrame);
+      acts[act](); const t0 = await new Promise(requestAnimationFrame); let t = t0; while (t - t0 < from) t = await new Promise(requestAnimationFrame); if (t - t0 > to) continue;
+      heard = false; ['pointerdown', 'pointerup'].forEach(k => e.dispatchEvent(new PointerEvent(k, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true }))); break;
+    }
+    off(); return heard;
+  }, [act, from, to]);
+  for (const [act, from, to] of [['arrow', 262, 300], ['wheel', 202, 240]]) { const heard = await counted(act, from, to); ok(heard === true, `${act}: a press as soon as its move is done counts ${heard}`); await asking(p); await still(p); }
+  // At its limit the map is at rest: a click counts. On a flight Enter, like a click, does not.
+  await asking(p); await p.evaluate(() => m.resetView()); await still(p); await picks(p); await p.evaluate(() => m.zoomBy(0.5)); await p.mouse.click(...await point(p, -50, -10)); ok((await picks(p))[0] === 'BR', 'zoomed out against the limit, a click still chooses'); await asking(p);
+  await p.evaluate(() => { m.flyTo('AU'); }); await p.waitForTimeout(150); await p.evaluate(() => { press('ArrowRight'); press('Enter'); }); const none = await picks(p); await still(p); await p.evaluate(() => press('Enter')); ok(!none.length && (await picks(p)).length === 1, 'Enter on the way chooses nothing, and once there it does'); await asking(p); await still(p);
+  // The map in hand: at once, whatever it was doing, and it stays with the pointer.
+  await p.evaluate(() => { m.resetView(); }); await still(p); await p.evaluate(() => m.flyTo('BR')); await p.waitForTimeout(200); await p.mouse.move(500, 500); await p.mouse.down(); await p.mouse.move(510, 500, { steps: 2 }); await p.waitForTimeout(60); const h0 = await view(p); await p.mouse.move(610, 540, { steps: 4 }); await p.waitForTimeout(50); const h1 = await view(p); ok(close((h0.x - h1.x) * h1.k, 100, 2) && close((h0.y - h1.y) * h1.k, 40, 2) && h0.k === h1.k, 'taken in hand during a flight: it follows the pointer, and nothing else'); await p.waitForTimeout(120); await p.mouse.up(); await still(p);
+  // A wrong answer out of view: the map goes there without a jolt, and the next question waits for it.
+  let shown = null;                       // one from which the country asked for is out of view
+  for (const a of ['BR', 'AU', 'CD', 'CA']) { await p.evaluate(i => m.flyTo(i), a); await still(p); if (await p.evaluate(i => { const r = PergamonMeridian.game.round; return i !== r.target && !r.results.has(i) && !m.inView(r.target); }, a)) { shown = { a, t: (await game(p)).target }; break; } }
+  await p.mouse.click(p.rect.x + p.rect.width / 2, p.rect.y + p.rect.height / 2);
+  const seen = shown && await p.evaluate(async ({ a, t }) => { const g = PergamonMeridian.game.round; if (g.results.get(t) !== 'incorrect') return a + ' was not the answer given'; let flew = false; while (g.phase === 'feedback') { await new Promise(requestAnimationFrame); if (g.phase !== 'feedback') break; flew = flew || m.stats().moving; if (flew && m.inView(t) && !m.stats().moving) { const at = m.view(); while (g.phase === 'feedback') await new Promise(requestAnimationFrame); return at.k > 0; } } return 'not there in time'; }, shown);
+  ok(seen === true, 'a wrong answer: the one asked for, out of view, is there and at rest before the next question ' + JSON.stringify([shown, seen]));
+  await p.evaluate(() => { m.resetView(); }); await still(p);
+  await p.evaluate(() => { m.resetView(); m.flyTo('BR'); m.zoomBy(2); m.flyTo('JP'); m.zoomBy(0.5); m.flyTo('ZA'); m.resetView(); }); await still(p); ok(await p.evaluate(() => m.view().atMin), 'seven orders at once: it ends where the last one says');
+  await p.context().close();
+  const t = await open({ game: true }), took = {}; for (const to of ['europe', 'asia', 'south-america', 'states', 'countries']) took[to] = await t.evaluate(async to => { document.querySelector(`[data-mode="${to}"]`).click(); while (!m.stats().passing) await new Promise(requestAnimationFrame); const a = performance.now(); while (m.stats().passing) await new Promise(requestAnimationFrame); return Math.round(performance.now() - a); }, to);
+  ok(Object.values(took).every(v => v > 820 && v < 2200) && took['south-america'] > took.asia + 100, 'from Quest to Quest: longer the farther it is ' + JSON.stringify(took)); await t.context().close();
+  const q = await open({ game: true, motion: 'reduce' }); const still0 = await q.evaluate(() => ['.mr-cover', '.mr-fold', '.mr-chevron'].map(s => { const c = getComputedStyle(document.querySelector(s)); return c.animationName + ' ' + (c.transitionProperty === 'none' || c.transitionDuration === '0s'); }).join());
+  ok(still0 === 'none true,none true,none true', 'reduced motion: cards, folds and arrows don’t move ' + still0); await q.context().close();
+}
+
+// From Quest to Quest: the land changes its colour evenly, frame by frame, as the map moves,
+// and another Quest can be chosen on the way. No step of brightness between two frames may be
+// larger than STEP; painted into the map in stages, as it once was, it took steps of 24 to 52.
+if (wants('switch')) {
+  const STEP = 14, SPOTS = [[3, 28], [67, 48], [105, 35], [-55, -10], [2.5, 46.5], [135, -25], [102, 62]];      // inland, away from any line
+  const choose = (p, to) => p.evaluate(to => document.querySelector(`[data-mode="${to}"]`).click(), to);
+  const watch = p => p.evaluate(spots => {
+    const c = document.querySelector('.mr-canvas'), g = c.getContext('2d'); window.rows = []; window.watching = true;
+    const f = () => { if (!watching) return; const s = m.stats(); rows.push({ e: s.emerged, layers: s.layers, passing: s.passing, card: !document.querySelector('[data-card]').hidden, v: spots.map(([a, b]) => { const q = m.screen(a, b); return q.x < 3 || q.y < 3 || q.x > c.width - 3 || q.y > c.height - 3 ? null : [...g.getImageData(q.x | 0, q.y | 0, 1, 1).data].slice(0, 3); }) }); requestAnimationFrame(f); };
+    f();
+  }, SPOTS);
+  const seen = async (p, to) => { await p.waitForFunction(to => document.querySelector(`[data-mode="${to}"]`).getAttribute('aria-current') === 'true' && !m.stats().passing && !document.querySelector('[data-card]').hidden, to, { timeout: 15000 }); await still(p); return p.evaluate(() => { watching = false; return rows; }); };
+  const jump = rows => { let most = [0]; rows.forEach((r, i) => r.v.forEach((c, j) => { const b = i && rows[i - 1].v[j]; if (c && b) { const d = Math.max(...c.map((x, n) => Math.abs(x - b[n]))); if (d > most[0]) most = [d, SPOTS[j].join(), i]; } })); return most; };
+  const shades = (rows, j) => new Set(rows.filter(r => r.v[j]).map(r => r.v[j].join())).size;
+  const at = p => p.evaluate(() => [m.stats().part, document.querySelector('[data-face="start"] h2').textContent, document.querySelector('[data-word="scope"]').textContent, document.querySelector('[data-mode][aria-current="true"]').dataset.mode].join());
+
+  const p = await open({ game: true }); await p.waitForTimeout(600);
+  for (const [to, is, moves] of [['europe', 'europe,Europe Quest,Europe,europe', 0], ['asia', 'asia,Asia Quest,Asia,asia', 1], ['africa', 'africa,Africa Quest,Africa,africa', 0], ['countries', ',Country Quest,World,countries', 4], ['states', 'US,US States Quest,United States,states', 1], ['countries', ',Country Quest,World,countries', 0]]) {
+    if (moves === 1 && to === 'states') SPOTS[1] = [-104, 57];      // Canada: beyond the States, in view all the way
+    await watch(p); await choose(p, to); const rows = await seen(p, to), j = jump(rows);
+    ok(await at(p) === is && j[0] <= STEP && shades(rows, moves) > 6, `to ${to}: the land changes evenly, in ${shades(rows, moves)} shades, never more than ${j[0]} at once ${j.slice(1).join(' ')}`);
+    ok(rows.every((r, i) => r.card === !r.passing || i < 3 || i > rows.length - 6) && rows[rows.length - 1].layers === 1, `to ${to}: the card when it is there, and one picture again ${JSON.stringify([rows.length, rows.map((r, i) => (r.card === !r.passing ? null : i)).filter(i => i !== null), rows[rows.length - 1].layers])}`);
+  }
+  // Answered countries give up their colours with the map that is left.
+  await p.click('[data-action="start"]:visible'); await still(p);
+  await p.evaluate(() => { const g = PergamonMeridian.game, r = g.round; ['FR', 'DZ', 'KZ', 'BR'].forEach((id, i) => { r.results.set(id, i % 2 ? 'incorrect' : 'correct'); m.setState(id, i % 2 ? 'incorrect' : 'correct', { flat: true }); }); }); await p.waitForTimeout(700); await still(p);
+  await watch(p); await choose(p, 'africa'); await p.click('[data-action="leave"]'); let rows = await seen(p, 'africa'), j = jump(rows);
+  ok(j[0] <= STEP + 6 && shades(rows, 4) > 8 && await p.evaluate(() => !m.countries().some(c => m.state(c.id))), `leaving answers: green and red fade too, ${shades(rows, 4)} shades, never more than ${j[0]} at once ${j.slice(1).join(' ')}`);
+  // Chosen on the way: the last one counts, its card comes once, nothing jumps.
+  for (const [list, gap, is] of [[['europe', 'asia'], 450, 'asia,Asia Quest,Asia,asia'], [['countries', 'asia'], 400, 'asia,Asia Quest,Asia,asia'], [['states', 'south-america', 'oceania', 'countries', 'europe'], 280, 'europe,Europe Quest,Europe,europe'], [['asia', 'africa', 'north-america', 'states', 'africa'], 40, 'africa,Africa Quest,Africa,africa']]) {
+    await watch(p); for (const to of list) { await choose(p, to); await p.waitForTimeout(gap); } rows = await seen(p, list[list.length - 1]); j = jump(rows);
+    const cards = rows.filter((r, i) => r.card && i && !rows[i - 1].card).length;
+    ok(await at(p) === is && cards === 1 && j[0] <= STEP + 6 && Math.max(...rows.map(r => r.layers)) <= 3, `${list.join(', ')}, ${gap} ms apart: the last one, its card once, never more than ${j[0]} at once ${j.slice(1).join(' ')}`);
+  }
+  await p.click('[data-action="start"]:visible'); await still(p); ok(await p.evaluate(() => PergamonMeridian.game.round.total === 54 && m.stats().dots.length > 0), 'and its round is the Quest’s own');
+  ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
+  // One that is slow to load gives way to another, and says nothing afterwards.
+  const l = await open({ game: true }); let free; const held = new Promise(r => { free = r; }); await l.context().route('**/geography/us/world.json', async r => { await held; await r.continue(); });
+  await choose(l, 'states'); await l.waitForTimeout(500); const says = await l.locator('[data-note]').textContent(); await choose(l, 'europe'); await l.waitForFunction(() => m.stats().part === 'europe' && !m.stats().passing); free(); await l.waitForTimeout(700); await still(l);
+  ok(/Loading/.test(says) && await at(l) === 'europe,Europe Quest,Europe,europe' && await l.locator('[data-note]').textContent() === '', 'another chosen while one loads: that one, and the first is forgotten'); await l.context().close();
+  // Reduced motion: at once, and nothing in between.
+  const q = await open({ game: true, motion: 'reduce' }); await watch(q); await choose(q, 'europe'); const quick = await seen(q, 'europe'); ok(quick.every(r => r.layers === 1 && (r.e === 0 || r.e === 1)) && await at(q) === 'europe,Europe Quest,Europe,europe', 'reduced motion: the other map at once'); await q.context().close();
+  // A slow device: the picture isn't there on arrival (its painting is held up here). The round is begun and
+  // answered, the map dragged and zoomed, another Quest pointed at, the theme changed: the answer shows all the
+  // while, and in the end all is painted, once.
+  for (const theme of [false, true]) {
+    const s = await open({ game: true }), cdp = await s.context().newCDPSession(s); await s.waitForTimeout(500); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 14 });
+    const late = await s.evaluate(async () => { document.querySelector('[data-mode="africa"]').click(); while (!m.stats().passing) await new Promise(requestAnimationFrame); while (m.stats().passing) await new Promise(requestAnimationFrame); const s = m.stats(); document.querySelector('.mr-begin').click(); ['DZ', 'EG', 'ZA'].forEach(id => m.setState(id, 'correct', { flat: true })); return [s.layers, s.sharp]; });
+    await s.evaluate(() => { window.greens = []; const c = document.querySelector('.mr-canvas'), f = () => { const v = m.stats(), q = m.screen(3, 28), d = c.getContext('2d').getImageData(q.x | 0, q.y | 0, 1, 1).data; greens.push([v.layers, d[1] - d[0], v.sharp]); if (greens.length < 400) requestAnimationFrame(f); }; f(); });
+    await s.evaluate(() => { document.querySelector('[data-mode="asia"]').dispatchEvent(new PointerEvent('pointerenter')); }); if (theme) await s.evaluate(() => { document.documentElement.dataset.mode = 'light'; });
+    await s.mouse.move(500, 500); await s.mouse.down(); await s.mouse.move(560, 530, { steps: 3 }); await s.mouse.up(); await s.evaluate(() => m.zoomBy(1.3)); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await s.waitForTimeout(700); await still(s);
+    const r = await s.evaluate(() => { const v = m.stats(), g = greens.map(x => x[1]), first = g.findIndex(x => x > 35); return { rest: [v.layers, v.raised.filter(id => id !== v.hovered).length, v.painted].join(), lost: first < 0 ? 'never green' : g.slice(first).some(x => x < 25), during: greens.filter(x => x[0] > 1 && x[1] > 35).length }; });
+    // A new theme is the whole map's, also behind it on the next flight: the same water and land as on a page that opens in it.
+    if (theme) {
+      const seas = async p => p.evaluate(async () => { const c = document.querySelector('.mr-canvas'), g = c.getContext('2d'), out = [], at = (a, b) => { const q = m.screen(a, b); return q.x < 3 || q.y < 3 || q.x > c.width - 3 || q.y > c.height - 3 ? null : [...g.getImageData(q.x | 0, q.y | 0, 1, 1).data].slice(0, 3); }; out.push(at(-5, -20), at(20, 5)); document.querySelector('[data-mode="south-america"]').click(); while (!m.stats().passing) await new Promise(requestAnimationFrame); while (m.stats().passing) { const w = at(-18, -28); if (w) out.push(w); await new Promise(requestAnimationFrame); } return out; });
+      const got = await seas(s), light = await open({ game: true, look: { palette: 'obsidian', mode: 'light' } }); await light.evaluate(() => { document.querySelector('[data-mode="africa"]').click(); }); await light.waitForFunction(() => m.stats().part === 'africa' && !m.stats().passing); await still(light); const want = await seas(light); await light.context().close();
+      const near = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) < 14); ok(near(got[0], want[0]) && near(got[1], want[1]) && got.length > 8 && got.slice(2).every(w => w[2] > 120), 'a new theme while it is painted: its own water and land, there and on the next flight ' + JSON.stringify([got.slice(0, 2), want.slice(0, 2), got.slice(2).sort((a, b) => a[2] - b[2])[0]])); 
+    }
+    ok(late[0] === 2 && !late[1] && r.rest === '1,0,africa' && r.lost === false && (theme || r.during > 3) && !s.errs.length, `not painted on arrival${theme ? ', and a new theme' : ''}: begun, answered, dragged and zoomed, the answer stays and it comes to rest painted ${JSON.stringify([late, r])} ${s.errs.slice(0, 1)}`); await s.context().close();
+  }
+  // One loads after it was agreed to leave; another is chosen, and asks: the first no longer ends the round.
+  const r = await open({ game: true }); let go_; const hold = new Promise(f => { go_ = f; }); await r.context().route('**/geography/us/world.json', async x => { await hold; await x.continue(); });
+  await r.click('.mr-begin'); await r.evaluate(() => { PergamonMeridian.game.round.results.set('FR', 'correct'); }); await choose(r, 'states'); await r.click('[data-action="leave"]'); await r.waitForTimeout(400); await choose(r, 'europe'); go_(); await r.waitForTimeout(900);
+  const kept = await r.evaluate(() => !m.stats().part && PergamonMeridian.game.round.results.size === 1 && document.querySelector('[data-dialog="leave"]').open); await r.click('[data-action="leave"]'); await r.waitForFunction(() => m.stats().part === 'europe' && !m.stats().passing); ok(kept, 'a question open: what was still loading waits for nothing and ends nothing'); await r.context().close();
+  // Reduced motion asked for in a flight; the way there by real pointing, with answers on the map.
+  const h = await open({ game: true }); await h.waitForTimeout(600); await h.click('.mr-begin'); await still(h); await h.evaluate(() => { PergamonMeridian.game.round.results.set('BR', 'incorrect'); ['BR', 'AR', 'FR'].forEach(id => m.setState(id, 'incorrect', { flat: true })); }); await h.waitForTimeout(900);
+  await modes(h); await h.hover('[data-mode="south-america"]'); await h.waitForTimeout(700); await watch(h); await h.click('[data-mode="south-america"]'); await h.click('[data-action="leave"]'); rows = await seen(h, 'south-america'); j = jump(rows); const red = rows.slice(-1)[0].v[3];
+  ok(j[0] <= STEP + 6 && red[0] < red[2] + 30, `pointed at with answers on the map: they fade, and none comes along, never more than ${j[0]} at once`);
+  await choose(h, 'asia'); await h.waitForFunction(() => m.stats().passing); await h.waitForTimeout(150); await h.emulateMedia({ reducedMotion: 'reduce' }); await h.waitForTimeout(120); ok(await h.evaluate(() => !m.stats().passing && m.stats().layers === 1 && m.stats().part === 'asia'), 'reduced motion asked for on the way: there at once'); await h.context().close();
+}
+
+// The start card: the same for every Quest, in both modes, on every screen.
+if (wants('start')) {
+  const QUESTS = [['countries', 'Country Quest', '197 countries', ''], ['states', 'US States Quest', '50 states', 'Alaska and Hawaii are in their own frames.'], ['europe', 'Europe Quest', '45 countries', ''], ['asia', 'Asia Quest', '49 countries', ''], ['africa', 'Africa Quest', '54 countries', ''], ['north-america', 'North America Quest', '23 countries', 'The eastern Caribbean is also shown larger, in a frame.'], ['south-america', 'South America Quest', '12 countries', ''], ['oceania', 'Oceania Quest', '14 countries', '']];
+  const card = p => p.evaluate(() => { const q = s => document.querySelector(s), box = s => q(s).getBoundingClientRect(), c = box('.mr-card--start'), s = box('.mr-stage'), b = box('.mr-begin'), cover = q('.mr-cover'), paths = [...document.querySelectorAll('.mr-globe path')].map(e => e.getAttribute('d') || '');
+    return { name: q('.mr-title-name').textContent, size: q('.mr-title-size').textContent, begin: q('.mr-begin').textContent, extra: q('[data-word="extra"]').hidden ? '' : q('[data-word="extra"]').textContent, folded: !q('[data-how]').open, fits: c.left >= s.left && c.right <= s.right && c.top >= s.top && c.bottom <= s.bottom && cover.scrollHeight <= cover.clientHeight, line: box('.mr-title-name').height < 45, reach: b.height >= 44 && b.width >= 120, globe: box('.mr-globe').width, lit: paths[2].length, paths: paths.join('').length, bad: /NaN|Infinity/.test(paths.join('')), quest: paths[2].slice(0, 400) }; });
+  for (const [size, mode, touch] of [[[1440, 900], 'dark'], [[1280, 640], 'light'], [[390, 844], 'light', true], [[360, 640], 'dark', true]]) {
+    const p = await open({ game: true, size, touch, look: { palette: 'obsidian', mode } }), wrong = [], globes = new Set();
+    for (const [to, name, count, extra] of QUESTS) {
+      await p.evaluate(to => document.querySelector(`[data-mode="${to}"]`).click(), to); await p.waitForFunction(n => !document.querySelector('[data-card]').hidden && document.querySelector('.mr-title-name').textContent === n, name); await p.waitForTimeout(150); const early = await card(p); await p.waitForTimeout(1200); const c = await card(p); globes.add(c.quest);
+      if (c.name !== name || c.size !== count || c.begin !== 'Begin Quest' || c.extra !== extra || !c.folded || !c.fits || !c.line || !c.reach || c.globe < 47 || !c.lit || c.bad || early.bad) wrong.push(JSON.stringify([to, c]).slice(0, 420));
+      const words = await p.locator('[data-face="start"]').innerText(); if (words.split(/\s+/).length > 12) wrong.push(to + ' says too much: ' + words);
+    }
+    ok(!wrong.length && globes.size === 8, `${size.join(' × ')}, ${mode}: name, number, Begin Quest and a globe of its own for all eight ${wrong.slice(0, 2).join(' | ')}`);
+    // How to play: folded, opened by a press; the button stays in reach, and it is folded again next time.
+    await p.locator('.mr-how summary').scrollIntoViewIfNeeded(); await p.locator('.mr-how summary')[touch ? 'tap' : 'click'](); await p.waitForTimeout(350);
+    const told = await p.locator('.mr-how').innerText(); await p.locator('.mr-begin').scrollIntoViewIfNeeded(); ok(/Your first choice counts/.test(told) && /that country/.test(told) && await p.locator('.mr-begin').isVisible(), `${size.join(' × ')}: how to play, when asked for`);
+    await p.evaluate(() => scrollTo(0, 0)); await p.locator('.mr-begin')[touch ? 'tap' : 'click'](); await p.waitForFunction(() => PergamonMeridian.game.round); await p.waitForTimeout(400); ok(await p.locator('.mr-cover').isHidden() && !p.errs.length, 'Begin Quest begins it ' + p.errs.slice(0, 1)); await p.context().close();
+  }
+  // By the keyboard; a new mode of light; the globe turns to it, then stays a moment, and not at all with reduced motion.
+  const p = await open({ game: true }); const lit = () => p.evaluate(() => getComputedStyle(document.querySelector('.mr-globe-sea')).fill), dark = await lit(); await p.waitForFunction(() => document.querySelector('[data-globe]').hasAttribute('data-rest'));
+  const turned = await p.evaluate(async () => { const d = () => document.querySelector('.mr-globe-land').getAttribute('d'), a = d(); await new Promise(r => setTimeout(r, 400)); const rests = a === d(); document.querySelector('[data-mode="oceania"]').click(); while (document.querySelector('.mr-title-name').textContent !== 'Oceania Quest') await new Promise(requestAnimationFrame); const s = new Set(); for (let i = 0; i < 40; i++) { s.add(d()); await new Promise(requestAnimationFrame); } return [rests, s.size]; });
+  ok(turned[0] && turned[1] > 15, 'the globe turns to the Quest, and rests there ' + turned.join());
+  await p.evaluate(() => { document.documentElement.dataset.mode = 'light'; }); ok(await lit() !== dark, 'and takes on a new mode of light');
+  await p.locator('.mr-begin').focus(); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); const open_ = await p.evaluate(() => document.querySelector('[data-how]').open); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Enter'); ok(open_ && await p.evaluate(() => PergamonMeridian.game.round.phase === 'asking'), 'both by the keyboard'); await p.context().close();
+  // Where Oceania's globe belongs: as it is drawn at once with reduced motion.
+  let oceania = null; const belongs = async () => { if (!oceania) { const r = await open({ game: true, motion: 'reduce' }); await r.evaluate(() => document.querySelector('[data-mode="oceania"]').click()); await r.waitForFunction(() => document.querySelector('.mr-title-name').textContent === 'Oceania Quest' && !document.querySelector('[data-card]').hidden); oceania = await r.evaluate(() => document.querySelector('.mr-globe-land').getAttribute('d')); await r.context().close(); } return oceania; };
+  // The instructions opened while it turns, where they take its place: folded again, it is where it belongs.
+  const w = await open({ game: true, size: [1280, 640] }); await w.waitForTimeout(1300); const pose = () => w.evaluate(() => document.querySelector('.mr-globe-land').getAttribute('d'));
+  await w.evaluate(() => document.querySelector('[data-mode="oceania"]').click()); await w.waitForFunction(() => document.querySelector('.mr-title-name').textContent === 'Oceania Quest'); await w.waitForTimeout(150); await w.click('.mr-how summary'); await w.waitForTimeout(200); const gone = await w.evaluate(() => !document.querySelector('.mr-globe').getClientRects().length); const there = await pose(); await w.click('.mr-how summary'); await w.waitForTimeout(100); ok(gone && await pose() === there && there === await belongs(), 'opened while it turns: the globe is where it belongs afterwards'); await w.context().close();
+  const e = await open({ game: true }); await e.waitForTimeout(1300); await e.evaluate(() => document.querySelector('[data-mode="oceania"]').click()); await e.waitForFunction(() => document.querySelector('.mr-title-name').textContent === 'Oceania Quest'); await e.waitForTimeout(120); const turning = () => e.evaluate(() => document.querySelector('.mr-globe-land').getAttribute('d')), mid = await turning(); await e.emulateMedia({ reducedMotion: 'reduce' }); await e.waitForTimeout(80); const end = await turning(); await e.waitForTimeout(300); ok(mid !== end && end === await belongs() && await turning() === end, 'reduced motion asked for while it turns: there at once'); await e.context().close();
+  const q = await open({ game: true, motion: 'reduce' }); const same = await q.evaluate(async () => { const d = () => document.querySelector('.mr-globe-land').getAttribute('d'), a = d(); await new Promise(r => setTimeout(r, 300)); return a.length > 100 && a === d(); }); ok(same, 'reduced motion: the globe is there at once'); await q.context().close();
+}
+
+// The results: the ring and the globe say what was answered, in the order asked; a whole round, a
+// perfect one and one ended early are told apart; all eight Quests, four screens, both modes.
+if (wants('results')) {
+  const QUESTS = ['countries', 'states', 'europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania'];
+  const quest = async (p, to) => { await p.evaluate(to => document.querySelector(`[data-mode="${to}"]`).click(), to); await p.waitForFunction(to => !document.querySelector('[data-face="start"]').hidden && !document.querySelector('[data-card]').hidden && document.querySelector(`[data-mode="${to}"]`).getAttribute('aria-current') === 'true', to); };
+  // A round by the game's own rules, told right or wrong by `plan`, then ended by its buttons.
+  const play = (p, plan) => p.evaluate(plan => {
+    const face = document.querySelector('[data-face]:not([hidden])'); face.querySelector('[data-action="start"]').click(); const r = PergamonMeridian.game.round, ids = PergamonMeridian.map.countries().map(c => c.id); let t = performance.now();
+    const n = plan === 'perfect' || plan === 'complete' ? r.total : 7, wrong = i => plan !== 'perfect' && (i === 0 || i === 5), asked = [];
+    for (let i = 0; i < n; i++) { if (i) r.advance(); asked.push([r.target, wrong(i) ? 'incorrect' : 'correct']); t += 4000; if (!wrong(i)) r.answer(r.target, t); else ids.some(id => id !== r.target && !r.results.has(id) && !r.answer(id, t).ignored); } r.pause(t);
+    document.querySelector('[data-action="end"]').click(); document.querySelector('[data-action="finish"]').click(); return { asked, total: r.total };
+  }, plan);
+  const see = p => p.evaluate(() => { const q = s => document.querySelector(s), f = q('[data-face="results"]'), a = f.getBoundingClientRect(), s = q('.mr-stage').getBoundingClientRect(), c = q('.mr-cover'), kinds = k => [...document.querySelectorAll(`.mr-mark[data-kind="${k}"]`)], shown = e => !!e.getClientRects().length;
+    // Where an arc begins and ends, clockwise from the top, as drawn.
+    const ends = e => { const n = e.getTotalLength(), at = t => { const q = e.getPointAtLength(n * t); return (Math.atan2(q.x, -q.y) * 180 / Math.PI + 360) % 360; }; return [at(0.001), at(0.999)]; };
+    return { outcome: f.dataset.outcome, title: q('[data-result="title"]').textContent, name: q('#mr-results-of').textContent, marks: [...document.querySelectorAll('.mr-mark')].map(e => e.dataset.kind).filter(k => k !== 'ray' && k !== 'streak'), streak: kinds('streak').map(e => ends(e)), turned: [...document.querySelectorAll('.mr-mark')].filter(e => !/ray|streak/.test(e.dataset.kind)).every((e, i, all) => { const [a, b] = ends(e), step = 360 / all.length; return a > i * step && b < (i + 1) * step && b - a > step * 0.6; }), rays: kinds('ray').length, gold: getComputedStyle(q('.mr-outcome')).color === getComputedStyle(q('.mr-figure--streak dd')).color, right: q('.mr-globe-right').getAttribute('d').length, wrong: q('.mr-globe-wrong').getAttribute('d').length, bad: /NaN|Infinity/.test(q('.mr-record').innerHTML), legend: shown(q('[data-legend]')), accuracy: q('[data-result="accuracy"]').textContent, time: q('[data-result="time"]').textContent, longest: q('[data-result="longest"]').textContent,
+      fits: a.left >= s.left && a.right <= s.right && a.top >= s.top && a.bottom <= s.bottom && c.scrollHeight <= c.clientHeight, cut: [...f.querySelectorAll('dd, dt, p, h2')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent), reach: [...f.querySelectorAll('button')].every(b => b.getBoundingClientRect().height >= 40), globe: q('.mr-record').getBoundingClientRect().width, focus: document.activeElement === f }; });
+  for (const [size, mode, touch] of [[[1440, 900], 'dark'], [[1280, 640], 'light'], [[390, 844], 'light', true], [[320, 568], 'dark', true]]) {
+    const p = await open({ game: true, size, touch, look: { palette: 'obsidian', mode } }), wrong = [];
+    for (const to of QUESTS) { await quest(p, to); for (const plan of ['ended', 'complete', 'perfect']) {
+      const { asked, total } = await play(p, plan); await p.waitForTimeout(120); const v = await see(p), want = [...asked.map(a => a[1]), ...Array(total - asked.length).fill('unanswered')], whole = plan !== 'ended', best = plan === 'perfect' ? total : plan === 'ended' ? 4 : Math.max(4, total - 6), from = plan === 'perfect' ? 0 : plan === 'ended' || total - 6 <= 4 ? 1 : 6;
+      const right = v.marks.join() === want.join() && v.outcome === plan && v.title === { ended: 'Quest ended early', complete: 'Quest complete', perfect: 'Perfect Quest' }[plan] && v.longest === String(best) && v.turned && v.streak.length === 1 && Math.abs(v.streak[0][0] - from / total * 360) < 2.5 && Math.abs(v.streak[0][1] - (from + best) / total * 360) < 2.5 && (v.rays > 0) === whole && v.gold === whole && v.legend === (plan !== 'perfect') && (plan === 'perfect' ? !v.wrong && v.right > 50 : true) && !v.bad;
+      if (!right || !v.fits || v.cut.length || !v.reach || v.globe < 60 || !v.focus) wrong.push(JSON.stringify([to, plan, Object.assign(v, { marks: v.marks.length })]));
+    } }
+    ok(!wrong.length && !p.errs.length, `${size.join(' × ')}, ${mode}: ended early, complete and perfect, all eight Quests: the ring in the order asked, the streak where it was, all in view ${wrong.length} ${wrong.slice(0, 2).join(' | ')} ${p.errs.slice(0, 1)}`); await p.context().close();
+  }
+  // The globe's colours, place by place: right, wrong and never answered; Alaska and Hawaii, which the map shows in frames, where they really are.
+  const p = await open({ game: true });
+  const colours = (to, given, places) => p.evaluate(async ([to, given, places]) => {
+    document.querySelector('.mr-begin').click(); Object.entries(given).forEach(([id, r]) => PergamonMeridian.game.round.results.set(id, r)); document.querySelector('[data-action="end"]').click(); document.querySelector('[data-action="finish"]').click(); while (!document.querySelector('[data-globe-record]').hasAttribute('data-rest')) await new Promise(requestAnimationFrame);
+    const [LON, LAT, near] = to, R = Math.PI / 180, svg = document.querySelector('.mr-record .mr-globe svg'), q = svg.createSVGPoint(), is = (n, a) => { const l = (a[0] - LON) * R, b = a[1] * R, c = LAT * R; q.x = 100 * near * Math.cos(b) * Math.sin(l); q.y = -100 * near * (Math.sin(b) * Math.cos(c) - Math.cos(b) * Math.sin(c) * Math.cos(l)); return svg.querySelector('.mr-globe-' + n).isPointInFill(q); };
+    return places.map(a => ['right', 'wrong', 'quest', 'land'].filter(n => is(n, a)).join('+')).join();
+  }, [to, given, places]);
+  const world = await colours([18, 16, 1], { DZ: 'correct', TD: 'incorrect' }, [[3, 28], [18.5, 15], [30, 27], [-20, 0]]); ok(world === 'right+quest,wrong+quest,quest,', 'Algeria right, Chad wrong, Egypt not answered, the sea ' + world);
+  await quest(p, 'states'); const states = await colours([-112, 48, 1.35], { 'US-AK': 'correct', 'US-HI': 'incorrect', 'US-CO': 'incorrect' }, [[-153, 65], [-155.5, 19.6], [-105.5, 39], [-98.3, 38.5], [-106, 56]]); ok(states === 'right+quest,wrong+quest,wrong+quest,quest,land', 'Alaska right, Hawaii and Colorado wrong, Kansas not answered, Canada no part of it ' + states);
+  // Alaska's border isn't where the map's frame has it, in the Pacific at about 110° west, 13° north.
+  const stray = await p.evaluate(() => (document.querySelector('.mr-record .mr-globe-borders').getAttribute('d').match(/-?[\d.]+ -?[\d.]+/g) || []).filter(v => { const [x, y] = v.split(' ').map(Number); return Math.hypot(x - 4.6, y - 77.4) < 18; }).length); ok(stray === 0, 'the states: no border in the open sea ' + stray);
+  // Put away, or left for another Quest, while it all still moves: the globe comes to rest unseen.
+  const rests = () => p.evaluate(async () => { const g = document.querySelector('[data-globe-record]'), d = () => g.querySelector('.mr-globe-land').getAttribute('d'); await new Promise(r => setTimeout(r, 450)); const a = d(); await new Promise(r => setTimeout(r, 250)); return g.hasAttribute('data-rest') && a === d(); });
+  await quest(p, 'asia'); await play(p, 'complete'); await p.waitForTimeout(100); await p.click('[data-action="look"]'); ok(await rests() && await p.isHidden('[data-card]'), 'View map while it moves: the globe rests');
+  await p.click('[data-action="restart"]'); await still(p); await p.evaluate(() => { document.querySelector('[data-action="end"]').click(); }); await p.waitForTimeout(100); await quest(p, 'oceania'); ok(await rests() && await p.isHidden('[data-face="results"]') && await text(p, '#mr-quest') === 'Oceania Quest', 'another Quest while it moves: its own card, and nothing left over');
+  await quest(p, 'states'); await play(p, 'perfect'); await p.waitForTimeout(1500);
+  // View map: all of it to look about, nothing to answer; then again from the start.
+  await p.click('[data-action="look"]'); await still(p); const v0 = await view(p); await p.mouse.move(600, 450); await p.mouse.wheel(0, -600); await still(p); await p.mouse.down(); await p.mouse.move(680, 500, { steps: 4 }); await p.mouse.up(); await still(p); const v1 = await view(p); ok(v1.k > v0.k * 1.2 && (await game(p)).phase === 'done' && (await game(p)).done === 50, 'View map: moved and zoomed at will, the round as it was');
+  await p.click('[data-action="restart"]'); await still(p); ok((await game(p)).done === 0 && await p.isHidden('[data-card]'), 'and Restart begins another'); ok(!p.errs.length, 'no errors ' + p.errs.slice(0, 1)); await p.context().close();
+  // Played again at once, while the first card still moves; a new theme on it.
+  const a = await open({ game: true }); await quest(a, 'oceania'); await play(a, 'complete'); await a.waitForTimeout(200); await play(a, 'ended'); await a.evaluate(() => { document.documentElement.dataset.mode = 'light'; }); await a.waitForTimeout(1800); const w = await see(a); ok(w.outcome === 'ended' && !w.rays && w.marks.length === 14 && w.wrong > 0, 'one round straight after another: only the last is shown'); await a.context().close();
+  const q = await open({ game: true, motion: 'reduce' }); await quest(q, 'africa'); await play(q, 'perfect'); const calm = await q.evaluate(async () => { const d = () => document.querySelector('.mr-globe-right').getAttribute('d'), x = d(); await new Promise(r => setTimeout(r, 300)); return [x === d() && x.length > 100, [...document.querySelectorAll('.mr-mark')].every(e => getComputedStyle(e).animationName === 'none'), getComputedStyle(document.querySelector('.mr-record'), '::before').animationName]; }); ok(calm.join() === 'true,true,none', 'reduced motion: all there at once ' + calm);
+  await q.context().close();
+}
+
+// The cards' globes turned by hand: any way, running on, then slowly by themselves; what is lit and
+// coloured stays with its land; nothing about them moves, and neither do the page and the map.
+if (wants('globe')) {
+  const START = '[data-globe]', RECORD = '[data-globe-record]', EUROPE = [17, 53, 1.9];
+  const quest = async (p, to) => { await p.evaluate(to => document.querySelector(`[data-mode="${to}"]`).click(), to); await p.waitForFunction(to => !document.querySelector('[data-face="start"]').hidden && !document.querySelector('[data-card]').hidden && document.querySelector(`[data-mode="${to}"]`).getAttribute('aria-current') === 'true', to); };
+  const end = (p, given) => p.evaluate(given => { document.querySelector('.mr-begin').click(); const r = PergamonMeridian.game.round; Object.entries(given).forEach(([id, v]) => r.results.set(id, v)); document.querySelector('[data-action="end"]').click(); document.querySelector('[data-action="finish"]').click(); }, given);
+  const rest = (p, h) => p.waitForFunction(h => document.querySelector(h).hasAttribute('data-rest'), h);
+  const land = (p, h) => p.evaluate(h => document.querySelector(h + ' .mr-globe-land').getAttribute('d'), h);
+  const about = (p, h) => p.evaluate(h => { const g = document.querySelector(h); return [...g.querySelectorAll('.mr-globe-rim, .mr-globe-sea, .mr-globe-shade, .mr-globe-ticks')].map(e => e.outerHTML).join('') + (h === '[data-globe-record]' ? document.querySelector('[data-ring]').innerHTML : ''); }, h);
+  const middle = async (p, h) => { const b = await p.locator(h + ' .mr-globe-grip').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, b.width / 2]; };
+  // Dragged from the middle by part of the radius, held still, then let go: no run-on.
+  const drag = async (p, h, x, y, { fling = false } = {}) => { const [X, Y, r] = await middle(p, h); await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X + x * r, Y + y * r, { steps: 6 }); if (!fling) await p.waitForTimeout(350); await p.mouse.up(); };
+  // What is drawn at a point of the globe, in parts of its radius, y upwards.
+  const drawn = (p, h, points) => p.evaluate(([h, points]) => { const svg = document.querySelector(h + ' svg'), q = svg.createSVGPoint(); return points.map(([x, y]) => { q.x = 100 * x; q.y = -100 * y; return ['right', 'wrong', 'quest', 'land'].find(n => { const e = svg.querySelector('.mr-globe-' + n); return e && e.isPointInFill(q); }) || 'sea'; }).join(); }, [h, points]);
+  const calm = async p => JSON.stringify([await view(p), await p.evaluate(() => [scrollX, scrollY, document.querySelector('.mr-cover').scrollTop])]);
+
+  // Where places come to be, by the arithmetic of a globe: seen from over (18, 16), dragged by an
+  // angle to the side (about the upright) and down (about the level).
+  const turnedTo = (place, from, side, down, near = 1) => { const R = Math.PI / 180, l = (place[0] - from[0]) * R, b = place[1] * R, c = from[1] * R; let x = Math.cos(b) * Math.sin(l), y = Math.sin(b) * Math.cos(c) - Math.cos(b) * Math.sin(c) * Math.cos(l), z = Math.sin(b) * Math.sin(c) + Math.cos(b) * Math.cos(c) * Math.cos(l); if (side) [x, z] = [x * Math.cos(side) + z * Math.sin(side), z * Math.cos(side) - x * Math.sin(side)]; if (down) [y, z] = [y * Math.cos(down) - z * Math.sin(down), z * Math.cos(down) + y * Math.sin(down)]; return z > 0.05 ? [x * near, y * near] : null; };
+  const q = await open({ game: true, motion: 'reduce' }), a = Math.asin(0.5), at = [18, 16], given = { DZ: 'correct', TD: 'incorrect', US: 'correct', BR: 'incorrect' };
+  const spots = { DZ: [3, 28], TD: [18.5, 15], EG: [30, 27], BR: [-52, -10], sea: [-25, 0], GL: [-42, 72] };
+  const look = async (h, side, down) => { const e = Object.entries(spots).map(([k, v]) => [k, turnedTo(v, at, side, down)]).filter(v => v[1]); return [e.map(v => v[0]).join(), await drawn(q, h, e.map(v => v[1]))]; };
+  const dress = await about(q, START); await drag(q, START, 0.5, 0); const s1 = await look(START, a, 0); await quest(q, 'europe'); await quest(q, 'countries'); await drag(q, START, 0, 0.5); const s2 = await look(START, 0, a);
+  ok(s1.join(' ') === 'DZ,TD,EG,BR,sea,GL quest,quest,quest,quest,sea,land' && s2.join(' ') === 'DZ,TD,EG,BR,sea,GL quest,quest,quest,quest,sea,land', 'start: dragged to the side and down, every place where a globe has it ' + [s1, s2].join(' | '));
+  ok(await about(q, START) === dress, 'its edge, marks and shading stay');
+  ok(await q.evaluate(() => { const s = n => getComputedStyle(document.querySelector('[data-globe] .mr-globe-' + n)), t = document.querySelectorAll('.mr-globe-ticks'), [on, off] = t[0].getAttribute('stroke-dasharray').split(' ').map(Number); return s('land').fill !== s('quest').fill && t.length === 1 && t[0].getAttribute('pathLength') / (on + off) === 50; }), '50 marks, on the start card alone');
+  await quest(q, 'europe'); const near = EUROPE[2], EU = { FR: [2.5, 47], PL: [19.5, 52], TR: [33, 39], DZ: [3, 32], sea: [-12, 50] };
+  await drag(q, START, 0.5, 0); const eu = Object.values(EU).map(v => turnedTo(v, EUROPE, Math.asin(0.5 / near), 0, near)), r0 = await drawn(q, START, eu); ok(r0 === 'quest,quest,land,land,sea', 'nearer, too: Europe dragged to the side, every place where a globe has it ' + r0);
+  await quest(q, 'countries'); await end(q, given); const ring = await about(q, RECORD); await drag(q, RECORD, 0.5, 0); const r1 = await look(RECORD, a, 0);
+  ok(r1.join(' ') === 'DZ,TD,EG,BR,sea,GL right,wrong,quest,wrong,sea,land' && await about(q, RECORD) === ring, 'results: each answer’s colour stays with its country, and the ring stays ' + r1.join(' '));
+  const now = await land(q, RECORD); await q.waitForTimeout(2600); ok(await land(q, RECORD) === now, 'reduced motion: turned by hand, and nothing by itself');
+  await drag(q, RECORD, -0.6, 0.3, { fling: true }); await q.waitForTimeout(60); const let_ = await land(q, RECORD); await q.waitForTimeout(300); ok(let_ !== now && await land(q, RECORD) === let_, 'nor does it run on'); ok(!q.errs.length, 'no errors ' + q.errs.slice(0, 1)); await q.context().close();
+
+  // As it opens all land is gold; once a Quest is chosen, only its own places are, on every way there.
+  const PLACES = { FR: [2.5, 47, 'europe'], PL: [19.5, 52, 'europe'], UA: [31, 49, 'europe'], CN: [103, 35, 'asia'], IN: [78, 22, 'asia'], TR: [33, 39, 'asia'], DZ: [3, 28, 'africa'], TD: [18.5, 15, 'africa'], ZA: [23, -30, 'africa'], EG: [30, 27, 'africa'], EH: [-9.8, 26.6], CA: [-106, 56, 'north-america'], MX: [-102, 24, 'north-america'], US: [-98.3, 38.5, 'north-america'], AK: [-153, 65, 'north-america'], GL: [-42, 72], NI: [-85, 13, 'north-america'], BR: [-52, -10, 'south-america'], AR: [-65, -35, 'south-america'], AU: [134, -25, 'oceania'], NZ: [170.5, -44, 'oceania'], NC: [165.5, -21.4], PG: [143.5, -6, 'oceania'], ID: [113.5, -1, 'asia'] };
+  const VIEWS = { countries: [18, 16, 1], states: [-112, 48, 1.35], 'europe': [17, 53, 1.9], 'asia': [88, 30, 1.15], 'africa': [17, 2, 1.25], 'north-america': [-94, 43, 1.2], 'south-america': [-61, -21, 1.25], 'oceania': [152, -20, 1.2] };
+  for (const mode of ['dark', 'light']) {
+    const o = await open({ game: true, motion: 'reduce', look: { palette: 'obsidian', mode } }), wrong = [];
+    const golds = to => o.evaluate(([places]) => { const svg = document.querySelector('[data-globe] svg'), q = svg.createSVGPoint(), fill = n => getComputedStyle(svg.querySelector('.mr-globe-' + n)).fill, gold = fill('quest'); return places.map(([x, y]) => { q.x = 100 * x; q.y = -100 * y; const n = ['quest', 'land'].find(n => svg.querySelector('.mr-globe-' + n).isPointInFill(q)); return !n ? 'sea' : fill(n) === gold ? 'gold' : 'plain'; }); }, [seen(to).map(k => turnedTo(PLACES[k], VIEWS[to], 0, 0, VIEWS[to][2]))]);
+    const seen = to => Object.keys(PLACES).filter(k => { const t = turnedTo(PLACES[k], VIEWS[to], 0, 0, VIEWS[to][2]); return t && Math.hypot(...t) < 0.97; });
+    const own = (to, k) => (to === 'countries' ? !!PLACES[k][2] : to === 'states' ? k === 'US' || k === 'AK' : PLACES[k][2] === to), check = async (to, how) => { const got = await golds(to), want = seen(to).map(k => (own(to, k) ? 'gold' : 'plain')); if (got.join() !== want.join() || !want.includes('gold') || !want.includes('plain')) wrong.push(`${how} ${to}: ${seen(to).map((k, i) => k + ' ' + got[i])}`); };
+    const opening = await golds('countries'); ok(opening.length > 6 && opening.every(g => g === 'gold'), `${mode}: as it opens, all land is gold ${opening}`);
+    if (mode === 'light') { let go_; const hold = new Promise(f => { go_ = f; }); await o.context().route('**/geography/us/world.json', async x => { await hold; await x.continue(); }); await o.evaluate(() => { document.querySelector('[data-mode="states"]').click(); }); await o.waitForTimeout(100); await o.evaluate(() => { document.querySelector('[data-mode="countries"]').click(); }); await check('countries', 'chosen while another loads'); go_(); await o.waitForTimeout(300); }
+    await o.evaluate(() => document.querySelector('[data-mode="countries"]').click()); await check('countries', 'chosen where it is');
+    for (const to of ['states', 'europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania', 'countries']) { await quest(o, to); await check(to, 'to'); }
+    await quest(o, 'africa'); await end(o, { DZ: 'correct' }); await o.click('[data-face="results"] [data-action="start"]'); await quest(o, 'europe').catch(() => 0); if (await o.isVisible('[data-action="leave"]')) await o.click('[data-action="leave"]'); await quest(o, 'africa'); await check('africa', 'played again, left and back to');
+    ok(!wrong.length && !o.errs.length, `${mode}: every Quest’s own places are gold and no others, also from one to another and after playing ${wrong.slice(0, 2).join(' | ')}`); await o.context().close();
+  }
+
+  // With motion: the pointer's shape, the run-on, and round by itself.
+  const p = await open({ game: true });
+  for (const h of [START, RECORD]) {
+    const name = h === START ? 'start' : 'results'; if (h === RECORD) await end(p, given); await rest(p, h); await still(p); const was = await calm(p), dress = await about(p, h), shape = () => p.evaluate(h => getComputedStyle(document.querySelector(h + ' .mr-globe-grip')).cursor, h), open_ = await shape(), [X, Y, r] = await middle(p, h);
+    await p.mouse.move(X, Y); await p.mouse.down(); const held = await shape(); await p.mouse.move(X + 0.3 * r, Y, { steps: 3 }); await p.waitForTimeout(2300); const a0 = await land(p, h); await p.waitForTimeout(300); const kept = a0 === await land(p, h); await p.mouse.up(); ok(open_ === 'grab' && held === 'grabbing' && await shape() === 'grab' && kept, `${name}: grab, grabbing while held, and held still it stays ${[open_, held, kept]}`);
+    await drag(p, h, 0.6, 0.1, { fling: true }); const changes = await p.evaluate(async h => { const e = document.querySelector(h + ' .mr-globe-land'), d = () => e.getAttribute('d'), wait = ms => new Promise(r => setTimeout(r, ms)), out = []; for (let i = 0; i < 2; i++) { const a = d(); await wait(120); out.push(a !== d()); } await wait(1300); const a = d(); await wait(250); out.push(a === d()); await wait(1900); const b = d(); await wait(400); out.push(b !== d()); return out; }, h);
+    ok(changes.join() === 'true,true,true,true', `${name}: let go it runs on, comes to rest, and after a while goes round by itself ${changes}`);
+    ok(await calm(p) === was && await about(p, h) === dress && await p.isVisible('[data-card]') && (h === START ? !(await p.evaluate(() => PergamonMeridian.game.round)) : (await game(p)).phase === 'done'), `${name}: the map, the page and what is about the globe stay, and no button is pressed`);
+  }
+  // Let go over a button: it isn't pressed. Beside the globe nothing is held.
+  await p.click('[data-face="results"] [data-action="start"]'); await quest(p, 'asia'); if (await p.isVisible('[data-dialog="leave"]')) await p.click('[data-dialog="leave"] .is-primary'); await rest(p, START); const [X, Y, r] = await middle(p, START), b = await p.locator('.mr-begin').boundingBox();
+  await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150); const kept = await p.isVisible('.mr-begin'); await p.mouse.move(X + r * 0.8, Y - r * 0.8); ok(kept && await p.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('.mr-globe-grip'), [X + r * 0.8, Y - r * 0.8]), 'let go over Begin Quest: not begun; only the sphere is held');
+  // Turned away, then another Quest: it turns there from where it is. Begun: nothing is drawn any more.
+  await drag(p, START, 0.7, 0.7); await quest(p, 'oceania'); await rest(p, START); const w = await open({ game: true, motion: 'reduce' }); await quest(w, 'oceania'); ok(await land(p, START) === await land(w, START), 'another Quest after it was turned: where that belongs, north up'); await w.context().close();
+  await p.click('.mr-begin'); await p.waitForTimeout(400); const count = await p.evaluate(async () => { let n = 0; const o = new MutationObserver(m => { n += m.length; }); document.querySelectorAll('.mr-globe').forEach(g => o.observe(g, { subtree: true, attributes: true, attributeFilter: ['d'] })); await new Promise(r => setTimeout(r, 2600)); o.disconnect(); return n; }); ok(count === 0 && !p.errs.length, 'put away, nothing is drawn ' + count + p.errs.slice(0, 1)); await p.context().close();
+
+  // Taken hold of on the way to another Quest: a tap lets it go on; turned, it is the hand's, but still as large as it should be.
+  for (const [name, dx] of [['a tap', 0], ['a drag', 0.5]]) {
+    const o = await open({ game: true }); await quest(o, 'europe'); await rest(o, START); const span = () => o.evaluate(() => document.querySelector('[data-globe] .mr-globe-lines').getAttribute('d')), [X, Y, r] = await middle(o, START);
+    await o.evaluate(() => document.querySelector('[data-mode="countries"]').click()); await o.waitForFunction(() => document.querySelector('.mr-title-name').textContent === 'Country Quest' && !document.querySelector('[data-globe]').hasAttribute('data-rest') && !document.querySelector('[data-card]').hidden); await o.waitForTimeout(150);
+    await o.mouse.move(X, Y); await o.mouse.down(); if (dx) await o.mouse.move(X + dx * r, Y, { steps: 5 }); else await o.mouse.move(X + 2, Y + 1); const early = await o.evaluate(() => document.querySelector('[data-globe]').hasAttribute('data-rest')); await o.waitForTimeout(150); await o.mouse.up(); await o.waitForTimeout(1500);
+    // The whole globe: its grid reaches as far as its edge, and no farther.
+    const far = Math.max(...(await span()).split(/[ML]/).filter(Boolean).map(v => Math.hypot(...v.split(' ').map(Number)))), at = await drawn(o, START, [turnedTo([18.5, 15], [18, 16], 0, 0)]);
+    ok(far > 97 && far < 101 && early === !!dx && (dx || at === 'quest') && !o.errs.length, `${name} while it turns to a Quest: the globe is as large as it should be ${[far.toFixed(1), early, at]}`); await o.context().close();
+  }
+
+  // Held at its side until the turn is over, then moved a little: it goes on from there, without a jump.
+  const k = await open({ game: true }); await quest(k, 'europe'); await rest(k, START); const [kx, ky, kr] = await middle(k, START); await k.evaluate(() => document.querySelector('[data-mode="countries"]').click()); await k.waitForFunction(() => document.querySelector('.mr-title-name').textContent === 'Country Quest' && !document.querySelector('[data-globe]').hasAttribute('data-rest') && !document.querySelector('[data-card]').hidden);
+  await k.mouse.move(kx + 0.5 * kr, ky); await k.mouse.down(); await rest(k, START); await k.waitForTimeout(100); await k.mouse.move(kx + 0.5 * kr + 1, ky); await k.mouse.move(kx + 0.5 * kr + 2, ky); await k.waitForTimeout(100); const EDGE = [[-13.5, 14.5], [-21, 14.5]].map(v => turnedTo(v, [18, 16], 0, 0)), side = await drawn(k, START, EDGE); await k.mouse.up(); ok(side === 'quest,sea', 'held through a turn and moved a little: no jump ' + side); await k.context().close();
+
+  // By touch: the sphere turns and the page stays; beside it the page scrolls as ever.
+  const t = await open({ game: true, size: [390, 640], touch: true }); await rest(t, START); const c = await t.context().newCDPSession(t), send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y, id: 1 })) });
+  const swipe = async (x, y, dy) => { await send('touchStart', [[x, y]]); for (let i = 1; i <= 8; i++) { await send('touchMove', [[x, y + dy * i / 8]]); await t.waitForTimeout(16); } await send('touchEnd', []); await t.waitForTimeout(400); };
+  const [tx, ty, tr] = await middle(t, START), y0 = await t.evaluate(() => scrollY), before = await land(t, START); await swipe(tx, ty + tr * 0.4, -tr * 0.9); const y1 = await t.evaluate(() => scrollY), after = await land(t, START); const title = await t.locator('.mr-title-name').first().boundingBox(); await swipe(title.x + title.width / 2, title.y + title.height / 2, -120); const y2 = await t.evaluate(() => scrollY + document.querySelector('.mr-cover').scrollTop);
+  ok(before !== after && y1 === y0 && y2 > y1, 'by touch: a swipe on the sphere turns it, one beside it scrolls the page ' + [y0, y1, y2]); ok(!t.errs.length && !(await t.evaluate(() => PergamonMeridian.game.round)), 'and begins nothing'); await t.context().close();
 }
 
 await browser.close();

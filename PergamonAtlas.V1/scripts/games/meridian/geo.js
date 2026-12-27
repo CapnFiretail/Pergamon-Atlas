@@ -27,6 +27,17 @@
 //                            scale and the place change together all the way, so that what
 //                            it flies to moves steadily to the middle as it grows; the way
 //                            back is the same path. It may show what lies beyond the edges
+//   shift(a, b, size)        what changes in view from camera a to b, in px: [across, down, and
+//                            how far a zoom moves the view's sides]
+//   rounded(path, size)      the path kept to the map's edges and scales (clamp), but leaving and meeting them
+//                            gently: held to them it would stand still and then break loose
+//   span(path, size)         how far a path goes in all, as it is seen, in widths of the view
+//   spring(x, v, ms)         a spring that comes to rest without swinging past, and does so in
+//                            ms: { ms, left(t), speed(t) }, how far there is still to go, t ms on.
+//                            x: how far at first; v: how fast that changes then (px per ms, say).
+//                            Already faster towards rest than it needs: there sooner
+//                            instead (but in no less than a third of ms: so fast, a little past it,
+//                            a tenth of v × ms / 3 at most: better than a dead stop)
 //   decode(level, scale?)    a level's file, ready to draw and to ask (scale: a lighter
 //                            one, for scales up to that):
 //                            { shapes: [{ id, polygons: [{ box, arcs, rings() }], coast,
@@ -39,6 +50,10 @@
 //   arrange(level, moves)    the level with some shapes elsewhere and of another size. moves:
 //                            id → [from, to], two boxes of the same proportions; lakes in them too
 //   moved([from, to], x, y)  where that takes a point
+//   enlarge(level, fine, insets)   the level with parts of it shown a second time, larger. insets:
+//                            [{ of, box }], two boxes of the same proportions: every piece of land
+//                            wholly in `of` is also drawn in `box`, from the level `fine`, as
+//                            land of the same country. What lies wholly under `box` goes
 //   contains(rings, x, y)    even-odd, so a hole (an enclave) is outside
 //   distance(rings, x, y)    to the nearest edge
 //   pick(level, x, y, { reach, dots })   the country's id at a world point, or null:
@@ -199,6 +214,33 @@
       coast: left(level.coast).concat(part.coast.map(on)), border: left(level.border).concat(part.border.map(on))
     };
   }
+  const within = (b, o) => b[0] >= o[0] && b[1] >= o[1] && b[2] <= o[2] && b[3] <= o[3];
+  function enlarge(level, fine, insets) {
+    const arcs = level.arcs.slice(), coast = [], border = [], gone = new Set(), finer = new Map(fine.shapes.map(s => [s.id, s])), own = a => (a < 0 ? ~a : a);
+    const shapes = level.shapes.map(s => {
+      const stay = s.polygons.filter(p => !insets.some(i => within(p.box, i.box))), more = { coast: [], border: [], polygons: [] }, f = s.id && finer.get(s.id);
+      if (stay.length < s.polygons.length) { const used = new Set(stay.flatMap(p => p.arcs.flat().map(own))); s.coast.concat(s.border).forEach(a => { if (!used.has(a)) gone.add(a); }); }
+      if (f) insets.forEach(({ of, box }) => {
+        const m = [of, box], shore = new Set(f.coast), made = new Map();
+        const copy = a => {
+          const i = own(a);
+          if (!made.has(i)) {
+            const { points, box: b } = fine.arcs[i], out = new Float64Array(points.length);
+            for (let j = 0; j < points.length; j += 2) [out[j], out[j + 1]] = moved(m, points[j], points[j + 1]);
+            made.set(i, arcs.length); (shore.has(i) ? more.coast : more.border).push(arcs.length);
+            arcs.push({ points: out, box: [...moved(m, b[0], b[1]), ...moved(m, b[2], b[3])] });
+          }
+          return a < 0 ? ~made.get(i) : made.get(i);
+        };
+        f.polygons.filter(p => within(p.box, of)).forEach(p => { const list = p.arcs.map(r => r.map(copy)); let rings = null; more.polygons.push({ box: [...moved(m, p.box[0], p.box[1]), ...moved(m, p.box[2], p.box[3])], arcs: list, rings: () => rings || (rings = list.map(r => joined(arcs, r))) }); });
+      });
+      if (stay.length === s.polygons.length && !more.polygons.length) return s;
+      coast.push(...more.coast); border.push(...more.border);
+      return Object.assign({}, s, { polygons: stay.concat(more.polygons), coast: s.coast.filter(a => !gone.has(a)).concat(more.coast), border: s.border.filter(a => !gone.has(a)).concat(more.border) });
+    });
+    const left = list => list.filter(a => !gone.has(a));
+    return { name: level.name, maxScale: level.maxScale, arcs, shapes, lakes: level.lakes, coast: left(level.coast).concat(coast), border: left(level.border).concat(border) };
+  }
 
   // ── Asking ──────────────────────────────────────────────────────────────
   function contains(rings, x, y) {
@@ -271,7 +313,39 @@
     return new Set(shown);
   }
 
-  const api = { TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, approach, decode, arrange, moved, compose, contains, distance, pick, cross, cuts, place };
+  function shift(a, b, size) { return [(nearestX(b.x, a.x) - a.x) * b.k, (b.y - a.y) * b.k, Math.log(b.k / a.k) * size.w / 2]; }
+  function rounded(path, size) {
+    const N = 120, off = [[], [], []];     // px from the path to where the edges and the scales would have it
+    let any = false;
+    for (let i = 0; i <= N; i++) { const p = path.at(i / N), c = clamp(p, size), d = shift(p, c, size); d.forEach((v, n) => { off[n].push(v); any = any || Math.abs(v) > 0.5; }); }
+    if (!any) return path;
+    off.forEach(d => {
+      const from = d[0], to = d[N];        // it begins and ends where it did
+      for (let i = 0; i <= N; i++) d[i] -= from + (to - from) * i / N;
+      for (let n = 0; n < 128; n++) { let was = d[0]; for (let i = 1; i < N; i++) { const v = (was + 2 * d[i] + d[i + 1]) / 4; was = d[i]; d[i] = v; } }
+    });
+    return { length: path.length, at(t) {
+      const p = path.at(t), i = Math.min(N - 1, Math.max(0, Math.floor(t * N))), f = Math.min(1, Math.max(0, t * N - i)), [x, y, z] = off.map(d => d[i] + (d[i + 1] - d[i]) * f), k = p.k * Math.exp(z * 2 / size.w);
+      return { x: p.x + x / k, y: p.y + y / k, k };
+    } };
+  }
+  function span(path, size) {
+    let sum = 0;
+    for (let i = 0, was = path.at(0); i < 24; i++) { const c = path.at((i + 1) / 24); sum += Math.hypot(...shift(was, c, size)); was = c; }
+    return sum / size.w;
+  }
+  // The critically damped spring, e^(-wt) (x + (v + wx) t), with (1 - t / ms)^3 for the exponential.
+  function spring(x, v, ms) {
+    if (x * v < 0 && Math.abs(v) * ms > 3 * Math.abs(x)) ms = Math.max(ms / 3, 3 * Math.abs(x / v));
+    const b = v * ms + 3 * x, at = t => Math.min(1, Math.max(0, t / ms));
+    return {
+      ms,
+      left(t) { const u = at(t); return u === 1 ? 0 : Math.pow(1 - u, 3) * (x + b * u); },
+      speed(t) { const u = at(t); return (1 - u) * (1 - u) * ((1 - u) * b - 3 * (x + b * u)) / ms; }
+    };
+  }
+
+  const api = { shift, rounded, span, spring, TOP, BOTTOM, CENTER, MAX_K, project, unproject, minScale, clamp, toScreen, toWorld, zoomAt, nearestX, fitBox, flight, approach, decode, arrange, moved, compose, enlarge, contains, distance, pick, cross, cuts, place };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else { root.PergamonMeridian = root.PergamonMeridian || {}; root.PergamonMeridian.geo = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

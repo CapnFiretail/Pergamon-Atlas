@@ -30,8 +30,8 @@
           <div class="mr-hud">
             <p class="game-label mr-scope" data-toggle><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span data-word="scope">World</span></p>
             <button type="button" class="mr-icon mr-gear" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="mr-settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-            <div class="mr-settings" id="mr-settings" inert>
-              <div class="mr-choices">
+            <div class="mr-fold mr-settings" id="mr-settings" inert>
+              <div class="mr-fold-in mr-choices">
               <fieldset class="mr-look">
                 <legend class="mr-look-name">Map Appearance</legend>
                 <div class="game-segmented">
@@ -64,7 +64,10 @@
               <div class="mr-stat"><dt class="mr-stat-name">Incorrect</dt><dd class="mr-stat-value" data-stat="incorrect"></dd></div>
               <div class="mr-stat"><dt class="mr-stat-name">Accuracy</dt><dd class="mr-stat-value" data-stat="accuracy"></dd></div>
             </dl>
-            <button type="button" class="mr-restart" data-action="restart" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/></svg><span>Restart Round</span></button>
+            <div class="mr-actions">
+              <button type="button" class="mr-action" data-action="restart" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/></svg><span>Restart</span></button>
+              <button type="button" class="mr-action" data-action="end" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4M5 4.5c4-2.2 7 2 14 0v9c-7 2-10-2.2-14 0"/></svg><span>End Quest</span></button>
+            </div>
           </div>
 
           <div class="mr-stage">
@@ -76,24 +79,42 @@
             </div>
             <p class="game-note mr-note" role="status" data-note></p>
             <div class="mr-cover" data-card hidden>
-              <div class="mr-card" data-face="start">
-                <h2 class="mr-card-title" data-word="name">Country Quest</h2>
-                <p class="mr-card-text" data-word="intro">You’ll be given 197 countries, one at a time. Find each on the map and click or tap it: your first choice counts.</p>
-                <button type="button" class="game-button is-primary" data-action="start">Start game</button>
-              </div>
-              <div class="mr-card" data-face="results" role="group" aria-labelledby="mr-results" tabindex="-1" hidden>
-                <div>
-                  <p class="game-label" data-word="name">Country Quest</p>
-                  <h2 class="mr-card-title" id="mr-results">Round complete</h2>
+              <div class="mr-card mr-card--start" data-face="start" role="group" aria-labelledby="mr-quest">
+                <div class="mr-globe" data-globe aria-hidden="true"></div>
+                <div class="mr-title">
+                  <h2 class="mr-title-name" id="mr-quest" data-word="name">Country Quest</h2>
+                  <p class="mr-title-size" data-word="size">197 countries</p>
                 </div>
-                <p class="mr-card-text" data-result="summary"></p>
-                <dl class="mr-stats">
-                  <div class="mr-stat"><dt class="mr-stat-name">Correct</dt><dd class="mr-stat-value" data-result="correct"></dd></div>
-                  <div class="mr-stat"><dt class="mr-stat-name">Incorrect</dt><dd class="mr-stat-value" data-result="incorrect"></dd></div>
-                  <div class="mr-stat"><dt class="mr-stat-name">Accuracy</dt><dd class="mr-stat-value" data-result="accuracy"></dd></div>
-                  <div class="mr-stat"><dt class="mr-stat-name">Time</dt><dd class="mr-stat-value" data-result="time"></dd></div>
-                  <div class="mr-stat"><dt class="mr-stat-name">Current streak</dt><dd class="mr-stat-value" data-result="streak"></dd></div>
-                  <div class="mr-stat"><dt class="mr-stat-name">Longest streak</dt><dd class="mr-stat-value" data-result="longest"></dd></div>
+                <button type="button" class="game-button is-primary mr-begin" data-action="start">Begin Quest</button>
+                <details class="mr-how" data-how>
+                  <summary>How to play</summary>
+                  <ul>
+                    <li>You’re given a name. Click or tap that <span data-word="help">country</span> on the map.</li>
+                    <li>Your first choice counts.</li>
+                    <li>Drag to move. Scroll or pinch to zoom.</li>
+                    <li data-word="extra" hidden></li>
+                  </ul>
+                </details>
+              </div>
+              <div class="mr-card mr-card--results" data-face="results" role="group" aria-labelledby="mr-results mr-results-of" tabindex="-1" hidden>
+                <div class="mr-record" aria-hidden="true">
+                  <svg class="mr-record-ring" viewBox="-136 -136 272 272" focusable="false" data-ring></svg>
+                  <div class="mr-globe" data-globe-record></div>
+                </div>
+                <div class="mr-title">
+                  <p class="mr-outcome" id="mr-results" data-result="title">Quest complete</p>
+                  <h2 class="mr-title-name" id="mr-results-of" data-word="name">Country Quest</h2>
+                  <p class="mr-title-size" data-result="summary"></p>
+                </div>
+                <dl class="mr-figures" data-figures>
+                  <div class="mr-figure"><dt class="mr-stat-name">Time</dt><dd data-result="time"></dd></div>
+                  <div class="mr-figure mr-figure--main"><dt class="mr-stat-name">Accuracy</dt><dd data-result="accuracy"></dd></div>
+                  <div class="mr-figure mr-figure--streak"><dt class="mr-stat-name">Best streak</dt><dd data-result="longest"></dd></div>
+                </dl>
+                <dl class="mr-legend" data-legend>
+                  <div data-kind="correct"><dt>correct</dt><dd data-result="correct"></dd></div>
+                  <div data-kind="incorrect"><dt>incorrect</dt><dd data-result="incorrect"></dd></div>
+                  <div data-kind="unanswered" data-unanswered hidden><dt>unanswered</dt><dd data-result="unanswered"></dd></div>
                 </dl>
                 <div class="mr-card-actions">
                   <button type="button" class="game-button is-primary" data-action="start">Play again</button>
@@ -115,10 +136,25 @@
             <button type="button" class="game-button mr-modes" data-action="modes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Game Modes</button>
           </div>
 
-          <dialog class="mr-dialog" data-dialog="modes" aria-labelledby="mr-modes">
+          <dialog class="mr-dialog mr-dialog--modes" data-dialog="modes" aria-labelledby="mr-modes">
             <h2 class="mr-card-title" id="mr-modes">Game Modes</h2>
             <button type="button" class="mr-mode" data-mode="countries" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.2 5 11.8 0 17M12 3.5c-5 5.2-5 11.8 0 17"/></svg><span class="mr-mode-name">Country Quest</span><span class="mr-stat-name mr-mode-text">Find each country on the world map</span></button>
             <button type="button" class="mr-mode" data-mode="states" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5h12l1.5 1.5 4.5-1.5-1 5-2.5 3 .5 3.5-2.5-2-3 .5-2 2-2-2.5-3.5-.5L3 11z"/><path d="M9 6.5v8M14 6.5v9"/></svg><span class="mr-mode-name">US States Quest</span><span class="mr-stat-name mr-mode-text">Find each of the 50 states on the US map</span></button>
+            <div>
+              <button type="button" class="mr-mode mr-mode--more" data-action="continents" aria-expanded="false" aria-controls="mr-continents"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 21 7.5 12 12 3 7.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span class="mr-mode-name" id="mr-continental">Continental Quests</span><span class="mr-stat-name mr-mode-text">Find each country, one continent at a time</span><svg class="mr-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="mr-fold" id="mr-continents" inert>
+                <div class="mr-fold-in">
+                  <div class="mr-mode-group" role="group" aria-labelledby="mr-continental">
+                    <button type="button" class="mr-mode" data-mode="europe" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.7 2L15.1 2.3L15.1 3.1L17.4 3.7L18.9 5.1L18 6.3L16.3 5.7L17.1 7.7L17.7 7.7L17.4 6.9L18.3 7.1L18.9 5.7L19.7 6.3L19.7 4.3L20.3 4.3L20 5.4L21.4 4.6L21.4 15.1L20.3 15.7L21.1 17.4L20.3 18L20.9 19.4L18 18.6L17.4 18L17.7 16.9L16.9 17.1L17.1 18L16.6 18.3L15.4 17.1L14.6 19.1L13.1 20L13.1 21.4L12.6 21.4L12.9 20.6L12.3 20L10.6 17.7L9.7 17.7L10.3 19.1L11.7 19.7L11.1 20.9L8.6 18.3L8 18.9L7.1 18.6L5.4 21.4L4 21.4L3.1 20.6L3.1 18.6L5.7 18.6L5.7 17.4L4.6 16.3L6.6 15.7L7.7 14L8.9 13.7L8.9 11.7L10 12.6L9.4 10.6L8.6 11.4L7.7 11.1L7.7 8.9L9.4 7.4L9.7 6L10.9 5.4L11.1 3.4L11.7 2.9L12.9 3.1L13.4 2.3L14 2.6zM4.9 10.9L6.6 14.9L4.6 15.7L4.6 14L5.1 13.7L4 12.9L4 11.7z"/></svg><span class="mr-mode-name">Europe<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">45 countries</span></button>
+                    <button type="button" class="mr-mode" data-mode="asia" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.1 5.4L10.6 6L10.9 6.9L11.7 6.6L11.7 7.1L14 6.9L14 6.3L17.4 7.1L17.7 6L18.6 6L18.9 7.1L20 7.4L18.9 10.9L18.6 9.4L17.1 9.4L18 12.6L15.4 12.9L16 14.3L15.4 15.1L14.6 14.3L14 15.1L14 13.7L13.4 14L13.1 12.9L12.3 12.9L11.1 13.7L11.1 15.4L10.3 15.1L8.9 12.3L7.1 12.3L7.7 12.6L7.4 13.4L4.9 14.6L3.4 11.7L3.7 10L2.3 10L2 9.4L2 8.9L4.6 9.1L4.9 8.6L6.6 10L6.6 7.7L5.7 7.7L5.4 6.9L8 6.9L7.7 6z"/></svg><span class="mr-mode-name">Asia<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">49 countries</span></button>
+                    <button type="button" class="mr-mode" data-mode="africa" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.1 2L10.3 2L10.3 3.1L12.3 4.3L12.9 4.3L12.9 3.4L16.6 4L16.3 5.4L17.7 8.3L18.9 9.1L18.6 9.7L20 10.3L20.9 9.4L20 11.4L18 12.9L18 16.6L16.6 17.4L16.9 18.6L15.1 20.9L14.6 21.7L12.3 21.7L10.6 17.1L11.1 14.3L10 13.1L10 11.1L5.1 11.1L3.4 9.4L3.1 6.6L5.1 4.6L5.1 3.4L6 2.6L7.1 2.9zM20.3 15.7L20 18.6L18.9 19.1L18.9 16.9z"/></svg><span class="mr-mode-name">Africa<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">54 countries</span></button>
+                    <button type="button" class="mr-mode" data-mode="north-america" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.4 2.9L10.9 2.9L11.7 3.7L12.9 3.1L13.4 5.7L12.6 5.4L12.6 6L14.3 6.6L14.9 6L14.6 5.1L14 5.7L14.3 4.3L14.9 4.3L14.9 5.4L15.7 5.4L16 6.3L16.3 5.1L15.4 4.9L15.4 3.4L17.7 3.1L19.1 4.9L19.1 6L20.3 6.6L20.3 7.1L19.4 6.9L19.7 8.3L19.1 8.6L19.4 8L17.4 7.7L18.6 6.6L17.7 6.6L18 5.4L16.6 5.1L16.9 6.9L16 7.1L17.1 8L15.4 7.7L14.6 8.9L14.6 9.7L16.9 10.9L17.4 12L17.7 8L17.7 8.6L19.1 8.9L18.9 9.7L20.3 9.7L20.3 10.6L21.4 11.4L20.9 12.3L22 12.9L20.3 12.3L19.7 13.1L20.6 13.4L18.9 13.7L17.1 16.6L17.1 17.7L16.6 16.9L14.6 16.9L14 18L14.6 19.1L16 18.6L15.7 19.4L16.6 19.4L16.6 20.9L16 20L13.1 19.1L12.3 17.7L11.7 18L11.7 16.9L11.7 17.7L11.1 17.4L11.4 16.6L10.9 16.9L9.4 14.9L9.7 12.3L9.1 12.6L9.1 11.7L8 10.9L8.3 10.3L7.4 10.3L8 9.7L5.4 8.9L5.4 9.4L4.3 9.4L4.6 10.3L4 10L2.6 11.1L3.7 10.3L2.3 8.9L3.1 8L3.1 7.4L2.3 7.7L2.3 6.9L3.1 6.9L2.3 6L3.1 4.9L4.6 4.6L7.1 5.7L8.3 5.7L8 5.1L8.9 5.4L9.1 4.9L9.1 5.4L10 5.1L11.1 6.3L12.3 6.3L12.3 5.7L11.4 6L10.9 5.4L10.9 3.4L10 4.6L9.4 4.3z"/></svg><span class="mr-mode-name">North America<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">23 countries</span></button>
+                    <button type="button" class="mr-mode" data-mode="south-america" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.3 2.3L8.6 2.9L8.9 2.3L10.9 2.6L11.7 3.7L12.9 3.7L12.9 4.6L13.7 4.3L14.3 5.4L17.7 6.6L17.4 8L16.6 8.6L16.3 10.9L14.9 11.1L13.4 14L12.3 14.6L12.3 15.4L10.3 16.3L10 18.9L9.1 20L9.4 21.1L10 21.1L9.7 21.7L9.1 21.7L9.1 20.6L8.6 20.6L8.6 21.4L8.3 20.3L7.7 20.6L7.7 18.9L8.3 18.9L7.7 18.3L8.3 18L8 15.1L9.1 10.6L6.3 6.9L7.1 3.1z"/></svg><span class="mr-mode-name">South America<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">12 countries</span></button>
+                    <button type="button" class="mr-mode" data-mode="oceania" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 4.9L12.6 5.7L12.9 7.1L12 6.3L10.6 6.9zM10.9 7.1L12 9.7L14.3 11.4L13.1 16L11.1 16.6L9.4 15.1L9.7 14.3L9.1 14.9L7.7 13.7L5.7 14.3L4 15.1L2.9 14.9L3.1 13.7L2.3 11.1L3.1 10.3L4.9 10L4.9 9.1L6 8.3L7.1 8.6L8 7.4L9.1 7.4L8.9 8.6L10.6 9.1z"/></svg><span class="mr-mode-name">Oceania<span class="pa-visually-hidden"> Quest</span></span><span class="mr-stat-name mr-mode-text">14 countries</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <button type="button" class="game-button" data-action="close">Close</button>
           </dialog>
           <dialog class="mr-dialog" data-dialog="leave" aria-labelledby="mr-leave">
@@ -126,6 +162,14 @@
             <p class="mr-card-text">Your answers and streaks will be cleared.</p>
             <div class="mr-card-actions">
               <button type="button" class="game-button is-primary" data-action="leave">Leave round</button>
+              <button type="button" class="game-button" data-action="close">Keep playing</button>
+            </div>
+          </dialog>
+          <dialog class="mr-dialog" data-dialog="end" aria-labelledby="mr-end">
+            <h2 class="mr-card-title" id="mr-end">End this Quest?</h2>
+            <p class="mr-card-text">Your answers so far are kept, and the whole map is named. This round can’t be continued afterwards.</p>
+            <div class="mr-card-actions">
+              <button type="button" class="game-button is-primary" data-action="finish">End Quest</button>
               <button type="button" class="game-button" data-action="close">Keep playing</button>
             </div>
           </dialog>
@@ -150,7 +194,9 @@
 <script src="/scripts/components/page-heading.js"></script>
 <script src="/scripts/games/meridian/geo.js"></script>
 <script src="/scripts/games/meridian/map.js"></script>
+<script src="/scripts/games/meridian/globe.js"></script>
 <script src="/scripts/games/meridian/roster.js"></script>
+<script src="/scripts/games/meridian/regions.js"></script>
 <script src="/scripts/games/meridian/locate.js"></script>
 <script src="/scripts/games/meridian/page.js"></script>
 <script src="/operation/scripts/atlas.js"></script>
