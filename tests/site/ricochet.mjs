@@ -1,7 +1,9 @@
-// Ricochet in the browser, in four parts that don't depend on each other:
+// Ricochet in the browser, in five parts that don't depend on each other:
 //   layout    six widths in both modes, and every palette: the arena's size, the
 //             scoreboard, where the settings stand (beside the arena only when it
 //             keeps its size), contrast
+//   scores    the scoreboard at sixty sizes in both themes and game modes: names and scores
+//             up to three digits whole and clear of each other and of the tanks
 //   settings  the panel beside the arena and as a pop-out: what is folded away, Tank
 //             Style and colours changed in a match without touching it, mode, sound, focus, pausing and going on,
 //             the window made narrower; all three styles against the hit box
@@ -13,14 +15,14 @@
 //             against real keys; 120 steps a second; reduced motion
 // Needs the local development server; nothing leaves the machine.
 //
-//   node tests/site/ricochet.mjs [layout|settings|powers|play] [folder for pictures]
+//   node tests/site/ricochet.mjs [layout|scores|settings|powers|play] [folder for pictures]
 //
-// Without a name all four run.
+// Without a name all five run.
 import { chromium, SITE } from './lib.mjs';
 
 let bad = 0;
 const args = process.argv.slice(2);
-const part = ['layout', 'settings', 'powers', 'play'].includes(args[0]) ? args.shift() : null;
+const part = ['layout', 'scores', 'settings', 'powers', 'play'].includes(args[0]) ? args.shift() : null;
 const shots = args[0];
 const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
 const browser = await chromium.launch();
@@ -96,6 +98,52 @@ if (!part || part === 'layout') {
     await ctx.close();
   }
   ok(looks.size === 8, 'each palette and mode has its own arena');
+}
+
+if (!part || part === 'scores') {
+  // ── The scoreboard at every size: names and numbers whole, nothing over anything ─────
+  const sizes = [[1920, 1080], [1440, 900], [1440, 780], [1366, 768], [1536, 730], [1280, 720], [1366, 650], [1280, 600], [1024, 768], [1000, 700], [768, 1024], [390, 800], [360, 780]];
+  for (let h = 580; h <= 1000; h += 20) sizes.push([1440, h]);
+  for (let w = 340; w <= 1300; w += 40) sizes.push([w, 800]);
+  const look = p => D(p, () => {
+    const R = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); }, box = s => document.querySelector(s).getBoundingClientRect(), bad = [];
+    const over = (a, b) => a.width && b.width && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 6 && b.top < a.bottom - 6;   // (a line's box is taller than its letters)
+    let tank = 0;
+    for (const i of [0, 1]) {
+      const card = box(`.ricochet-stat[data-side="${i}"]`), num = document.querySelector(`[data-stat="${i}"]`), n = R(document.querySelector(`[data-name="${i}"]`)), t = box(`[data-portrait="${i}"]`), kept = num.textContent;
+      tank = t.width;
+      for (const score of ['0', '88', '188']) {
+        num.textContent = score;
+        const v = R(num), name = R(document.querySelector(`[data-name="${i}"]`)), tk = box(`[data-portrait="${i}"]`);
+        if (over(name, v) || over(name, tk) || over(v, tk) || [name, v, tk].some(b => b.width && (b.left < card.left || b.right > card.right)) || !name.width) bad.push(`side ${i} at ${score}`);
+      }
+      num.textContent = kept;
+      if (!n.width) bad.push('no name');
+    }
+    const r = box('.ricochet-restart'), s = box('.arcade-stats'), f = box('.arcade-field');
+    if (r.left < s.right || r.right > f.right + 1 || r.width < 43 || document.documentElement.scrollWidth > innerWidth) bad.push('the buttons');
+    return { bad, tank: Math.round(tank), wide: Math.round(s.width), size: getComputedStyle(document.querySelector('.ricochet-stat')).fontSize };
+  });
+  // The page's sidebar moves for a moment when the window changes a lot.
+  const settled = p => D(p, async () => { const w = () => document.querySelector('.arcade-stats').getBoundingClientRect().width, wait = () => new Promise(r => setTimeout(r, 30)); for (let was = -1, same = 0, i = 0; same < 3 && i < 60; i++) { await wait(); const now = w(); same = now === was ? same + 1 : 0; was = now; } });
+  for (const theme of ['dark', 'light']) for (const mode of ['ai', 'two']) {
+    const { p, ctx, errors } = await page(1440, 900, theme);
+    ok(await D(p, () => document.documentElement.dataset.mode) === theme, `${theme}, ${mode}`);
+    await p.click(`.ricochet-settings label:has(input[value="${mode}"][name="ricochet-mode"])`);
+    const bad = [], steps = new Map();
+    for (const [w, h] of sizes) {
+      await p.setViewportSize({ width: w, height: h }); await settled(p);
+      const g = await look(p); steps.set(g.wide, g.tank);
+      if (g.bad.length) bad.push(`${w}x${h} (${g.wide}): ${g.bad}`);
+      if (g.wide > 650 && (g.tank !== 83 || g.size !== '52px')) bad.push(`${w}x${h}: not as approved`);
+      if (shots && sizes.indexOf(sizes.find(x => x[0] === w && x[1] === h)) < 13) await p.locator('.arcade-bar').screenshot({ path: `${shots}/bar-${theme}-${mode}-${w}x${h}.png` });
+    }
+    const tanks = [...steps].sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    ok(!bad.length, `${theme}, ${mode}: names and scores up to 188 clear at ${sizes.length} sizes ${bad.slice(0, 4).join('; ')}`);
+    ok(tanks.every((t, i) => !i || t >= tanks[i - 1]) && [0, 45, 54, 83].every(t => tanks.includes(t)), `${theme}, ${mode}: the tanks shrink, then go (${[...new Set(tanks)]})`);
+    ok(errors.length === 0, `no script errors ${errors.join(' ')}`);
+    await ctx.close();
+  }
 }
 
 if (!part || part === 'play') {

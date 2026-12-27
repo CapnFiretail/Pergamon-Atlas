@@ -38,9 +38,11 @@
 [data-game="ricochet"] .arcade-field.is-playing:focus-visible { outline: 1px solid var(--color-border); }
 .ricochet-canvas { display: block; width: 100%; height: 100%; }
 
-/* ── Scoreboard: two equal cards that meet at their numbers ────────────── */
-[data-game="ricochet"] .arcade-bar { align-items: stretch; gap: var(--space-3); }
-[data-game="ricochet"] .arcade-stats { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
+/* ── Scoreboard: two equal cards that meet at their numbers ──────────────
+ * It follows its own width (the bar is as wide as the arena, which a low window narrows,
+ * not as the panel): see "The scoreboard with less room" below. */
+[data-game="ricochet"] .arcade-bar { container: ricochet-bar / inline-size; align-items: stretch; gap: var(--space-3); }
+[data-game="ricochet"] .arcade-stats { container: ricochet-scores / inline-size; flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
 .ricochet-stat {
   display: flex;
   align-items: center;
@@ -255,21 +257,40 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 @keyframes ricochet-callout { 12%, 70% { opacity: 1; } }
 @keyframes ricochet-banner { from { opacity: 0; transform: translate(-50%, -10px); } }
 
-@container arcade (max-width: 700px) {
-  .ricochet-portrait { display: none; }
-  .is-band .ricochet-band-tank { display: none; }
-  .is-start .arcade-card-title { font-size: 30px; }
-  .is-band .arcade-card { gap: var(--space-2); padding: var(--space-4); }
-  .ricochet-stat { font-size: 40px; padding: 0 var(--space-3); }
-  .ricochet-stat[data-side="1"] { padding: 0 var(--space-3); }
+/* The scoreboard with less room. Names and numbers up to three digits always fit: first the
+ * tanks and the spacing shrink, then the tanks go, then each name stands over its number. */
+@container ricochet-scores (max-width: 650px) {
+  .ricochet-stat, .ricochet-stat[data-side="1"] { gap: var(--space-2); padding: 0 var(--space-3); font-size: 40px; }
+  .ricochet-portrait { max-width: 54px; max-height: 36px; }
 }
-@container arcade (max-width: 560px) {
-  [data-game="ricochet"] .arcade-bar, [data-game="ricochet"] .arcade-stats { gap: var(--space-2); }
+@container ricochet-scores (max-width: 530px) {
+  .ricochet-stat, .ricochet-stat[data-side="1"] { font-size: 36px; }
+  .ricochet-portrait { max-width: 45px; max-height: 30px; }
+}
+@container ricochet-scores (max-width: 465px) {
+  .ricochet-portrait { display: none; }
+}
+@container ricochet-scores (max-width: 376px) {
   .ricochet-stat, .ricochet-stat[data-side="1"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 var(--space-2); font-size: 32px; }
   .ricochet-stat[data-side="1"] { align-items: flex-end; }
   .ricochet-stat dt { flex: none; }
+}
+@container ricochet-scores (max-width: 208px) {
+  .ricochet-stat, .ricochet-stat[data-side="1"] { padding: 0 var(--space-1); }
+  .ricochet-stat dt { font-size: 14px; }
+}
+@container ricochet-bar (max-width: 440px) {
   .ricochet-restart, [data-game="ricochet"] .arcade-tools .arcade-tool { width: 44px; padding: 0; }
   .ricochet-restart-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@container arcade (max-width: 700px) {
+  .is-band .ricochet-band-tank { display: none; }
+  .is-start .arcade-card-title { font-size: 30px; }
+  .is-band .arcade-card { gap: var(--space-2); padding: var(--space-4); }
+}
+@container arcade (max-width: 560px) {
+  [data-game="ricochet"] .arcade-bar, [data-game="ricochet"] .arcade-stats { gap: var(--space-2); }
   [data-game="ricochet"] .arcade-overlay { padding: 0; }
   [data-game="ricochet"] .arcade-card-actions .game-button { min-width: 0; }
 }
