@@ -24,6 +24,13 @@ server refuses any Game Library with Ricochet in it, also one started from the b
 The shared files' header comments name games that are only on the development branch: they are
 its files, unchanged, so that the two branches merge.
 
+## After the founder's review on staging (2026-12-27)
+
+Red against blue by default in both modes (colours already chosen are kept); the start in the
+pause screen's band; its moving shot without the line it follows; no explanation above Start
+when changing the mode. Nothing else changed since `4a711ce`. **Staging's route is registered and
+verified (the founder, 2026-12-27);** production's isn't.
+
 ## 1. Database: staging, later production
 
 SQL Editor, role `postgres`, no text selected; check the project in the address: staging

@@ -272,7 +272,7 @@ if (!part || part === 'settings') {
   ok(!(await open('more')) && await D(p, () => document.activeElement.dataset.fold) === 'more' && (await state(p)).page === 'playing', 'Escape folds it away again, focus on the gear');
   await p.click('[data-action="sound"]');
   ok(await D(p, () => localStorage.getItem('pa-ricochet-sound')) === 'off' && await D(p, () => document.querySelector('[data-action="sound"]').getAttribute('aria-pressed')) === 'false' && (await state(p)).page === 'playing', 'sound off, without pausing');
-  // ── Colours: always three different ones ────────────────────────────────
+  // ── Colours: an opponent's never Player 1's ────────────────────────────────
   const colour = (side, id) => p.click(`[data-color-row="${side}"] label:has(input[value="${id}"])`);
   const worn = () => D(p, () => [0, 1].map(i => { const c = getComputedStyle(document.querySelector(`.ricochet-stat[data-side="${i}"]`)).getPropertyValue('--livery'); return Object.keys(PergamonRicochet.art.TANKS).find(k => PergamonRicochet.art.rgb(PergamonRicochet.art.TANKS[k].body) === c.trim()); }).join() + ' ' + [...document.querySelectorAll('[data-colors] input:checked')].map(i => i.value).join());
   await p.click('[data-fold="more"]'); await p.waitForTimeout(260);
@@ -283,7 +283,7 @@ if (!part || part === 'settings') {
   ok(await worn() === 'blue,green blue,green', 'taking Player 2’s colour trades them');
   await colour(1, 'yellow');
   await p.click('.ricochet-settings label:has(input[value="ai"])'); await p.click('[data-action="change-mode"]');
-  ok(await worn() === 'blue,green blue,green' && /Atlas AI/.test(await p.innerText('[data-color-row="1"]')), 'Atlas AI has its own, never one a player has');
+  ok(await worn() === 'blue,green blue,green' && /Atlas AI/.test(await p.innerText('[data-color-row="1"]')), 'Atlas AI has its own, never Player 1’s');
   await colour(1, 'red');
   await p.click('.ricochet-settings label:has(input[value="two"])'); await p.click('[data-action="change-mode"]');
   ok(await worn() === 'blue,yellow blue,yellow', 'each keeps its colour through a change of mode');
@@ -300,6 +300,16 @@ if (!part || part === 'settings') {
   await D(p, () => localStorage.setItem('pa-ricochet-tank', 'bitshift')); await p.reload(); await p.waitForTimeout(300);
   ok(await D(p, () => PergamonRicochet.debug.design()) === 'simple', 'a style there is not: the first');
 
+  // The defaults, what was kept before them, and the trade when both opponents are blue.
+  const wear = async kept => { await D(p, k => k ? localStorage.setItem('pa-ricochet-colors', k) : localStorage.removeItem('pa-ricochet-colors'), kept && JSON.stringify(kept)); await p.reload(); await p.waitForTimeout(300); const r = []; for (const mode of ['two', 'ai']) { await p.click(`.ricochet-settings label:has(input[value="${mode}"][name="ricochet-mode"])`); r.push((await worn()).split(' ')[0]); } return r.join(' '); };
+  ok(await wear(null) === 'red,blue red,blue', 'red and blue by default, in both modes');
+  await p.click('[data-fold="more"]'); await p.waitForTimeout(260);
+  await colour(1, 'red');
+  const ai = await worn(); await p.click('.ricochet-settings label:has(input[value="two"][name="ricochet-mode"])');
+  ok(ai === 'blue,red blue,red' && await worn() === 'blue,red blue,red', 'Atlas AI taking red trades, and Player 2 isn’t left in Player 1’s blue');
+  ok(await wear({ one: 'red', two: 'blue', ai: 'yellow' }) === 'red,blue red,yellow' && await wear({ one: 'green', two: 'red', ai: 'blue' }) === 'green,red green,blue', 'colours kept from before are kept');
+  ok(await wear({ one: 'red', two: 'red', ai: 'blue' }) === 'red,blue red,blue', 'two alike in one match: the defaults');
+
   // ── What is seen is what can be hit ─────────────────────────────────────
   const fit = await D(p, () => PergamonRicochet.art.DESIGNS.map(d => {
     const T = PergamonRicochet.rules.TANK, k = 4, c = document.createElement('canvas'); c.width = c.height = 80 * k;
@@ -314,6 +324,27 @@ if (!part || part === 'settings') {
     return { id: d.id, cover: inside / all, out, ahead, muzzle: T.muzzle };
   }));
   for (const f of fit) ok(f.cover > 0.84 && f.out < 1.5 && Math.abs(f.ahead - f.muzzle) < 2, `${f.id}: fills ${Math.round(f.cover * 100)}% of the hit box, nothing beside it, its muzzle where shells start (${f.out.toFixed(1)}, ${f.ahead.toFixed(1)})`);
+  // ── The band: before a match and paused ─────────────────────────────────
+  const band = () => D(p, () => { const q = s => document.querySelector(s), f = q('.arcade-field').getBoundingClientRect(), c = q('.arcade-card').getBoundingClientRect(), t = q('.arcade-card-title'), r = document.createRange(); r.selectNodeContents(t); const w = r.getBoundingClientRect(), [a, b] = [0, 1].map(i => q(`[data-band-tank="${i}"]`).getBoundingClientRect()), shot = document.querySelectorAll('.ricochet-band-shot path'), cs = getComputedStyle(shot[0]); return { title: getComputedStyle(t).textTransform === 'uppercase' && t.textContent, full: Math.abs(c.width - f.width) < 6, clear: !a.width || [w, ...['.arcade-card-text', '[data-action="play"]', '.arcade-card-actions button:not([hidden]):last-of-type', '[data-action="two"]'].map(s => q(s) && q(s).getBoundingClientRect())].every(x => !x || !x.width || (a.right - 4 < x.left && x.right < b.left + 4)), blur: /blur/.test(getComputedStyle(q('.ricochet-canvas')).filter), rails: getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(226, 72, 77)') && getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(62, 132, 240)'), shots: shot.length, moves: cs.animationName === 'ricochet-shot' && cs.strokeDasharray !== 'none', buttons: [...document.querySelectorAll('.arcade-card-actions button')].filter(e => e.offsetWidth).map(e => e.textContent).join() }; });
+  await wear(null);
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1536, 730], [1366, 650], [1280, 720], [1000, 800], [1000, 700], [768, 1024], [390, 800]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
+    const b = await band();
+    ok(b.title === 'Ricochet' && b.full && b.clear && b.blur && b.rails && b.shots === 1 && b.moves && b.buttons === 'Atlas AI,Two Players', `${w}x${h}: the start in the band, its shot without a line (${JSON.stringify(b)})`);
+  }
+  await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(150);
+  await p.click('[data-action="play"]'); await live(p);
+  ok(await D(p, () => getComputedStyle(document.querySelector('.ricochet-canvas')).filter) === 'none', 'the match begins: the arena clear again');
+  for (const [to, was] of [['two', 'ai'], ['ai', 'two']]) {
+    await p.click(`.ricochet-settings label:has(input[value="${to}"][name="ricochet-mode"])`);
+    ok((await state(p)).mode === was && (await p.innerText('[data-change]')).trim() === (to === 'two' ? 'Start Two Players' : 'Start Atlas AI'), `to ${to}: only the button`);
+    await p.click('[data-action="change-mode"]');
+    const s = await state(p); ok(s.mode === to && s.round === 1 && s.score.join() === '0,0', 'and it starts a new match');
+  }
+  await p.keyboard.press('p');
+  const paused = await band();
+  ok(paused.title === 'Paused' && paused.full && paused.clear && paused.blur && paused.rails && paused.shots === 1 && paused.moves && paused.buttons === 'Resume,Restart Round', 'paused: the same band');
+  await p.reload(); await p.waitForTimeout(200);
   ok(errors.length === 0, `no script errors ${errors.join(' ')}`);
 
   // ── As a pop-out ────────────────────────────────────────────────────────

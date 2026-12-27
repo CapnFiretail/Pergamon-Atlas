@@ -18,8 +18,8 @@
 //   settings  two views of one panel: everything, and Power Ups. The controls (?), Tank Style
 //             and the tanks' colours (the gear) are folded away, as Meridian's settings are.
 //             What is Coming Soon is a line of text, not a control.
-//             Player 1, Player 2 and Atlas AI each have a colour, always three
-//             different ones: taking another's trades with it. One panel, two places,
+//             Player 1 (red), Player 2 and Atlas AI (both blue) each have a colour;
+//             an opponent's is never Player 1's: taking the other's trades with it. One panel, two places,
 //             by the room there is (place): beside the arena when it fits without
 //             making the arena smaller, always open, and using it doesn't pause;
 //             otherwise under the bar's Settings button, which pauses, and closing
@@ -33,7 +33,7 @@
   const M = X.maze, R = X.rules, art = X.art;
   if (!R || !X.ai || !X.effects || !X.powerConfig || !A.clock || !A.shell || !root) return;
 
-  const colors = Object.assign({ one: 'red', two: 'blue', ai: 'yellow' }, readColorsKept());
+  const colors = Object.assign({ one: 'red', two: 'blue', ai: 'blue' }, readColorsKept());
   const COLORS = { get ai() { return [colors.one, colors.ai]; }, get two() { return [colors.one, colors.two]; } };
   const GROW = 0.45;                                         // seconds the walls take to rise
   let m = R.create({ mode: 'ai' });                         // the arena behind the start card
@@ -61,11 +61,11 @@
   });
   const clock = A.clock.createClock({ onTick: tick, onFrame: render, maxSteps: 8 });
   function stored(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
-  // The colours kept from last time, if they are three different ones.
+  // The colours kept from last time, if neither opponent has Player 1's.
   function readColorsKept() {
     try {
       const c = JSON.parse(stored('pa-ricochet-colors'));
-      return ['one', 'two', 'ai'].every(k => Object.prototype.hasOwnProperty.call(art.TANKS, c[k])) && new Set([c.one, c.two, c.ai]).size === 3 ? c : null;
+      return ['one', 'two', 'ai'].every(k => Object.prototype.hasOwnProperty.call(art.TANKS, c[k])) && c.one !== c.two && c.one !== c.ai ? c : null;
     } catch (e) { return null; }
   }
   const name = side => side === 0 ? 'Player 1' : m.mode === 'ai' ? 'Atlas AI' : 'Player 2';
@@ -187,13 +187,14 @@
   function card() {
     if (phase === 'playing' || (playOn && popped())) return null;   // the arena stays in view behind the settings
     if (phase === 'paused') return { title: 'Paused', text: 'Space to resume', play: 'Resume', restart: true };
-    return { title: shell.title, text: 'One hit wins the round. Shells bounce off walls, and yours can hit you.', play: 'Atlas AI' };
+    return { title: shell.title, text: 'One hit wins the round. Your own shells can hit you.', play: 'Atlas AI' };
   }
   function update() {
     const c = card();
     shell.card(c);
     shell.sync();
-    shell.field.classList.toggle('is-paused', phase === 'paused' && !!c);
+    shell.field.classList.toggle('is-band', !!c);
+    shell.field.classList.toggle('is-start', phase === 'ready');
     two.hidden = phase !== 'ready';
     two.classList.toggle('is-primary', phase === 'ready' && m.mode === 'two');
     playBtn.classList.toggle('is-primary', phase !== 'ready' || m.mode === 'ai');
@@ -241,7 +242,7 @@
     panel.querySelectorAll('[data-keys-for]').forEach(k => { k.hidden = k.dataset.keysFor !== m.mode; });
     [0, 1].forEach(i => {
       portrait($(`[data-portrait="${i}"]`), ids[i], design, i ? Math.PI : 0, 1.25);
-      portrait($(`[data-pause-tank="${i}"]`), ids[i], design, i ? Math.PI : 0, 1.9);
+      portrait($(`[data-band-tank="${i}"]`), ids[i], design, i ? Math.PI : 0, 1.9);
     });
     panel.querySelectorAll('[data-style]').forEach(c => portrait(c, ids[0], c.dataset.style, 0, 0.8));
     [0, 1].forEach(i => {
@@ -294,12 +295,14 @@
     }));
     return row;
   }));
-  // A colour another has is traded for this one's own.
+  // Player 1 and the opponent trade when one takes the other's colour. The two opponents,
+  // Player 2 and Atlas AI, never meet: they may wear the same.
   function paint(side, id) {
-    const who = side === 0 ? 'one' : m.mode === 'ai' ? 'ai' : 'two', other = Object.keys(colors).find(k => colors[k] === id);
-    if (other === who) return;
-    if (other) colors[other] = colors[who];
+    const who = side === 0 ? 'one' : m.mode === 'ai' ? 'ai' : 'two', before = colors.one;
+    if (colors[who] === id) return;
+    if (who !== 'one' && id === before) colors.one = colors[who];
     colors[who] = id;
+    for (const k of ['two', 'ai']) if (colors[k] === colors.one) colors[k] = before;
     try { window.localStorage.setItem('pa-ricochet-colors', JSON.stringify(colors)); } catch (e) { /* no storage */ }
     ids = COLORS[m.mode];
     shell.announce([0, 1].map(i => `${name(i)}: ${art.TANKS[ids[i]].name}.`).join(' '));

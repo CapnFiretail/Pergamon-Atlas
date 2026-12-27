@@ -181,13 +181,13 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 .ricochet-switch:checked::before { background: var(--color-accent); transform: translateX(16px); }
 .ricochet-switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
-/* ── Paused: the arena dims behind a band from side to side, a tank at each end and a
+/* ── Before a match and paused: the arena dims behind a band from side to side, a tank at each end and a
  * shell on its way between them. The buttons are the arcade card's. ─────── */
-.ricochet-pause-shot, .ricochet-pause-tank { display: none; }
-.is-paused .ricochet-canvas { filter: saturate(0.55) blur(2px); }
-.is-paused .ricochet-banner, .is-paused .ricochet-callout { visibility: hidden; }
-[data-game="ricochet"] .is-paused .arcade-overlay { padding: 0; }
-.is-paused .arcade-card {
+.ricochet-band-shot, .ricochet-band-tank { display: none; }
+.is-band .ricochet-canvas { filter: saturate(0.55) blur(2px); }
+.is-band .ricochet-banner, .is-band .ricochet-callout { visibility: hidden; }
+[data-game="ricochet"] .is-band .arcade-overlay { padding: 0; }
+.is-band .arcade-card {
   --band: color-mix(in srgb, var(--color-background) 90%, transparent);
   position: relative;
   gap: var(--space-3);
@@ -200,18 +200,22 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
   border-radius: 0;
   background: var(--band);
   box-shadow: none;
-  animation: ricochet-pause 0.22s ease-out;
+  animation: ricochet-band 0.22s ease-out;
 }
-.is-paused .arcade-card > :not(svg, canvas) { position: relative; }
-.is-paused .arcade-card-title { color: var(--color-text-primary); font-size: clamp(30px, 8cqw, 76px); font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
-.is-paused .arcade-card-actions .game-button:not(.is-primary) { background: var(--color-background); }
-.is-paused .ricochet-pause-shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: var(--color-text-secondary); }
-.ricochet-pause-shot path { vector-effect: non-scaling-stroke; stroke-width: 2; opacity: 0.16; }
-.ricochet-pause-shot path + path { stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 97; opacity: 0.9; animation: ricochet-shot 5s linear infinite; }
-.is-paused .ricochet-pause-tank { position: absolute; top: 50%; display: block; translate: 0 -50%; }
-.ricochet-pause-tank[data-pause-tank="0"] { left: 5%; }
-.ricochet-pause-tank[data-pause-tank="1"] { right: 5%; }
-@keyframes ricochet-pause { from { opacity: 0; transform: scaleY(0.6); } }
+.is-band .arcade-card > :not(svg, canvas) { position: relative; }
+.is-band .arcade-card-title { color: var(--color-text-primary); font-size: clamp(30px, 8cqw, 76px); font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+/* The longer word, clear of the tanks: by the arena's width, not the panel's. */
+.is-start .arcade-overlay { container: ricochet-start / inline-size; }
+.is-start .arcade-card-title { font-size: clamp(24px, 12cqw - 36px, 76px); }
+@container ricochet-start (min-width: 561px) { .is-start .arcade-card-text { max-width: calc(90cqw - 266px); } }
+@container ricochet-start (max-width: 560px) { .is-band.is-start .ricochet-band-tank { display: none; } }   /* no room beside the buttons */
+.is-band .arcade-card-actions .game-button:not(.is-primary) { background: var(--color-background); }
+.is-band .ricochet-band-shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; }
+.ricochet-band-shot path { vector-effect: non-scaling-stroke; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 97; opacity: 0.9; animation: ricochet-shot 5s linear infinite; }
+.is-band .ricochet-band-tank { position: absolute; top: 50%; display: block; translate: 0 -50%; }
+.ricochet-band-tank[data-band-tank="0"] { left: 5%; }
+.ricochet-band-tank[data-band-tank="1"] { right: 5%; }
+@keyframes ricochet-band { from { opacity: 0; transform: scaleY(0.6); } }
 @keyframes ricochet-shot { from { stroke-dashoffset: 3; } to { stroke-dashoffset: -97; } }
 
 /* ── Over the arena ────────────────────────────────────────────────────── */
@@ -253,8 +257,9 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 
 @container arcade (max-width: 700px) {
   .ricochet-portrait { display: none; }
-  .is-paused .ricochet-pause-tank { display: none; }
-  .is-paused .arcade-card { gap: var(--space-2); padding: var(--space-4); }
+  .is-band .ricochet-band-tank { display: none; }
+  .is-start .arcade-card-title { font-size: 30px; }
+  .is-band .arcade-card { gap: var(--space-2); padding: var(--space-4); }
   .ricochet-stat { font-size: 40px; padding: 0 var(--space-3); }
   .ricochet-stat[data-side="1"] { padding: 0 var(--space-3); }
 }
@@ -271,6 +276,6 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 @media (prefers-reduced-motion: reduce) {
   .ricochet-callout.is-on { animation-timing-function: step-end; }
   .ricochet-fold, .ricochet-color::before, .ricochet-switch::before, .ricochet-power img, .ricochet-restart .game-icon { transition: none; }
-  .ricochet-pause-shot path + path { display: none; }
-  .is-paused .arcade-card, .ricochet-banner, .ricochet-stat.is-scored, .ricochet-stat.is-scored .arcade-stat-value { animation: none; }
+  .ricochet-band-shot path { display: none; }
+  .is-band .arcade-card, .ricochet-banner, .ricochet-stat.is-scored, .ricochet-stat.is-scored .arcade-stat-value { animation: none; }
 }
