@@ -29,7 +29,9 @@ its files, unchanged, so that the two branches merge.
 Red against blue by default in both modes (colours already chosen are kept); the start in the
 pause screen's band; its moving shot without the line it follows; no explanation above Start
 when changing the mode. The scoreboard's names and scores no longer run into each other or the
-tanks in low or narrow windows. Nothing else changed since `4a711ce`. **Staging's route is registered and
+tanks in low or narrow windows. The bands say no more than their title, and their two choices are
+one control like the settings' Game Mode, whose highlight slides before the choice is carried out.
+Nothing else changed since `4a711ce`. **Staging's route is registered and
 verified (the founder, 2026-12-27);** production's isn't.
 
 ## 1. Database: staging, later production

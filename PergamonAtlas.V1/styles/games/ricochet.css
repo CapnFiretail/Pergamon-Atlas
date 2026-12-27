@@ -184,17 +184,19 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 .ricochet-switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* ── Before a match and paused: the arena dims behind a band from side to side, a tank at each end and a
- * shell on its way between them. The buttons are the arcade card's. ─────── */
+ * shell on its way between them. Its two choices are the settings' segmented control,
+ * on buttons, with a highlight that slides (game.js, pick). ─────────────── */
 .ricochet-band-shot, .ricochet-band-tank { display: none; }
 .is-band .ricochet-canvas { filter: saturate(0.55) blur(2px); }
 .is-band .ricochet-banner, .is-band .ricochet-callout { visibility: hidden; }
-[data-game="ricochet"] .is-band .arcade-overlay { padding: 0; }
+/* The title's size is taken here, by the panel's width; what is in it goes by the arena's. */
+[data-game="ricochet"] .is-band .arcade-overlay { container: ricochet-band / inline-size; padding: 0; font-size: clamp(30px, 8cqw, 76px); }
 .is-band .arcade-card {
   --band: color-mix(in srgb, var(--color-background) 90%, transparent);
   position: relative;
-  gap: var(--space-3);
+  gap: var(--space-6);
   width: 100%;
-  padding: var(--space-8) var(--space-4) var(--space-6);
+  padding: var(--space-8) var(--space-4);
   overflow: hidden;
   border: solid transparent;
   border-width: 4px 0;
@@ -205,13 +207,27 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
   animation: ricochet-band 0.22s ease-out;
 }
 .is-band .arcade-card > :not(svg, canvas) { position: relative; }
-.is-band .arcade-card-title { color: var(--color-text-primary); font-size: clamp(30px, 8cqw, 76px); font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+.is-band .arcade-card-title { color: var(--color-text-primary); font-size: inherit; font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
 /* The longer word, clear of the tanks: by the arena's width, not the panel's. */
-.is-start .arcade-overlay { container: ricochet-start / inline-size; }
 .is-start .arcade-card-title { font-size: clamp(24px, 12cqw - 36px, 76px); }
-@container ricochet-start (min-width: 561px) { .is-start .arcade-card-text { max-width: calc(90cqw - 266px); } }
-@container ricochet-start (max-width: 560px) { .is-band.is-start .ricochet-band-tank { display: none; } }   /* no room beside the buttons */
-.is-band .arcade-card-actions .game-button:not(.is-primary) { background: var(--color-background); }
+@container ricochet-band (max-width: 680px) { .is-band:not(.is-start) .arcade-card-title { font-size: clamp(24px, 12cqw - 30px, 76px); } }
+@container ricochet-band (max-width: 580px) { [data-game="ricochet"] .is-band .ricochet-band-tank { display: none; } }   /* no room beside the choices */
+.ricochet-choice { position: relative; width: min(100%, 280px); }
+.ricochet-choice::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1) auto var(--space-1) var(--space-1);
+  width: calc((100% - 3 * var(--space-1)) / 2);
+  border-radius: var(--radius-item);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.ricochet-choice.is-second::before { transform: translateX(calc(100% + var(--space-1))); }
+.ricochet-choice .game-segment { border: 0; background: transparent; transition: color 0.22s ease, background-color 0.22s ease; }
+.ricochet-choice .game-segment:not(.is-chosen):hover { background: var(--color-surface-hover); }
+.ricochet-choice .game-segment.is-chosen { color: var(--color-accent-text); }
+.ricochet-choice .game-segment:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .is-band .ricochet-band-shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; }
 .ricochet-band-shot path { vector-effect: non-scaling-stroke; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 97; opacity: 0.9; animation: ricochet-shot 5s linear infinite; }
 .is-band .ricochet-band-tank { position: absolute; top: 50%; display: block; translate: 0 -50%; }
@@ -286,17 +302,17 @@ button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outli
 
 @container arcade (max-width: 700px) {
   .is-band .ricochet-band-tank { display: none; }
+  .is-band .arcade-card-title { font-size: inherit; }
   .is-start .arcade-card-title { font-size: 30px; }
-  .is-band .arcade-card { gap: var(--space-2); padding: var(--space-4); }
+  .is-band .arcade-card { gap: var(--space-4); padding: var(--space-5) var(--space-4); }
 }
 @container arcade (max-width: 560px) {
   [data-game="ricochet"] .arcade-bar, [data-game="ricochet"] .arcade-stats { gap: var(--space-2); }
   [data-game="ricochet"] .arcade-overlay { padding: 0; }
-  [data-game="ricochet"] .arcade-card-actions .game-button { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ricochet-callout.is-on { animation-timing-function: step-end; }
-  .ricochet-fold, .ricochet-color::before, .ricochet-switch::before, .ricochet-power img, .ricochet-restart .game-icon { transition: none; }
+  .ricochet-fold, .ricochet-color::before, .ricochet-switch::before, .ricochet-power img, .ricochet-restart .game-icon, .ricochet-choice::before, .ricochet-choice .game-segment { transition: none; }
   .ricochet-band-shot path { display: none; }
   .is-band .arcade-card, .ricochet-banner, .ricochet-stat.is-scored, .ricochet-stat.is-scored .arcade-stat-value { animation: none; }
 }

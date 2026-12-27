@@ -46,6 +46,7 @@ async function page(width, height, mode, opts, powers = NONE) {
 const D = (p, f, a) => p.evaluate(f, a);
 const state = p => D(p, () => { const d = PergamonRicochet.debug, s = d.state(); return { page: d.phase(), phase: s.phase, mode: s.mode, round: s.round, score: s.score.slice(), tanks: s.tanks.map(t => ({ x: t.x, y: t.y, a: t.a, v: t.v, alive: t.alive })), shells: s.shells.map(b => b.owner), arena: JSON.stringify([s.arena.east, s.arena.south]) }; });
 const until = (p, f, a, timeout = 8000) => p.waitForFunction(f, a, { timeout }).then(() => true, () => false);
+const begun = p => until(p, () => PergamonRicochet.debug.phase() === 'playing');   // the band's highlight slides first
 const live = p => until(p, () => PergamonRicochet.debug.state().phase === 'live');
 const bar = p => D(p, () => [0, 1].map(i => document.querySelector(`[data-name="${i}"]`).textContent + ' ' + document.querySelector(`[data-stat="${i}"]`).textContent));
 // An open field with the tanks put where the test wants them.
@@ -150,7 +151,7 @@ if (!part || part === 'play') {
   // ── Two players by real keys ────────────────────────────────────────────
   const { p, ctx, errors } = await page(1440, 900, 'dark');
   ok(await D(p, () => document.querySelector('[data-action="restart-round"]').disabled), 'before a match there is no round to restart');
-  await p.click('[data-action="two"]');
+  await p.click('[data-action="two"]'); await begun(p);
   let s = await state(p);
   ok(s.mode === 'two' && s.page === 'playing' && s.phase === 'ready' && await p.textContent('[data-banner]') === 'Round 1', 'Two Players: round 1, a count-in');
   await p.keyboard.down('w');
@@ -230,7 +231,7 @@ if (!part || part === 'play') {
   await p.click('.arcade-field', { position: { x: 5, y: 5 } }); await p.keyboard.press(' ');
   ok((await state(p)).page === 'playing' && await p.isHidden('[data-overlay]'), 'Space plays on');
   await p.keyboard.press('p');
-  await p.click('.arcade-card [data-action="restart"]');
+  await p.click('.arcade-card [data-action="restart"]'); await begun(p);
   ok((await state(p)).page === 'playing' && (await state(p)).round === 5, 'the band’s Restart Round too');
   await p.keyboard.press('p');
   await p.click('[data-action="restart-round"]');
@@ -284,7 +285,7 @@ if (!part || part === 'settings') {
   // ── Beside the arena ────────────────────────────────────────────────────
   const { p, ctx, errors } = await page(1440, 900, 'dark');
   await p.click('.ricochet-settings label:has(input[value="two"])');
-  ok((await bar(p)).join() === 'Player 1 0,Player 2 0' && await p.isHidden('[data-change]') && await D(p, () => document.querySelector('[data-action="two"]').classList.contains('is-primary')), 'before a match a mode is simply chosen');
+  ok((await bar(p)).join() === 'Player 1 0,Player 2 0' && await p.isHidden('[data-change]') && await D(p, () => document.querySelector('[data-action="two"]').classList.contains('is-chosen')), 'before a match a mode is simply chosen');
   await p.click('[data-action="two"]');
   await live(p);
   const arena0 = await state(p), size = await box(p);
@@ -373,14 +374,73 @@ if (!part || part === 'settings') {
   }));
   for (const f of fit) ok(f.cover > 0.84 && f.out < 1.5 && Math.abs(f.ahead - f.muzzle) < 2, `${f.id}: fills ${Math.round(f.cover * 100)}% of the hit box, nothing beside it, its muzzle where shells start (${f.out.toFixed(1)}, ${f.ahead.toFixed(1)})`);
   // ── The band: before a match and paused ─────────────────────────────────
-  const band = () => D(p, () => { const q = s => document.querySelector(s), f = q('.arcade-field').getBoundingClientRect(), c = q('.arcade-card').getBoundingClientRect(), t = q('.arcade-card-title'), r = document.createRange(); r.selectNodeContents(t); const w = r.getBoundingClientRect(), [a, b] = [0, 1].map(i => q(`[data-band-tank="${i}"]`).getBoundingClientRect()), shot = document.querySelectorAll('.ricochet-band-shot path'), cs = getComputedStyle(shot[0]); return { title: getComputedStyle(t).textTransform === 'uppercase' && t.textContent, full: Math.abs(c.width - f.width) < 6, clear: !a.width || [w, ...['.arcade-card-text', '[data-action="play"]', '.arcade-card-actions button:not([hidden]):last-of-type', '[data-action="two"]'].map(s => q(s) && q(s).getBoundingClientRect())].every(x => !x || !x.width || (a.right - 4 < x.left && x.right < b.left + 4)), blur: /blur/.test(getComputedStyle(q('.ricochet-canvas')).filter), rails: getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(226, 72, 77)') && getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(62, 132, 240)'), shots: shot.length, moves: cs.animationName === 'ricochet-shot' && cs.strokeDasharray !== 'none', buttons: [...document.querySelectorAll('.arcade-card-actions button')].filter(e => e.offsetWidth).map(e => e.textContent).join() }; });
+  const band = () => D(p, () => { const q = s => document.querySelector(s), f = q('.arcade-field').getBoundingClientRect(), c = q('.arcade-card').getBoundingClientRect(), t = q('.arcade-card-title'), r = document.createRange(); r.selectNodeContents(t); const w = r.getBoundingClientRect(), [a, b] = [0, 1].map(i => q(`[data-band-tank="${i}"]`).getBoundingClientRect()), shot = document.querySelectorAll('.ricochet-band-shot path'), cs = getComputedStyle(shot[0]); return { title: getComputedStyle(t).textTransform === 'uppercase' && t.textContent, full: Math.abs(c.width - f.width) < 6, clear: !a.width || [w, ...['.arcade-card-text', '[data-action="play"]', '.arcade-card-actions button:not([hidden]):last-of-type', '[data-action="two"]'].map(s => q(s) && q(s).getBoundingClientRect()), q('.ricochet-choice').getBoundingClientRect()].every(x => !x || !x.width || (a.right - 4 < x.left && x.right < b.left + 4)), blur: /blur/.test(getComputedStyle(q('.ricochet-canvas')).filter), rails: getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(226, 72, 77)') && getComputedStyle(q('.arcade-card')).borderImageSource.includes('rgb(62, 132, 240)'), shots: shot.length, moves: cs.animationName === 'ricochet-shot' && cs.strokeDasharray !== 'none', buttons: [...document.querySelectorAll('.arcade-card-actions button')].filter(e => e.offsetWidth).map(e => e.textContent).join() }; });
   await wear(null);
-  for (const [w, h] of [[1920, 1080], [1440, 900], [1536, 730], [1366, 650], [1280, 720], [1000, 800], [1000, 700], [768, 1024], [390, 800]]) {
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1536, 730], [1366, 650], [1280, 720], [1000, 800], [1000, 700], [768, 1024], [390, 800], [360, 780]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
     const b = await band();
     ok(b.title === 'Ricochet' && b.full && b.clear && b.blur && b.rails && b.shots === 1 && b.moves && b.buttons === 'Atlas AI,Two Players', `${w}x${h}: the start in the band, its shot without a line (${JSON.stringify(b)})`);
   }
   await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(150);
+  // The two choices: the settings' control on buttons, with a highlight that slides.
+  const choice = q => D(q, () => {
+    const c = document.querySelector('.ricochet-choice'), o = document.querySelector('.ricochet-settings .game-segmented'), a = getComputedStyle(c), z = getComputedStyle(o), h = getComputedStyle(c, '::before'), on = getComputedStyle(c.querySelector('.is-chosen')), was = getComputedStyle(o.querySelector('.game-segment:has(input:checked)')), off = [...c.querySelectorAll('.game-segment:not(.is-chosen)')].find(e => e.offsetWidth), seen = [...c.children].filter(e => e.offsetWidth);
+    return { same: ['borderColor', 'borderRadius', 'backgroundColor', 'padding'].every(k => a[k] === z[k]) && h.backgroundColor === was.backgroundColor && h.boxShadow === was.boxShadow && h.borderRadius === was.borderRadius && on.color === was.color && on.fontSize === was.fontSize && on.fontWeight === was.fontWeight && getComputedStyle(off).color === getComputedStyle(o.querySelector('.game-segment:not(:has(input:checked))')).color,
+      on: c.querySelector('.is-chosen').textContent, at: Math.round(new DOMMatrix(h.transform).e / (seen[1].offsetLeft - seen[0].offsetLeft) * 100), width: Math.abs(parseFloat(h.width) - seen[0].offsetWidth) < 1, tall: seen.every(e => e.offsetHeight >= 44), text: document.querySelector('.arcade-card').innerText.trim().split(/\s*\n\s*/).join('|'), page: PergamonRicochet.debug.phase() };
+  });
+  // Every 20ms from a press until the band is gone.
+  const slide = async (q, sel) => D(q, sel => new Promise(done => { const c = document.querySelector('.ricochet-choice'), at = [], t0 = performance.now(); document.querySelector(sel).click(); (function look() { if (PergamonRicochet.debug.phase() === 'playing' || performance.now() - t0 > 1500) return done({ ms: Math.round(performance.now() - t0), at }); at.push(Math.round(new DOMMatrix(getComputedStyle(c, '::before').transform).e)); setTimeout(look, 20); })(); }), sel);
+  const slid = r => r.ms >= 220 && r.ms < 600 && new Set(r.at).size >= 4 && r.at.every((v, i) => !i || v >= r.at[i - 1]) && r.at[r.at.length - 1] > 100;
+  for (const theme of ['dark', 'light']) {
+    const q = await page(1440, 900, theme);
+    await q.p.waitForTimeout(300);
+    let c = await choice(q.p);
+    ok(c.same && c.on === 'Atlas AI' && c.at === 0 && c.width && c.tall && c.text === 'RICOCHET|Atlas AI|Two Players', `${theme}: the start’s choices as Game Mode in the settings, no text ${JSON.stringify(c)}`);
+    if (shots) await q.p.locator('.arcade-column').screenshot({ path: `${shots}/band-start-${theme}.png` });
+    await q.p.click('.ricochet-settings label:has(input[value="two"][name="ricochet-mode"])'); await q.p.waitForTimeout(300);
+    c = await choice(q.p);
+    ok(c.on === 'Two Players' && c.at === 100 && c.page === 'ready', `${theme}: it follows the mode chosen in the settings`);
+    await q.p.click('.ricochet-settings label:has(input[value="ai"][name="ricochet-mode"])'); await q.p.waitForTimeout(300);
+    let r = await slide(q.p, '[data-action="two"]');
+    ok(slid(r) && (await state(q.p)).mode === 'two', `${theme}: Two Players slides, then starts (${r.ms} ms: ${r.at})`);
+    await q.p.keyboard.press('p'); await q.p.waitForTimeout(100);
+    c = await choice(q.p);
+    ok(c.same && c.on === 'Resume' && c.at === 0 && c.text === 'PAUSED|Resume|Restart Round', `${theme}: paused, the same control, no text ${JSON.stringify(c)}`);
+    if (shots) await q.p.locator('.arcade-column').screenshot({ path: `${shots}/band-paused-${theme}.png` });
+    const was = (await state(q.p)).arena;
+    r = await slide(q.p, '.arcade-card [data-action="restart"]');
+    ok(slid(r) && (await state(q.p)).arena !== was && (await state(q.p)).round === 1, `${theme}: Restart Round slides, then restarts (${r.ms} ms)`);
+    await q.p.keyboard.press('p');
+    r = await slide(q.p, '[data-action="play"]');
+    ok(r.ms < 60, `${theme}: Resume, already chosen, at once (${r.ms} ms)`);
+    // The keys: at once, also over a slide on its way; the buttons by Tab, Enter and Space.
+    await q.p.keyboard.press('p');
+    const over = (await state(q.p)).arena;
+    await D(q.p, () => document.querySelector('.arcade-card [data-action="restart"]').click());
+    await q.p.focus('.arcade-field'); await q.p.keyboard.press(' ');
+    ok((await state(q.p)).page === 'playing', `${theme}: Space resumes at once`);
+    await q.p.waitForTimeout(350);
+    ok((await state(q.p)).arena === over, `${theme}: and the slide it overtook does nothing`);
+    await q.p.keyboard.press('p'); await q.p.focus('[data-action="play"]'); await q.p.keyboard.press('Tab');
+    ok(await D(q.p, () => document.activeElement.dataset.action === 'restart' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), `${theme}: Tab reaches it, with its ring`);
+    await q.p.keyboard.press('Enter'); await begun(q.p);
+    ok((await state(q.p)).arena !== over && /arcade-field/.test(await focus(q.p)), `${theme}: Enter restarts, the keys back in the arena`);
+    ok(q.errors.length === 0, `${theme}: no script errors ${q.errors.join(' ')}`);
+    await q.ctx.close();
+  }
+  const away = await page(1000, 800, 'dark');
+  await D(away.p, () => { document.querySelector('[data-action="two"]').click(); document.querySelector('[data-action="settings"]').click(); });
+  await away.p.waitForTimeout(400);
+  ok((await state(away.p)).page === 'ready' && await away.p.isVisible('.ricochet-settings') && (await choice(away.p)).on === 'Atlas AI', 'Settings opened on the way: nothing chosen');
+  await away.p.keyboard.press('Escape');
+  await D(away.p, () => { document.querySelector('[data-action="two"]').click(); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await away.p.waitForTimeout(400);
+  ok((await state(away.p)).page === 'ready', 'the tab left on the way: nothing starts');
+  await away.ctx.close();
+  const calm = await page(1440, 900, 'dark', { reducedMotion: 'reduce' });
+  ok((await slide(calm.p, '[data-action="two"]')).ms < 60 && (await state(calm.p)).mode === 'two', 'reduced motion: no slide, no wait');
+  await calm.ctx.close();
+
   await p.click('[data-action="play"]'); await live(p);
   ok(await D(p, () => getComputedStyle(document.querySelector('.ricochet-canvas')).filter) === 'none', 'the match begins: the arena clear again');
   for (const [to, was] of [['two', 'ai'], ['ai', 'two']]) {
@@ -392,6 +452,12 @@ if (!part || part === 'settings') {
   await p.keyboard.press('p');
   const paused = await band();
   ok(paused.title === 'Paused' && paused.full && paused.clear && paused.blur && paused.rails && paused.shots === 1 && paused.moves && paused.buttons === 'Resume,Restart Round', 'paused: the same band');
+  for (const [w, h] of [[1536, 730], [1366, 650], [1280, 720], [1000, 700], [768, 1024], [390, 800]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400);
+    const b = await band();
+    ok(b.title === 'Paused' && b.full && b.clear, `${w}x${h}: paused, clear of the tanks`);
+  }
+  await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(150);
   await p.reload(); await p.waitForTimeout(200);
   ok(errors.length === 0, `no script errors ${errors.join(' ')}`);
 

@@ -50,6 +50,9 @@
   const canvas = $('.ricochet-canvas'), g = canvas.getContext('2d');
   const banner = $('[data-banner]'), restart = $('[data-action="restart-round"]');
   const playBtn = $('[data-action="play"]'), two = $('[data-action="two"]');
+  const choice = $('.ricochet-choice'), again = $('[data-action="restart"]'), choices = [playBtn, two, again];
+  const SLIDE = 260;                                         // ms: the highlight's way (ricochet.css) and a moment to see it there
+  let sliding = 0;
   const panel = $('.ricochet-settings'), settingsBtn = $('[data-action="settings"]');
   const change = $('[data-change]'), changeBtn = $('[data-action="change-mode"]'), soundBtn = $('[data-action="sound"]');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -119,6 +122,7 @@
     say(`Round ${m.round}`);
   }
   function start(mode) {
+    settle();
     wanted = null;
     playOn = false;
     shell.settings.close(false);
@@ -143,6 +147,7 @@
   }
   function resume() {
     if (phase !== 'paused') return;
+    settle();
     phase = 'playing';
     playOn = false;
     shell.settings.close(false);                            // however it goes on, never under the open settings
@@ -154,6 +159,7 @@
   }
   function restartRound() {
     if (phase === 'ready') return;
+    settle();
     R.restartRound(m);
     letGo();
     arena();
@@ -186,8 +192,8 @@
   }
   function card() {
     if (phase === 'playing' || (playOn && popped())) return null;   // the arena stays in view behind the settings
-    if (phase === 'paused') return { title: 'Paused', text: 'Space to resume', play: 'Resume', restart: true };
-    return { title: shell.title, text: 'One hit wins the round. Your own shells can hit you.', play: 'Atlas AI' };
+    if (phase === 'paused') return { title: 'Paused', text: '', play: 'Resume', restart: true };
+    return { title: shell.title, text: '', play: 'Atlas AI' };
   }
   function update() {
     const c = card();
@@ -196,8 +202,7 @@
     shell.field.classList.toggle('is-band', !!c);
     shell.field.classList.toggle('is-start', phase === 'ready');
     two.hidden = phase !== 'ready';
-    two.classList.toggle('is-primary', phase === 'ready' && m.mode === 'two');
-    playBtn.classList.toggle('is-primary', phase !== 'ready' || m.mode === 'ai');
+    if (!sliding) mark(phase === 'ready' && m.mode === 'two' ? two : playBtn);
     restart.disabled = phase === 'ready';
     [0, 1].forEach(i => {
       $(`[data-name="${i}"]`).textContent = name(i);
@@ -209,10 +214,28 @@
     root.querySelectorAll('[data-hint-for]').forEach(h => { h.hidden = phase !== 'ready' && h.dataset.hintFor !== m.mode; });
     render();
   }
-  shell.onPlay(() => { if (phase === 'paused') resume(); else start('ai'); });
-  two.addEventListener('click', () => start('two'));
+  // The band's two choices are one control, looking as the settings' Game Mode does. The
+  // other one pressed: the highlight slides to it, then it is done. The one that has the
+  // highlight, and the keys (Space, P), do it at once.
+  function mark(b) {
+    choices.forEach(c => c.classList.toggle('is-chosen', c === b));
+    choice.classList.toggle('is-second', b !== playBtn);
+  }
+  function pick(b, act) {
+    const there = b.classList.contains('is-chosen');
+    if (there && sliding) return;
+    if (there || reduced.matches) { act(); return; }
+    settle();
+    mark(b);
+    sliding = setTimeout(() => { sliding = 0; act(); }, SLIDE);
+  }
+  function settle() { clearTimeout(sliding); sliding = 0; }
+  const drop = () => { if (sliding) { settle(); update(); } };   // the player went elsewhere: nothing chosen
+  document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
+  shell.onPlay(() => pick(playBtn, () => { if (phase === 'paused') resume(); else start('ai'); }));
+  two.addEventListener('click', () => pick(two, () => start('two')));
   restart.addEventListener('click', restartRound);
-  shell.onRestart(restartRound);
+  shell.onRestart(() => pick(again, restartRound));
 
   // ── Settings ───────────────────────────────────────────────────────────
   const PANEL = 316, LOWEST = 700;                           // its width with the gap; the lowest window it stands beside the arena in
@@ -350,7 +373,7 @@
     if (what === 'ricochet-tank') choose(value);
     else if (what.startsWith('ricochet-color-')) paint(Number(what.slice(-1)), value);
     else if (what !== 'ricochet-mode') { /* a power-up: power-config.js */ }
-    else if (phase === 'ready') { m = R.create({ mode: value }); ids = COLORS[value]; backdrop = null; update(); }
+    else if (phase === 'ready') { settle(); m = R.create({ mode: value }); ids = COLORS[value]; backdrop = null; update(); }
     else { wanted = value === m.mode ? null : value; update(); }
     giveBack();
   });
@@ -359,7 +382,7 @@
   changeBtn.addEventListener('click', () => { if (wanted) start(wanted); });
   // The shell opens, pauses and closes. Closed by its button or Escape the match goes
   // on; by a press elsewhere it stays paused, with the card.
-  settingsBtn.addEventListener('click', () => { if (panel.hidden) playOn = phase === 'playing'; }, true);
+  settingsBtn.addEventListener('click', () => { drop(); if (panel.hidden) playOn = phase === 'playing'; }, true);
   document.addEventListener('pointerdown', e => {
     if (popped() && !panel.contains(e.target) && !settingsBtn.contains(e.target)) playOn = false;
   }, true);
