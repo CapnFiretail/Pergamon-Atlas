@@ -3,8 +3,8 @@
 An internal, read-only design-system catalogue for administrators, at
 `/handbook/`, inside the normal site (header, footer, themes). Its sections
 are **Overview** (Dashboard, Vision), **Foundations** (Typography, Colors,
-Spacing & Surfaces, Atlas Grid, Layout Lab, Node Canvas; Motion planned) and **Library** (Widgets; Elements and Layouts
-planned).
+Spacing & Surfaces, Atlas Grid, Layout Lab, Node Canvas; Motion planned) and **Library** (Widgets, Layouts, and
+Elements, so far the icon buttons).
 
 **The long-term architecture is defined in [`ATLAS_VISION.md`](ATLAS_VISION.md)**,
 the canonical, living vision for the design system, widgets, page builder and
@@ -36,7 +36,7 @@ the roadmap in `ATLAS_VISION.md` §11.
 | Canvas design refinement: revisit the visual design of Layout Mode and the Layout Lab (the S3 result is acceptable for now, not finished polish) | Deferred |
 | Remaining typography differences, Admin Mode, and the seven legacy games' typography | Deferred on purpose |
 | Moving the other seven games to the split game workspace, one at a time | Planned |
-| Motion, Responsive, Accessibility; Elements page | Planned |
+| Motion, Responsive, Accessibility; the rest of the Elements page | Planned |
 | Widget registry with where-used; page templates; page builder | Long-term |
 
 ## Files
@@ -50,9 +50,14 @@ the roadmap in `ATLAS_VISION.md` §11.
 | `PergamonAtlas.V1/scripts/handbook/gate.js` | Shows the Handbook (and only then loads its code) or a generic access-denied notice. |
 | `PergamonAtlas.V1/scripts/handbook/handbook.js` | App shell: the sections (`GROUPS`, shown in the site sidebar), hash routes, breadcrumbs, the Dashboard, group and planned pages, the phone-preview frame mode. |
 | `PergamonAtlas.V1/scripts/handbook/widgets-page.js` | Library › Widgets: the component catalogue, with live previews. |
-| `PergamonAtlas.V1/scripts/handbook/layouts-page.js` | Library › Layouts: page structures, drawn by their own styles (the split game workspace). |
-| `PergamonAtlas.V1/styles/game-workspace.css` | **The split game workspace:** a game page's layout (compact Page Heading, 70/30 gameplay and side panels, stacking). |
+| `PergamonAtlas.V1/scripts/handbook/layouts-page.js` | Library › Layouts: page structures, drawn by their own styles (the split and arcade game workspaces). |
+| `PergamonAtlas.V1/scripts/handbook/elements-page.js` | Library › Elements: the icon buttons, live in a side panel. |
+| `PergamonAtlas.V1/styles/game-workspace.css` | **The split game workspace:** a game page's layout (compact Page Heading, 70/30 gameplay and side panels, stacking). Also the page container of the arcade workspace. |
+| `PergamonAtlas.V1/styles/arcade-workspace.css` | **The arcade workspace:** an arcade game's single panel (score and tools, a landscape field with state cards, a line of instructions). |
+| `PergamonAtlas.V1/scripts/games/arcade/*.js` | **The arcade games' shared behaviour:** `shell.js` (cards, pause, keys, settings panel, colours, announcements), `clock.js` (fixed-step clock). |
+| `PergamonAtlas.V1/styles/game-elements.css` | **The game elements:** side-panel sections, status, score tiles, segmented controls, notes, game buttons, icon buttons. The icons are one file, `images/icons/controls.svg`. |
 | `PergamonAtlas.V1/scripts/games/tic-tac-toe/rules.js`, `game.js`, `styles/games/tic-tac-toe.css` | Tic-Tac-Toe: rules and Atlas AI, its minimax opponent (no DOM, tested in `tests/games/`), the page's play, its board and side panel. |
+| `PergamonAtlas.V1/scripts/games/ricochet/*.js`, `styles/games/ricochet.css` | Ricochet: the maze `maze.js`, rules `rules.js`, power-ups `powers.js`, Atlas AI `ai.js` (no DOM, tested in `tests/games/`); drawing `art.js` (arena), `tanks.js` (the tanks and their three styles), `power-art.js` and `effects.js`; `sound.js`; the settings' Power Ups view `power-config.js`; the page's play `game.js`. The power-ups' pictures (the approved Rally set): `images/games/ricochet/power-*.svg`. |
 | `PergamonAtlas.V1/scripts/handbook/component-examples.js` | Sample inputs for those previews (content only; the components draw them). |
 | `PergamonAtlas.V1/scripts/components/*.js`, `styles/components/*.css` | The component library: `feature-banner`, `content-card`, `carousel`, `card-grid`, `page-heading`, `atlas-navigation`. |
 | `PergamonAtlas.V1/scripts/layout.js` | The site's header and sidebar. One sidebar renderer for Site Navigation (published, cached or built-in) and a section's own navigation (the Handbook). |

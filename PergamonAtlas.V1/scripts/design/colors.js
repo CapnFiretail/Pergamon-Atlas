@@ -56,6 +56,8 @@
       why: 'Administrative status signals tuned for legibility; not part of the public site.' },
     { where: 'Service logos (scripts/studio/connections/registry.js)', colors: 'Each service’s own brand colour',
       why: 'A logo is recognised by its colour; one-colour marks follow the text colour.' },
+    { where: 'Ricochet’s tanks, shells and power-ups (scripts/games/ricochet/tanks.js, power-art.js, images/games/ricochet/)', colors: 'Tanks red #E2484D, green #34A864, blue #3E84F0, yellow #F0BC2C; power-ups offensive #FF6846, defensive #48AFFF, mobility #FFD344, tactical #B08AFF',
+      why: 'A tank’s colour is its player, the same in every palette and mode; the score cards carry it too. A power-up’s colour is its kind. The arena’s floor and walls are Meridian’s water and slate, leaning to the theme.' },
     { where: 'Handbook samples (styles/handbook.css)', colors: 'Fixed dark stages for the feature and game typography samples',
       why: 'They show those roles on the surfaces they are designed for.' }
   ];

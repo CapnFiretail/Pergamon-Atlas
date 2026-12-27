@@ -1,4 +1,4 @@
-// Advertising on the nine pages that have it (scripts/ads.js). Needs the local
+// Advertising on the ten pages that have it (scripts/ads.js). Needs the local
 // development server; the database and sign-in are stand-ins (lib.mjs), and the ad
 // script itself never loads (the server's policy): what is checked is whether a page
 // asks for it.
@@ -12,7 +12,7 @@ import { chromium, context, open, SITE } from './lib.mjs';
 
 let bad = 0;
 const ok = (c, what) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', what); };
-const PAGES = ['/games/', ...['battleship', 'blackjack', 'breakout', 'chess-forge', 'connect-four', 'pong', 'snake', 'tic-tac-toe'].map(g => `/games/${g}/`)];
+const PAGES = ['/games/', ...['battleship', 'blackjack', 'breakout', 'chess-forge', 'connect-four', 'pong', 'ricochet', 'snake', 'tic-tac-toe'].map(g => `/games/${g}/`)];
 const OTHER = ['/', '/settings/', '/account/', '/updates/', '/handbook/', '/studio/'];
 const TOKEN = { 'sb-aaaaaaaaaaaaaaaaaaaa-auth-token': '{}' };
 const answer = (role, fn) => (fn === 'get_draft' ? { data: { draft: null, published: null } } : { data: fn === 'get_published_content' ? null : [] });

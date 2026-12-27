@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script defer src="/scripts/ads.js" data-client="ca-pub-4717716734064612"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pergamon Atlas | Ricochet</title>
+  <script src="/scripts/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto+Slab:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/styles/theme.css">
+  <link rel="stylesheet" href="/styles/typography.css">
+  <link rel="stylesheet" href="/styles/layout.css">
+  <link rel="stylesheet" href="/styles/components/page-heading.css">
+  <link rel="stylesheet" href="/styles/game-workspace.css">
+  <link rel="stylesheet" href="/styles/arcade-workspace.css">
+  <link rel="stylesheet" href="/styles/game-elements.css">
+  <link rel="stylesheet" href="/styles/games/ricochet.css">
+  <link rel="stylesheet" href="/operation/styles/footer.css">
+</head>
+<body>
+<div class="pa-page">
+  <script src="/scripts/layout.js"></script>
+  <div class="pa-layout">
+
+    <main class="pa-main">
+      <div class="game-page" data-game="ricochet">
+        <div data-slot="heading"></div>
+
+        <section class="arcade-workspace" aria-label="Ricochet">
+          <div class="arcade-column">
+            <div class="arcade-bar">
+              <dl class="arcade-stats">
+                <div class="arcade-stat ricochet-stat" data-side="0"><canvas class="ricochet-portrait" data-portrait="0" aria-hidden="true"></canvas><dt class="pa-type-section-title" data-name="0">Player 1</dt><dd class="arcade-stat-value" data-stat="0">0</dd></div>
+                <div class="arcade-stat ricochet-stat" data-side="1"><canvas class="ricochet-portrait" data-portrait="1" aria-hidden="true"></canvas><dt class="pa-type-section-title" data-name="1">Player 2</dt><dd class="arcade-stat-value" data-stat="1">0</dd></div>
+              </dl>
+              <div class="arcade-tools">
+                <button type="button" class="game-button ricochet-restart" data-action="restart-round" title="A new arena for this round; scores are kept" disabled>
+                  <svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#restart"/></svg>
+                  <span class="ricochet-restart-text">Restart<br>Round</span>
+                </button>
+                <button type="button" class="arcade-tool" data-action="settings" aria-label="Settings" aria-expanded="false" aria-controls="ricochet-settings">
+                  <svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#sliders"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="arcade-field" tabindex="-1" role="group" aria-label="Arena" aria-describedby="ricochet-hint">
+              <canvas class="ricochet-canvas" role="img" aria-label="Ricochet arena: a maze seen from above with two tanks in it"></canvas>
+              <p class="ricochet-banner pa-type-section-title" data-banner aria-hidden="true" hidden></p>
+              <p class="ricochet-callout game-label" data-callout="0" aria-hidden="true"></p>
+              <p class="ricochet-callout game-label" data-callout="1" aria-hidden="true"></p>
+              <div class="arcade-overlay" data-overlay>
+                <div class="arcade-card">
+                  <svg class="ricochet-pause-shot" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M0 40L125 200 281 0 437 200 594 0 750 200 906 0 1000 120"/><path pathLength="100" d="M0 40L125 200 281 0 437 200 594 0 750 200 906 0 1000 120"/></svg>
+                  <canvas class="ricochet-pause-tank" data-pause-tank="0" aria-hidden="true"></canvas>
+                  <canvas class="ricochet-pause-tank" data-pause-tank="1" aria-hidden="true"></canvas>
+                  <p class="arcade-card-title" data-overlay-title>Ricochet</p>
+                  <p class="arcade-card-text" data-overlay-text></p>
+                  <div class="arcade-card-actions">
+                    <button type="button" class="game-button is-primary" data-action="play">Atlas AI</button>
+                    <button type="button" class="game-button" data-action="two">Two Players</button>
+                    <button type="button" class="game-button" data-action="restart" hidden>Restart Round</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="game-note arcade-hint" id="ricochet-hint">
+              <span class="arcade-hint-keys"><span data-hint-for="ai">Against Atlas AI: W A S D or the arrows drive, Q or M fires, E or N is special. </span><span data-hint-for="two">Two players: W A S D, Q and E; the arrows, M and N. </span>Space or P pauses.</span>
+              <span class="arcade-hint-touch">Ricochet is played with a keyboard.</span>
+            </p>
+
+            <div class="arcade-popover ricochet-settings" id="ricochet-settings" role="group" aria-label="Settings" hidden>
+              <div class="ricochet-view" data-view="main">
+                <div>
+                  <div class="ricochet-top">
+                    <p class="pa-type-section-title ricochet-settings-title">Settings</p>
+                    <div class="game-icon-buttons">
+                      <button type="button" class="game-icon-button" data-fold="help" aria-label="Controls" title="Controls" aria-expanded="false" aria-controls="ricochet-help"><svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#help"/></svg></button>
+                      <button type="button" class="game-icon-button" data-action="sound" aria-label="Sound" title="Sound" aria-pressed="true"><svg class="game-icon" data-when="on" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#sound-on"/></svg><svg class="game-icon" data-when="off" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#sound-off"/></svg></button>
+                      <button type="button" class="game-icon-button" data-fold="more" aria-label="Advanced settings" title="Advanced settings" aria-expanded="false" aria-controls="ricochet-more"><svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#gear"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="ricochet-fold" id="ricochet-help" inert>
+                    <div class="ricochet-fold-in">
+                      <table class="ricochet-keys" data-keys-for="ai">
+                        <caption class="pa-visually-hidden">Controls against Atlas AI</caption>
+                        <tr><th scope="row">Drive</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
+                        <tr><th scope="row">Fire</th><td><kbd>Q</kbd></td><td><kbd>M</kbd></td></tr>
+                        <tr><th scope="row">Special</th><td><kbd>E</kbd></td><td><kbd>N</kbd></td></tr>
+                        <tr><th scope="row">Pause</th><td><kbd>P</kbd></td><td><kbd>Space</kbd></td></tr>
+                      </table>
+                      <table class="ricochet-keys" data-keys-for="two" hidden>
+                        <caption class="pa-visually-hidden">Controls for two players</caption>
+                        <tr><td></td><th scope="col">Player 1</th><th scope="col">Player 2</th></tr>
+                        <tr><th scope="row">Drive</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr>
+                        <tr><th scope="row">Fire</th><td><kbd>Q</kbd></td><td><kbd>M</kbd></td></tr>
+                        <tr><th scope="row">Special</th><td><kbd>E</kbd></td><td><kbd>N</kbd></td></tr>
+                        <tr><th scope="row">Pause</th><td><kbd>P</kbd></td><td><kbd>Space</kbd></td></tr>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="ricochet-fold" id="ricochet-more" inert>
+                    <div class="ricochet-fold-in">
+                      <fieldset class="ricochet-look">
+                        <legend class="ricochet-look-name">Tank Style</legend>
+                        <div class="game-segmented" data-designs></div>
+                      </fieldset>
+                      <div class="ricochet-look">
+                        <p class="ricochet-look-name">Tank Colors</p>
+                        <div data-colors></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <fieldset class="game-section">
+                  <legend class="game-label">Game Mode</legend>
+                  <div class="game-segmented">
+                    <label class="game-segment"><input type="radio" name="ricochet-mode" value="ai" autocomplete="off" checked>Atlas AI</label>
+                    <label class="game-segment"><input type="radio" name="ricochet-mode" value="two" autocomplete="off">Two Players</label>
+                  </div>
+                  <div class="ricochet-change" data-change hidden>
+                    <p class="game-note">This ends the match and starts a new one from nothing.</p>
+                    <button type="button" class="game-button is-primary" data-action="change-mode">Start Two Players</button>
+                  </div>
+                </fieldset>
+                <section class="game-section" aria-labelledby="ricochet-match">
+                  <h2 class="game-label" id="ricochet-match">Match Configuration</h2>
+                  <div class="ricochet-rows">
+                  <button type="button" class="ricochet-row" data-open="powers"><span>Power Ups</span><span class="ricochet-row-value" data-powers-on></span><svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#next"/></svg></button>
+                  <p class="ricochet-row is-soon"><span>Arena</span><span class="ricochet-soon">Coming Soon</span></p>
+                  </div>
+                </section>
+                <section class="game-section" aria-labelledby="ricochet-labs">
+                  <h2 class="game-label" id="ricochet-labs">Creation Labs</h2>
+                  <div class="ricochet-rows">
+                  <p class="ricochet-row is-soon"><span>Power-Up Lab</span><span class="ricochet-soon">Coming Soon</span></p>
+                  <p class="ricochet-row is-soon"><span>Arena Lab</span><span class="ricochet-soon">Coming Soon</span></p>
+                  </div>
+                </section>
+              </div>
+              <div class="ricochet-view" data-view="powers" hidden>
+                <div class="ricochet-top ricochet-top--back">
+                  <button type="button" class="game-icon-button" data-open="main" aria-label="Back to settings" title="Back to settings"><svg class="game-icon" aria-hidden="true" focusable="false"><use href="/images/icons/controls.svg#back"/></svg></button>
+                  <h2 class="pa-type-section-title ricochet-settings-title">Power Ups</h2>
+                  <p class="ricochet-row-value" data-powers-on></p>
+                </div>
+                <div class="ricochet-powers" data-powers></div>
+              </div>
+            </div>
+          </div>
+          <p class="pa-visually-hidden" role="status" aria-live="polite" data-announce></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="footer-placeholder"></div>
+</div>
+<script src="/data/entries.js"></script>
+<script src="/scripts/components/page-heading.js"></script>
+<script src="/scripts/games/arcade/clock.js"></script>
+<script src="/scripts/games/arcade/shell.js"></script>
+<script src="/scripts/games/ricochet/maze.js"></script>
+<script src="/scripts/games/ricochet/powers.js"></script>
+<script src="/scripts/games/ricochet/rules.js"></script>
+<script src="/scripts/games/ricochet/ai.js"></script>
+<script src="/scripts/games/ricochet/tanks.js"></script>
+<script src="/scripts/games/ricochet/art.js"></script>
+<script src="/scripts/games/ricochet/power-art.js"></script>
+<script src="/scripts/games/ricochet/effects.js"></script>
+<script src="/scripts/games/ricochet/sound.js"></script>
+<script src="/scripts/games/ricochet/power-config.js"></script>
+<script src="/scripts/games/ricochet/game.js"></script>
+<script src="/operation/scripts/atlas.js"></script>
+<script>loadSnippets('Games');</script>
+<script src="/vendor/supabase-js/2.118.0/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"></script>
+<script src="/operation/scripts/auth/supabase-config.js"></script>
+<script src="/operation/scripts/auth/supabase.js"></script>
+<script src="/operation/scripts/auth/auth.js"></script>
+<script src="/operation/scripts/auth/permissions.js"></script>
+<script src="/operation/scripts/auth/atlas-visibility.js"></script>
+</body>
+</html>

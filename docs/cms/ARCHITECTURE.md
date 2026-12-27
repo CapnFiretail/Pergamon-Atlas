@@ -836,7 +836,7 @@ is the contract), `preflight_0016.sql`, `verify_0016.sql`, `recovery_0016.sql`;
 - New internal functions are executable by nobody through the API.
 - **Ads:** nothing loads until the auth client has reported its session. A guest then
   gets ads, a signed-in visitor once the server says they aren't an administrator; if
-  that can't be asked, none. All nine pages with the tag.
+  that can't be asked, none. All ten pages with the tag.
 - Phase 5 (homepage), built: Featured and Spotlight references, with name, destination and
   artwork from the record and no title override; its carousel follows availability
   (games that are coming soon stay out of it, as before).

@@ -1,0 +1,180 @@
+/* Arcade workspace: an arcade game's layout (Handbook › Library › Layouts). One
+ * panel holds the whole game, gameplay first, with no side panel: the score and
+ * a few compact controls above the field, the field as the dominant element,
+ * start, pause and game-over cards over it, and a line of instructions below.
+ * Snake established it. The page container (.game-page: the compact Page
+ * Heading, then the workspace) is the split workspace's (game-workspace.css).
+ *
+ *   .arcade-workspace   the panel (Panel surface), its column centred in it
+ *   .arcade-column      the game's width: the field's, sized so the whole field
+ *                       fits the window's height (--arcade-reserve is the room
+ *                       the rest of the page takes), never wider than the
+ *                       panel; at least 320px where the panel allows
+ *     .arcade-bar         stats at the left, tools at the right, one row
+ *       .arcade-stats       label-over-number pairs (<dl>); .arcade-stat-value
+ *                           is Numeric at 24px (20px narrow)
+ *       .arcade-tools       44px icon buttons (.arcade-tool, the Control
+ *                           surface); [aria-expanded="true"] is the open one
+ *       .arcade-popover     a small panel under the tools for settings
+ *     .arcade-field       the gameplay field, --arcade-ratio wide to 1 tall
+ *                         (landscape at every width); the game draws inside it
+ *       .arcade-overlay     a dimmed layer over the field holding one card
+ *         .arcade-card        start, paused and game-over states: a title
+ *                             (Section title), a line of text and buttons
+ *                             (.game-button)
+ *     .arcade-hint        one line of instructions (Caption); keyboard words
+ *                         for fine pointers, touch words for coarse ones
+ *
+ * Colours, spacing and radii are theme tokens; the field's own colours belong to
+ * the game. */
+.arcade-workspace {
+  --arcade-ratio: 1.6;
+  --arcade-reserve: 440px;
+  container: arcade / inline-size;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.arcade-column {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, max(320px, calc((100svh - var(--arcade-reserve)) * var(--arcade-ratio))));
+  min-width: 0;
+}
+
+/* ── Bar: stats and tools ──────────────────────────────────────────────── */
+.arcade-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.arcade-stats { display: flex; gap: var(--space-8); margin: 0; }
+.arcade-stat { display: grid; gap: 2px; min-width: 0; font-size: 24px; line-height: 1.1; }   /* the number's size; its role takes it from here */
+.arcade-stat dt { margin: 0; }
+.arcade-stat-value {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--type-numeric-family);
+  font-size: var(--type-numeric-size);
+  font-weight: var(--type-numeric-weight);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--type-numeric-leading);
+  letter-spacing: var(--type-numeric-tracking);
+  text-transform: var(--type-numeric-transform);
+}
+.arcade-tools { display: flex; gap: var(--space-2); }
+.arcade-tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.arcade-tool:hover:not(:disabled) { border-color: var(--color-accent); }
+.arcade-tool:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.arcade-tool:disabled { color: var(--color-text-secondary); opacity: 0.45; cursor: default; }
+.arcade-tool[aria-expanded="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-text); }
+.arcade-tool-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.arcade-tool-icon[hidden] { display: none; }
+.arcade-tool-icon[data-icon="resume"] { fill: currentColor; stroke-width: 1.5; }
+
+.arcade-popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 5;
+  width: min(320px, 100%);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+.arcade-popover[hidden] { display: none; }
+
+/* ── Field and its cards ───────────────────────────────────────────────── */
+.arcade-field {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--arcade-ratio);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.arcade-field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.arcade-field.is-playing { touch-action: none; }   /* swipes steer instead of scrolling, while playing only */
+.arcade-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 0.45);
+}
+.arcade-overlay[hidden] { display: none; }
+.arcade-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(100%, 340px);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  text-align: center;
+}
+.arcade-card-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--type-section-title-family);
+  font-size: var(--type-section-title-size);
+  font-weight: var(--type-section-title-weight);
+  line-height: var(--type-section-title-leading);
+  letter-spacing: var(--type-section-title-tracking);
+  text-transform: var(--type-section-title-transform);
+}
+.arcade-card-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-family: var(--type-body-small-family);
+  font-size: var(--type-body-small-size);
+  font-weight: var(--type-body-small-weight);
+  line-height: var(--type-body-small-leading);
+  letter-spacing: var(--type-body-small-tracking);
+  text-transform: var(--type-body-small-transform);
+}
+.arcade-card-text:empty { display: none; }
+.arcade-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.arcade-card-actions .game-button { min-width: 120px; }
+.arcade-card-actions [hidden] { display: none; }
+
+/* ── Instructions ──────────────────────────────────────────────────────── */
+.arcade-hint { text-align: center; }
+.arcade-hint-touch { display: none; }
+@media (pointer: coarse) {
+  .arcade-hint-keys { display: none; }
+  .arcade-hint-touch { display: inline; }
+}
+
+/* ── Narrow ────────────────────────────────────────────────────────────── */
+@container arcade (max-width: 480px) {
+  .arcade-column { gap: var(--space-3); }
+  .arcade-stats { gap: var(--space-6); }
+  .arcade-stat { font-size: 20px; }
+  .arcade-overlay { padding: var(--space-2); }
+  .arcade-card { gap: 2px; padding: var(--space-3) var(--space-4); }
+  .arcade-card-actions { margin-top: var(--space-1); }
+  .arcade-card-actions .game-button { min-width: 96px; }
+}
+@container game-page (max-width: 480px) {
+  .arcade-workspace { padding: var(--space-4) var(--space-3); }
+}

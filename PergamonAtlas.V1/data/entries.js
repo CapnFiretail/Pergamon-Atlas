@@ -30,6 +30,7 @@
     game('connect-four', 'Connect Four', 'Strategy'),
     game('meridian', 'Meridian', 'Geography', { description: 'Explore the world and put your geographical knowledge to the test. Locate 197 countries, build your streak and chart your progress across the globe.' }),
     game('pong', 'Pong', 'Arcade'),
+    game('ricochet', 'Ricochet', 'Arcade', { description: 'Two tanks, one maze and shells that bounce. Bank your shots, grab power-ups and outplay Atlas AI or a friend at the same keyboard.' }),
     game('snake', 'Snake', 'Arcade'),
     game('tic-tac-toe', 'Tic-Tac-Toe', 'Classic')
   ];

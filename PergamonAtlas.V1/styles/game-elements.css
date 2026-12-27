@@ -21,7 +21,15 @@
  *     --compact              small icon-only options, 40px each, for beside a label
  *   .game-note             a short explanation under a control (Caption)
  *   .game-actions          the side panel's buttons, two to a row, at its foot
- *   .game-button           a Control button; .is-primary is the accent fill
+ *   .game-button           a Control button; .is-primary is the accent fill;
+ *                          :disabled is faded (an action not available now)
+ *   .game-icon             an icon from the shared set, images/icons/controls.svg:
+ *                          22px, heavy round strokes in the text's colour
+ *   .game-icon-button      a 44px button holding one .game-icon, named by aria-label;
+ *                          [aria-expanded="true"] while what it opens is open.
+ *                          [aria-pressed]: put a .game-icon[data-when="on"] and
+ *                          [data-when="off"] in it and the right one shows
+ *     .game-icon-buttons     a row of them
  *
  * Game-specific pieces (boards, marks, discs, icons in a tile) stay in the
  * game's own stylesheet. */
@@ -177,7 +185,36 @@
 .game-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .game-button.is-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .game-button.is-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.game-button:disabled { opacity: 0.45; cursor: default; }
+.game-button:disabled:hover { border-color: var(--color-border); }
+.game-button.is-primary:disabled:hover { background: var(--color-accent); border-color: var(--color-accent); }
+
+/* ── Icon buttons ──────────────────────────────────────────────────────── */
+.game-icon { display: block; flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.game-icon-buttons { display: flex; gap: var(--space-1); }
+.game-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.game-icon-button .game-icon { transition: scale 0.12s ease; }
+.game-icon-button:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
+.game-icon-button:active .game-icon { scale: 0.88; }
+.game-icon-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.game-icon-button[aria-expanded="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); }
+.game-icon-button:disabled { background: transparent; color: var(--color-text-secondary); opacity: 0.45; cursor: default; }
+.game-icon-button[aria-pressed="true"] [data-when="off"], .game-icon-button[aria-pressed="false"] [data-when="on"] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-score { transition: none; }
+  .game-score, .game-icon-button, .game-icon-button .game-icon { transition: none; }
 }

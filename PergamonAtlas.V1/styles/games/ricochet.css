@@ -1,0 +1,276 @@
+/* Ricochet (games/ricochet/, scripts/games/ricochet/game.js): the arena's look, its
+ * scoreboard and its settings panel. The page's layout is the arcade workspace
+ * (styles/arcade-workspace.css); cards, buttons and choices are the shared arcade
+ * shell and game elements.
+ *
+ * The arena is coloured as Meridian's map is (styles/games/meridian.css): its water for the
+ * floor, its slate land for the walls, leaning to the palette, and no accent. game.js
+ * reads these properties. Tanks and power-ups have colours of their own (tanks.js,
+ * power-art.js; registered in scripts/design/colors.js); --livery is a player's, set by
+ * game.js.
+ *
+ * [data-panel] on the page's element, set by game.js from the room there is:
+ *   side   the settings stand beside the arena, which keeps its size
+ *   pop    they open under the bar's Settings button */
+[data-game="ricochet"] .arcade-workspace { --arcade-ratio: 1010 / 610; --arcade-reserve: 356px; padding: var(--space-4); }
+[data-game="ricochet"] .arcade-column { position: relative; gap: var(--space-3); }
+[data-game="ricochet"] .arcade-field {
+  --ricochet-floor: color-mix(in srgb, var(--color-background) 66%, #0D2A3D);
+  --ricochet-glow: color-mix(in srgb, var(--ricochet-floor) 88%, #35708A);
+  --ricochet-line: color-mix(in srgb, var(--ricochet-floor) 80%, #7FA6B8);
+  --ricochet-side: color-mix(in srgb, #2F3943 92%, var(--color-surface));
+  --ricochet-top: color-mix(in srgb, #7A8894 92%, var(--color-surface));
+  --ricochet-edge: color-mix(in srgb, #A6B3BD 94%, var(--color-surface));
+  --ricochet-smoke: var(--color-text-secondary);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ricochet-floor);
+}
+:root[data-mode="light"] [data-game="ricochet"] .arcade-field {
+  --ricochet-floor: color-mix(in srgb, var(--color-background) 52%, #A9C3D0);
+  --ricochet-glow: color-mix(in srgb, var(--ricochet-floor) 55%, #EDF5F8);
+  --ricochet-line: color-mix(in srgb, var(--ricochet-floor) 78%, #6F8D9C);
+  --ricochet-side: #35454F;
+  --ricochet-top: color-mix(in srgb, #536470 94%, var(--color-background));
+  --ricochet-edge: #93A5B0;
+}
+/* In play the keys are plainly the arena's: no accent ring about it. */
+[data-game="ricochet"] .arcade-field.is-playing:focus-visible { outline: 1px solid var(--color-border); }
+.ricochet-canvas { display: block; width: 100%; height: 100%; }
+
+/* ── Scoreboard: two equal cards that meet at their numbers ────────────── */
+[data-game="ricochet"] .arcade-bar { align-items: stretch; gap: var(--space-3); }
+[data-game="ricochet"] .arcade-stats { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
+.ricochet-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 72px;
+  padding: 0 var(--space-5) 0 var(--space-3);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--livery), var(--color-border) 55%);
+  border-left: 5px solid var(--livery);
+  border-radius: var(--radius-card);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--livery) 20%, var(--color-background)), var(--color-background) 85%);
+  font-size: 52px;                      /* the number; its role takes its size from here */
+}
+.ricochet-stat[data-side="1"] {
+  flex-direction: row-reverse;
+  padding: 0 var(--space-3) 0 var(--space-5);
+  border-left: 1px solid color-mix(in srgb, var(--livery), var(--color-border) 55%);
+  border-right: 5px solid var(--livery);
+  background: linear-gradient(270deg, color-mix(in srgb, var(--livery) 20%, var(--color-background)), var(--color-background) 85%);
+}
+.ricochet-stat dt { flex: 1; min-width: 0; color: var(--color-text-primary); white-space: nowrap; }
+.ricochet-stat[data-side="1"] dt { text-align: right; }
+.ricochet-portrait { display: block; flex: none; }
+.ricochet-stat.is-scored { animation: ricochet-card 0.9s ease-out; }
+.ricochet-stat.is-scored .arcade-stat-value { animation: ricochet-number 0.5s ease-out; }
+@keyframes ricochet-card { 15% { border-color: var(--livery); box-shadow: 0 0 0 3px color-mix(in srgb, var(--livery) 45%, transparent); } }
+@keyframes ricochet-number { 30% { transform: scale(1.28); } }
+.ricochet-restart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+  line-height: 1.25;
+  text-align: left;
+}
+.ricochet-restart .game-icon { color: var(--color-text-secondary); transition: color 0.15s ease, transform 0.3s ease; }
+.ricochet-restart:hover:not(:disabled) .game-icon { color: var(--color-accent-text); transform: rotate(60deg); }
+[data-game="ricochet"] .arcade-tools .arcade-tool { height: auto; width: 56px; border-radius: var(--radius-card); background: var(--color-background); }
+
+/* ── Settings: a view of everything, and the power-ups' own ────────────── */
+.ricochet-settings { top: 80px; max-height: min(680px, calc(100svh - 96px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ricochet-view { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-5); }
+.ricochet-view[hidden] { display: none; }
+.ricochet-settings .game-section { gap: var(--space-2); }
+.ricochet-top { display: flex; align-items: center; margin: -6px calc(-1 * var(--space-2)) -6px 0; }
+.ricochet-top--back { gap: var(--space-1); margin: -6px 0 -6px calc(-1 * var(--space-2)); }
+.ricochet-settings-title { flex: 1; margin: 0; }
+/* Folded as Meridian's settings are (styles/games/meridian.css, .mr-fold): opened, it
+ * pushes the rest down. */
+.ricochet-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.2s ease, visibility 0.2s; }
+.ricochet-fold[inert] { grid-template-rows: 0fr; visibility: hidden; }
+.ricochet-fold-in { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); min-width: 0; min-height: 0; overflow: hidden; }
+.ricochet-fold-in::before { content: ""; height: 2px; }      /* a little room above what is unfolded */
+/* Rows that lead somewhere, or will. */
+.ricochet-rows { overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.ricochet-row { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--space-3); border: 0; background: transparent; color: var(--color-text-primary); font-family: var(--type-button-family); font-size: var(--type-button-size); font-weight: var(--type-button-weight); line-height: var(--type-button-leading); letter-spacing: var(--type-button-tracking); text-align: left; text-transform: var(--type-button-transform); }
+.ricochet-row + .ricochet-row { border-top: 1px solid var(--color-border); }
+.ricochet-row > :first-child { flex: 1; }
+.ricochet-row .game-icon { width: 18px; height: 18px; margin-right: -4px; color: var(--color-text-secondary); }
+button.ricochet-row { cursor: pointer; }
+button.ricochet-row:hover { background: var(--color-surface-hover); }
+button.ricochet-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-card); }
+.ricochet-row.is-soon { color: var(--color-text-secondary); }
+.ricochet-row-value, .ricochet-soon { margin: 0; color: var(--color-text-secondary); font-family: var(--type-caption-family); font-size: var(--type-caption-size); font-weight: var(--type-caption-weight); line-height: var(--type-caption-leading); letter-spacing: var(--type-caption-tracking); text-transform: var(--type-caption-transform); }
+.ricochet-soon { padding: 2px var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
+.ricochet-look { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ricochet-look-name { margin: 0; padding: 0 0 var(--space-1); color: var(--color-text-secondary); font-family: var(--font-ui); font-size: 11px; font-weight: 600; line-height: 1.3; }
+/* A colour for each tank: who, then the four. */
+.ricochet-color-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 40px); align-items: center; }
+.ricochet-color-name { color: var(--color-text-primary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
+.ricochet-color { position: relative; display: grid; place-items: center; height: 36px; cursor: pointer; }
+.ricochet-color input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.ricochet-color::before { content: ""; width: 22px; height: 22px; border-radius: var(--radius-sm); background: var(--swatch); transition: scale 0.15s ease; }
+.ricochet-color:hover::before { scale: 1.12; }
+.ricochet-color:has(input:checked)::before { box-shadow: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-text-primary); }
+.ricochet-color:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -1px; border-radius: var(--radius-md); }
+.ricochet-style { flex-direction: column; gap: 2px; min-height: 68px; }
+.ricochet-change { display: grid; gap: var(--space-2); }
+.ricochet-change[hidden] { display: none; }
+.ricochet-keys { width: 100%; border-collapse: collapse; color: var(--color-text-secondary); font-family: var(--type-caption-family); font-size: var(--type-caption-size); line-height: var(--type-caption-leading); }
+.ricochet-keys[hidden] { display: none; }
+.ricochet-keys th, .ricochet-keys td { padding: 3px 0; text-align: left; font-weight: var(--type-caption-weight); }
+.ricochet-keys th[scope="row"] { width: 58px; }
+.ricochet-settings kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 2px;
+  padding: 1px 4px;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: center;
+}
+[data-panel="side"] .arcade-workspace { padding-right: calc(300px + 2 * var(--space-4)); }
+[data-panel="side"] .ricochet-settings,
+[data-panel="side"] .ricochet-settings[hidden] {
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--space-4));
+  right: auto;
+  display: block;
+  width: 300px;
+  max-height: none;
+  background: var(--color-background);
+  box-shadow: none;
+}
+[data-panel="side"] [data-action="settings"],
+[data-panel="side"] .arcade-hint { display: none; }
+
+/* ── Power Ups (power-config.js) ───────────────────────────────────────── */
+.ricochet-powers { display: grid; gap: var(--space-4); }
+.ricochet-powers-all { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.ricochet-power { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; cursor: pointer; }
+.ricochet-power img { display: block; transition: opacity 0.15s ease, filter 0.15s ease; }
+.ricochet-power:has(input:not(:checked)) img { opacity: 0.4; filter: grayscale(1); }
+.ricochet-power-name { display: block; color: var(--color-text-primary); font-family: var(--type-body-small-family); font-size: var(--type-body-small-size); font-weight: var(--type-body-small-weight); line-height: var(--type-body-small-leading); letter-spacing: var(--type-body-small-tracking); text-transform: var(--type-body-small-transform); }
+.ricochet-power .game-note { display: block; }
+.ricochet-switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-hover);
+  cursor: pointer;
+}
+.ricochet-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-text-secondary); transition: transform 0.15s ease; }
+.ricochet-switch:checked { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.ricochet-switch:checked::before { background: var(--color-accent); transform: translateX(16px); }
+.ricochet-switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ── Paused: the arena dims behind a band from side to side, a tank at each end and a
+ * shell on its way between them. The buttons are the arcade card's. ─────── */
+.ricochet-pause-shot, .ricochet-pause-tank { display: none; }
+.is-paused .ricochet-canvas { filter: saturate(0.55) blur(2px); }
+.is-paused .ricochet-banner, .is-paused .ricochet-callout { visibility: hidden; }
+[data-game="ricochet"] .is-paused .arcade-overlay { padding: 0; }
+.is-paused .arcade-card {
+  --band: color-mix(in srgb, var(--color-background) 90%, transparent);
+  position: relative;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-8) var(--space-4) var(--space-6);
+  overflow: hidden;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-image: linear-gradient(90deg, var(--livery-0) 0 50%, var(--livery-1) 50%) 1;
+  border-radius: 0;
+  background: var(--band);
+  box-shadow: none;
+  animation: ricochet-pause 0.22s ease-out;
+}
+.is-paused .arcade-card > :not(svg, canvas) { position: relative; }
+.is-paused .arcade-card-title { color: var(--color-text-primary); font-size: clamp(30px, 8cqw, 76px); font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; text-transform: uppercase; }
+.is-paused .arcade-card-actions .game-button:not(.is-primary) { background: var(--color-background); }
+.is-paused .ricochet-pause-shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: none; stroke: var(--color-text-secondary); }
+.ricochet-pause-shot path { vector-effect: non-scaling-stroke; stroke-width: 2; opacity: 0.16; }
+.ricochet-pause-shot path + path { stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 97; opacity: 0.9; animation: ricochet-shot 5s linear infinite; }
+.is-paused .ricochet-pause-tank { position: absolute; top: 50%; display: block; translate: 0 -50%; }
+.ricochet-pause-tank[data-pause-tank="0"] { left: 5%; }
+.ricochet-pause-tank[data-pause-tank="1"] { right: 5%; }
+@keyframes ricochet-pause { from { opacity: 0; transform: scaleY(0.6); } }
+@keyframes ricochet-shot { from { stroke-dashoffset: 3; } to { stroke-dashoffset: -97; } }
+
+/* ── Over the arena ────────────────────────────────────────────────────── */
+.ricochet-banner {
+  position: absolute;
+  top: 7%;
+  left: 50%;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-bottom: 3px solid var(--livery, var(--color-accent));
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-popover);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: ricochet-banner 0.22s ease-out;
+}
+.ricochet-banner.is-low { top: auto; bottom: 7%; }
+.ricochet-banner[hidden] { display: none; }
+.ricochet-callout {
+  position: absolute;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 -2px 0 var(--kind, var(--color-accent));
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.ricochet-callout.is-low { transform: translate(-50%, 0); }
+.ricochet-callout.is-on { animation: ricochet-callout 1.3s ease-out; }
+@keyframes ricochet-callout { 12%, 70% { opacity: 1; } }
+@keyframes ricochet-banner { from { opacity: 0; transform: translate(-50%, -10px); } }
+
+@container arcade (max-width: 700px) {
+  .ricochet-portrait { display: none; }
+  .is-paused .ricochet-pause-tank { display: none; }
+  .is-paused .arcade-card { gap: var(--space-2); padding: var(--space-4); }
+  .ricochet-stat { font-size: 40px; padding: 0 var(--space-3); }
+  .ricochet-stat[data-side="1"] { padding: 0 var(--space-3); }
+}
+@container arcade (max-width: 560px) {
+  [data-game="ricochet"] .arcade-bar, [data-game="ricochet"] .arcade-stats { gap: var(--space-2); }
+  .ricochet-stat, .ricochet-stat[data-side="1"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 var(--space-2); font-size: 32px; }
+  .ricochet-stat[data-side="1"] { align-items: flex-end; }
+  .ricochet-stat dt { flex: none; }
+  .ricochet-restart, [data-game="ricochet"] .arcade-tools .arcade-tool { width: 44px; padding: 0; }
+  .ricochet-restart-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-game="ricochet"] .arcade-overlay { padding: 0; }
+  [data-game="ricochet"] .arcade-card-actions .game-button { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ricochet-callout.is-on { animation-timing-function: step-end; }
+  .ricochet-fold, .ricochet-color::before, .ricochet-switch::before, .ricochet-power img, .ricochet-restart .game-icon { transition: none; }
+  .ricochet-pause-shot path + path { display: none; }
+  .is-paused .arcade-card, .ricochet-banner, .ricochet-stat.is-scored, .ricochet-stat.is-scored .arcade-stat-value { animation: none; }
+}
